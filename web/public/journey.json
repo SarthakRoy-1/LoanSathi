@@ -1,0 +1,105 @@
+{
+  "app": "DemoLoan",
+  "helpline": "1800-000-0000",
+  "languages": { "hi": "हिन्दी", "en": "English", "bn": "বাংলা" },
+  "ui": {
+    "demoBadge": { "hi": "डेमो: कोई असली लोन या डेटा नहीं", "en": "Demo: no real loan or data", "bn": "ডেমো: কোনো আসল লোন বা তথ্য নেই" },
+    "language": { "hi": "भाषा", "en": "Language", "bn": "ভাষা" },
+    "back": { "hi": "पीछे", "en": "Back", "bn": "পিছনে" },
+    "choose": { "hi": "चुनें", "en": "Choose", "bn": "বেছে নিন" },
+    "required": { "hi": "यह भरना ज़रूरी है", "en": "This is required", "bn": "এটি পূরণ করা প্রয়োজন" },
+    "invalid": { "hi": "सही जानकारी भरें", "en": "Enter a valid value", "bn": "সঠিক তথ্য দিন" },
+    "attached": { "hi": "नमूना स्टेटमेंट जुड़ गया", "en": "Sample statement attached", "bn": "নমুনা স্টেটমেন্ট যুক্ত হয়েছে" },
+    "doneTitle": { "hi": "डेमो पूरा हुआ", "en": "Demo complete", "bn": "ডেমো সম্পূর্ণ" },
+    "doneText": { "hi": "कोई लोन नहीं दिया गया और कोई डेटा सेव नहीं हुआ।", "en": "No loan was given and no data was saved.", "bn": "কোনো লোন দেওয়া হয়নি এবং কোনো তথ্য সংরক্ষণ করা হয়নি।" },
+    "restart": { "hi": "फिर से शुरू करें", "en": "Start again", "bn": "আবার শুরু করুন" },
+    "helpline": { "hi": "डेमो हेल्पलाइन", "en": "Demo helpline", "bn": "ডেমো হেল্পলাইন" },
+    "emi": { "hi": "महीने की किस्त (EMI)", "en": "Monthly instalment (EMI)", "bn": "মাসিক কিস্তি (EMI)" },
+    "interestRate": { "hi": "सालाना ब्याज दर", "en": "Interest rate per year", "bn": "বার্ষিক সুদের হার" },
+    "apr": { "hi": "कुल सालाना लागत (APR)", "en": "Annual percentage rate (APR)", "bn": "মোট বার্ষিক খরচের হার (APR)" },
+    "processingFee": { "hi": "प्रोसेसिंग फीस", "en": "Processing fee", "bn": "প্রসেসিং ফি" },
+    "gst": { "hi": "फीस पर GST", "en": "GST on the fee", "bn": "ফি-র উপর GST" },
+    "amountReceived": { "hi": "आपको मिलने वाली रकम", "en": "Amount you receive", "bn": "আপনি যে টাকা পাবেন" },
+    "totalPayable": { "hi": "कुल चुकानी वाली रकम", "en": "Total you repay", "bn": "মোট পরিশোধ করতে হবে" }
+  },
+  "screens": [
+    {
+      "id": "welcome",
+      "title": { "hi": "दुकान के लिए लोन", "en": "A loan for your shop", "bn": "আপনার দোকানের জন্য লোন" },
+      "explain": { "hi": "कुछ आसान कदमों में आवेदन करें।", "en": "Apply in a few simple steps.", "bn": "কয়েকটি সহজ ধাপে আবেদন করুন।" },
+      "fields": [
+        { "id": "start", "selector": "#start", "type": "button", "protected": false, "actions": ["next"], "label": { "hi": "शुरू करें", "en": "Start", "bn": "শুরু করুন" }, "explain": { "hi": "इस बटन से आवेदन शुरू होता है।", "en": "This button starts the application.", "bn": "এই বোতামে আবেদন শুরু হয়।" } }
+      ]
+    },
+    {
+      "id": "loan",
+      "title": { "hi": "लोन की जानकारी", "en": "Loan details", "bn": "লোনের বিবরণ" },
+      "explain": { "hi": "अपने और अपने काम के बारे में बताएं।", "en": "Tell us about you and your work.", "bn": "আপনার ও আপনার কাজের কথা জানান।" },
+      "fields": [
+        { "id": "name", "selector": "#name", "type": "text", "protected": false, "actions": ["fill", "scroll"], "label": { "hi": "आपका नाम", "en": "Your name", "bn": "আপনার নাম" }, "explain": { "hi": "अपना पूरा नाम लिखें। डेमो में असली नाम ज़रूरी नहीं।", "en": "Your full name. A made-up name is fine in this demo.", "bn": "আপনার পুরো নাম। ডেমোতে কাল্পনিক নাম চলবে।" } },
+        { "id": "business", "selector": "#business", "type": "text", "protected": false, "actions": ["fill", "scroll"], "label": { "hi": "आपका काम या दुकान", "en": "Your business", "bn": "আপনার ব্যবসা" }, "explain": { "hi": "जैसे सिलाई की दुकान।", "en": "For example, a tailoring shop.", "bn": "যেমন দর্জির দোকান।" } },
+        { "id": "loan_amount", "selector": "#loan_amount", "type": "select", "protected": false, "actions": ["select", "scroll"], "label": { "hi": "लोन की रकम", "en": "Loan amount", "bn": "লোনের পরিমাণ" }, "explain": { "hi": "आपको कितने रुपये चाहिए।", "en": "How much money you need.", "bn": "আপনার কত টাকা দরকার।" }, "options": [
+          { "value": "10000", "label": { "hi": "₹10,000", "en": "₹10,000", "bn": "₹10,000" } },
+          { "value": "20000", "label": { "hi": "₹20,000", "en": "₹20,000", "bn": "₹20,000" } },
+          { "value": "30000", "label": { "hi": "₹30,000", "en": "₹30,000", "bn": "₹30,000" } }
+        ] },
+        { "id": "purpose", "selector": "#purpose", "type": "select", "protected": false, "actions": ["select", "scroll"], "label": { "hi": "लोन किस लिए", "en": "Purpose of the loan", "bn": "লোনের উদ্দেশ্য" }, "explain": { "hi": "पैसे किस काम में लगेंगे।", "en": "What the money will be used for.", "bn": "টাকা কোন কাজে লাগবে।" }, "options": [
+          { "value": "equipment", "label": { "hi": "मशीन या औज़ार", "en": "Machine or tools", "bn": "মেশিন বা যন্ত্রপাতি" } },
+          { "value": "stock", "label": { "hi": "दुकान का माल", "en": "Stock for the shop", "bn": "দোকানের মাল" } },
+          { "value": "repair", "label": { "hi": "दुकान की मरम्मत", "en": "Shop repair", "bn": "দোকান মেরামত" } }
+        ] },
+        { "id": "monthly_income", "selector": "#monthly_income", "type": "number", "protected": false, "actions": ["fill", "scroll"], "min": 1000, "max": 1000000, "label": { "hi": "महीने की कमाई (₹)", "en": "Monthly income (₹)", "bn": "মাসিক আয় (₹)" }, "explain": { "hi": "एक महीने में लगभग कितना कमाते हैं।", "en": "About how much you earn in a month.", "bn": "মাসে আনুমানিক কত আয় করেন।" } },
+        { "id": "tenure", "selector": "#tenure", "type": "select", "protected": false, "actions": ["select", "scroll"], "label": { "hi": "कितने महीनों में चुकाएंगे", "en": "Repay over", "bn": "কত মাসে শোধ করবেন" }, "explain": { "hi": "ज़्यादा महीने मतलब छोटी किस्त, पर कुल रकम ज़्यादा।", "en": "More months means a smaller instalment but a higher total.", "bn": "বেশি মাস মানে ছোট কিস্তি, তবে মোট টাকা বেশি।" }, "options": [
+          { "value": "6", "label": { "hi": "6 महीने", "en": "6 months", "bn": "6 মাস" } },
+          { "value": "12", "label": { "hi": "12 महीने", "en": "12 months", "bn": "12 মাস" } }
+        ] },
+        { "id": "loan_next", "selector": "#loan_next", "type": "button", "protected": false, "actions": ["next"], "label": { "hi": "आगे बढ़ें", "en": "Continue", "bn": "এগিয়ে যান" }, "explain": { "hi": "अगले कदम पर जाएं।", "en": "Go to the next step.", "bn": "পরের ধাপে যান।" } }
+      ]
+    },
+    {
+      "id": "ekyc",
+      "title": { "hi": "पहचान जांच (e-KYC)", "en": "Identity check (e-KYC)", "bn": "পরিচয় যাচাই (e-KYC)" },
+      "explain": { "hi": "OTP आधार से जुड़े मोबाइल पर आता है। डेमो में कोई भी 6 अंक लिखें।", "en": "The OTP comes to the mobile linked to your Aadhaar. In this demo, type any 6 digits.", "bn": "আধারের সঙ্গে যুক্ত মোবাইলে OTP আসে। ডেমোতে যেকোনো ৬টি সংখ্যা লিখুন।" },
+      "fields": [
+        { "id": "aadhaar", "selector": "#aadhaar", "type": "info", "protected": true, "actions": [], "value": "XXXX XXXX 1234", "label": { "hi": "आधार (नमूना)", "en": "Aadhaar (sample)", "bn": "আধার (নমুনা)" }, "explain": { "hi": "यह नकली नमूना नंबर है।", "en": "This is a fake sample number.", "bn": "এটি একটি নকল নমুনা নম্বর।" } },
+        { "id": "otp", "selector": "#otp", "type": "text", "protected": true, "actions": [], "pattern": "[0-9]{6}", "label": { "hi": "OTP (6 अंक)", "en": "OTP (6 digits)", "bn": "OTP (৬ সংখ্যা)" }, "explain": { "hi": "OTP सिर्फ़ आप भरें। किसी को न बताएं। साथी कभी OTP नहीं पूछेगा।", "en": "Only you enter the OTP. Never share it. Sathi will never ask for it.", "bn": "OTP শুধু আপনি লিখবেন। কাউকে বলবেন না। সাথী কখনো OTP চাইবে না।" } },
+        { "id": "ekyc_next", "selector": "#ekyc_next", "type": "button", "protected": false, "actions": ["next"], "label": { "hi": "जांचें और आगे बढ़ें", "en": "Verify and continue", "bn": "যাচাই করে এগিয়ে যান" }, "explain": { "hi": "OTP भरने के बाद आगे बढ़ें।", "en": "Continue after entering the OTP.", "bn": "OTP লেখার পর এগিয়ে যান।" } }
+      ]
+    },
+    {
+      "id": "statement",
+      "title": { "hi": "बैंक स्टेटमेंट", "en": "Bank statement", "bn": "ব্যাংক স্টেটমেন্ট" },
+      "explain": { "hi": "इससे आपकी आमदनी देखी जाती है। डेमो में नमूना फ़ाइल जुड़ती है।", "en": "The lender uses it to check your income. The demo attaches a sample file.", "bn": "ঋণদাতা এটি দিয়ে আপনার আয় দেখে। ডেমোতে একটি নমুনা ফাইল যুক্ত হয়।" },
+      "fields": [
+        { "id": "statement_file", "selector": "#statement_file", "type": "upload", "protected": false, "actions": ["open_upload", "scroll"], "label": { "hi": "नमूना स्टेटमेंट जोड़ें", "en": "Attach sample statement", "bn": "নমুনা স্টেটমেন্ট যুক্ত করুন" }, "explain": { "hi": "कोई असली फ़ाइल अपलोड नहीं होती।", "en": "No real file is uploaded.", "bn": "কোনো আসল ফাইল আপলোড হয় না।" } },
+        { "id": "statement_next", "selector": "#statement_next", "type": "button", "protected": false, "actions": ["next"], "label": { "hi": "आगे बढ़ें", "en": "Continue", "bn": "এগিয়ে যান" }, "explain": { "hi": "अगले कदम पर जाएं।", "en": "Go to the next step.", "bn": "পরের ধাপে যান।" } }
+      ]
+    },
+    {
+      "id": "mandate",
+      "title": { "hi": "ऑटो-डेबिट मंज़ूरी", "en": "Auto-debit mandate", "bn": "অটো-ডেবিট অনুমতি" },
+      "explain": { "hi": "इससे हर महीने की किस्त आपके बैंक खाते से अपने आप कटती है।", "en": "This lets the monthly instalment be taken from your bank account automatically.", "bn": "এতে প্রতি মাসের কিস্তি আপনার ব্যাংক অ্যাকাউন্ট থেকে নিজে থেকেই কাটা হয়।" },
+      "fields": [
+        { "id": "mandate_consent", "selector": "#mandate_consent", "type": "checkbox", "protected": true, "actions": [], "label": { "hi": "मैं ऑटो-डेबिट की अनुमति देता/देती हूँ", "en": "I allow auto-debit", "bn": "আমি অটো-ডেবিটের অনুমতি দিচ্ছি" }, "explain": { "hi": "यह मंज़ूरी सिर्फ़ आप दे सकते हैं।", "en": "Only you can give this permission.", "bn": "এই অনুমতি শুধু আপনি দিতে পারেন।" } },
+        { "id": "mandate_approve", "selector": "#mandate_approve", "type": "button", "protected": true, "actions": [], "label": { "hi": "मंज़ूरी दें", "en": "Approve mandate", "bn": "অনুমোদন করুন" }, "explain": { "hi": "यह बटन आप खुद दबाएं।", "en": "Press this button yourself.", "bn": "এই বোতামটি আপনি নিজে চাপুন।" } }
+      ]
+    },
+    {
+      "id": "kfs",
+      "title": { "hi": "मुख्य तथ्य विवरण (KFS)", "en": "Key Fact Statement (KFS)", "bn": "মূল তথ্য বিবরণী (KFS)" },
+      "explain": { "hi": "साइन करने से पहले किस्त, कुल रकम और फीस समझें।", "en": "Understand the instalment, total and fees before you sign.", "bn": "সই করার আগে কিস্তি, মোট টাকা ও ফি বুঝে নিন।" },
+      "fields": [
+        { "id": "kfs_consent", "selector": "#kfs_consent", "type": "checkbox", "protected": true, "actions": [], "label": { "hi": "मैंने शर्तें समझ ली हैं", "en": "I have understood the terms", "bn": "আমি শর্তগুলি বুঝেছি" }, "explain": { "hi": "समझने के बाद ही आप खुद टिक करें।", "en": "Tick this yourself, only after you understand.", "bn": "বোঝার পরেই নিজে টিক দিন।" } },
+        { "id": "esign", "selector": "#esign", "type": "button", "protected": true, "actions": [], "label": { "hi": "ई-साइन करें (डेमो)", "en": "E-sign (demo)", "bn": "ই-সই করুন (ডেমো)" }, "explain": { "hi": "ई-साइन आपका अपना काम है। साथी यह नहीं करेगा।", "en": "E-sign is your own action. Sathi will not do it.", "bn": "ই-সই আপনার নিজের কাজ। সাথী এটি করবে না।" } }
+      ]
+    }
+  ],
+  "offers": [
+    { "amount": 10000, "tenureMonths": 6, "kfs": { "emi": 1785, "interestRate": 24, "apr": 32.5, "processingFee": 200, "gst": 36, "amountReceived": 9764, "totalPayable": 10710 } },
+    { "amount": 10000, "tenureMonths": 12, "kfs": { "emi": 946, "interestRate": 24, "apr": 28.8, "processingFee": 200, "gst": 36, "amountReceived": 9764, "totalPayable": 11352 } },
+    { "amount": 20000, "tenureMonths": 6, "kfs": { "emi": 3571, "interestRate": 24, "apr": 32.6, "processingFee": 400, "gst": 72, "amountReceived": 19528, "totalPayable": 21426 } },
+    { "amount": 20000, "tenureMonths": 12, "kfs": { "emi": 1891, "interestRate": 24, "apr": 28.7, "processingFee": 400, "gst": 72, "amountReceived": 19528, "totalPayable": 22692 } },
+    { "amount": 30000, "tenureMonths": 6, "kfs": { "emi": 5356, "interestRate": 24, "apr": 32.6, "processingFee": 600, "gst": 108, "amountReceived": 29292, "totalPayable": 32136 } },
+    { "amount": 30000, "tenureMonths": 12, "kfs": { "emi": 2837, "interestRate": 24, "apr": 28.7, "processingFee": 600, "gst": 108, "amountReceived": 29292, "totalPayable": 34044 } }
+  ]
+}

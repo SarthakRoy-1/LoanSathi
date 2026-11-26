@@ -1,0 +1,171 @@
+# Sathi: Architecture
+
+Requirements are in [PRD.md](PRD.md). This is the planned design; update it when the code differs.
+
+## 1. System overview
+
+One container. A small Node server serves the built front end and, only when keys exist, proxies calls to Sarvam and Claude so keys never reach the browser.
+
+```
+Browser (Chrome)                          Node server              External (keyed mode only)
+┌───────────────────────────────┐        ┌────────────────┐
+│ DemoLoan screens              │        │ static files   │
+│ Sathi widget                  │ /api/* │ GET  /api/mode │──► Sarvam (STT, TTS)
+│  speech ─► brain ─► guard ─►  │ ─────► │ POST /api/stt  │
+│  actions / highlight / voice  │        │ POST /api/turn │──► Claude (Haiku, Sonnet)
+│ journey pack (JSON)           │        │ POST /api/tts  │
+└───────────────────────────────┘        └────────────────┘
+```
+
+| Concern | Keyless mode | Keyed mode |
+|---|---|---|
+| Speech to text | Web Speech API `SpeechRecognition` | Sarvam |
+| Understanding | Phrase matching from the journey pack | Claude |
+| Text to speech | `speechSynthesis` | Sarvam, browser as fallback |
+
+Chrome's speech recognition needs internet and sends audio to Google's service. Say so in the app. Browser language codes: `hi-IN`, `en-IN`, `bn-IN`. If the device has no Hindi or Bengali voice, captions still show.
+
+## 2. Data flow and architecture
+
+### One turn
+
+1. User speaks. The mic is muted while Sathi is speaking.
+2. Speech becomes text.
+3. If Sathi is waiting for a confirmation, `confirm.ts` matches yes or no by keyword. The LLM is never asked. Anything unclear is **no**.
+4. Otherwise the brain (rules or Claude) returns an intent.
+5. `guard.ts` validates the intent against the journey pack.
+6. Sathi speaks and shows captions, then highlights, or asks for confirmation.
+7. After a clear yes, `actions.ts` performs the one action and records how to undo it.
+
+### Intent contract (both brains return this)
+
+```json
+{
+  "say": "I will fill your loan amount as twenty thousand rupees. Shall I?",
+  "fieldId": "loan_amount",
+  "action": "fill",
+  "value": "20000"
+}
+```
+
+`fieldId`, `action` and `value` are optional. With no `action`, nothing on the page changes.
+
+### Guard rules (enforced in code, not in the prompt)
+
+- `fieldId` must exist on the **current** screen.
+- `action` must be in that field's `actions` list.
+- A field marked `protected` can only be highlighted.
+- `value` must pass the field's validation.
+- In guide mode, or before a mode is chosen, every action becomes a highlight.
+- Each action needs its own confirmation.
+
+### Session state
+
+```
+idle → choosing_mode → listening → thinking → speaking → listening
+                                         └→ awaiting_confirm → acting → listening
+```
+
+State lives in memory in the browser. Nothing is saved.
+
+### Journey pack shape
+
+```json
+{
+  "app": "DemoLoan",
+  "helpline": "demo number",
+  "screens": [
+    {
+      "id": "ekyc",
+      "explain": { "hi": "...", "en": "...", "bn": "..." },
+      "fields": [
+        {
+          "id": "otp",
+          "selector": "#otp",
+          "protected": true,
+          "actions": [],
+          "explain": { "hi": "...", "en": "...", "bn": "..." },
+          "phrases": { "hi": ["..."], "en": ["where does the otp come from"], "bn": ["..."] }
+        }
+      ]
+    }
+  ],
+  "offers": [
+    { "amount": 20000, "tenureMonths": 12,
+      "kfs": { "emi": 0, "totalPayable": 0, "interestRate": 0, "fees": [] } }
+  ]
+}
+```
+
+Allowed actions: `fill`, `select`, `scroll`, `open_upload`, `next`.
+
+The real pack is [web/public/journey.json](web/public/journey.json); it also holds `languages`, `ui` strings and each field's `type` and `label`. Field `phrases` are added in Phase 3. Every field's DOM id equals its field id.
+
+Protected fields: `aadhaar`, `otp`, `mandate_consent`, `mandate_approve`, `kfs_consent`, `esign`.
+
+Loan form field IDs: `name`, `business`, `loan_amount`, `purpose`, `monthly_income`, `tenure`. Amount and tenure accept only combinations listed in `offers`; the KFS screen shows that offer. Nothing is calculated at run time.
+
+Languages are keys in the pack (`hi`, `en`, `bn`). Adding one means adding its text, phrases, number handling and speech check, with no new screen code.
+
+## 3. Folder and file structure
+
+```
+Sathi/
+  docker-compose.yml
+  Dockerfile
+  .env.example            # key names only, no values
+  .gitignore
+  .dockerignore
+  README.md
+  package.json
+  PRD.md  Architecture.md  Agents.md  Phases.md  Design.md  Memory.md  CONTEXT.md
+  web/
+    index.html
+    src/
+      main.ts             # draws every screen from the journey pack
+      journey.ts          # pack types, validation, field checks (shared contract)
+      styles.css          # tokens from Design.md
+      sathi/
+        widget.ts         # button, panel, captions
+        session.ts        # state machine
+        speech.ts         # browser and server speech behind one interface
+        brain.ts          # rules (keyless) or /api/turn
+        confirm.ts        # yes / no matching
+        guard.ts          # intent validation
+        actions.ts        # fill, highlight, undo
+        numbers.ts        # spoken numbers to digits, Indian amount reading
+    public/
+      journey.json
+  server/
+    index.ts              # static files and routes
+    sarvam.ts
+    claude.ts
+  tests/                  # guard, confirm, numbers, journey pack
+```
+
+## 4. Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | TypeScript everywhere | One language for a two-day build |
+| Front end | Vanilla TypeScript with Vite | Widget must drop into any site without a framework |
+| Server | Node 22, built-in `http` | Four routes do not need a framework |
+| Speech | Web Speech API; Sarvam with keys | Keyless must work |
+| LLM | `@anthropic-ai/sdk`: `claude-haiku-5-5` for most turns, `claude-sonnet-5-5` for KFS and hard cases | Cost and quality |
+| Tests | Vitest | Works with Vite |
+| Run | Docker Compose, port 3000 | Submission requirement |
+
+Claude notes: get the intent with structured outputs (`output_config.format`). Do not force `tool_choice`; Sonnet 5.5 rejects it. Check the Sarvam request format in its current docs before writing `sarvam.ts`.
+
+## 5. Scalability and future considerations
+
+None of this is built in Round 2.
+
+- **Distribution:** one `<script>` tag for web, later an Android SDK. Isolate styles with Shadow DOM.
+- **Many lenders:** one journey pack per lender, versioned and validated.
+- **Languages:** add text to the pack and test speech per language before claiming it.
+- **Latency:** stream speech and replies; cache audio for fixed lines such as the OTP warning.
+- **Cost:** prompt-cache the journey pack; keep replies to two sentences.
+- **Hosting:** stateless server, so it can scale horizontally; offer India-hosted or on-premise.
+- **Compliance:** DPDP Act, UIDAI and RBI digital lending rules need review before any real data.
+- **Analytics:** anonymous step-level drop-off, with consent.
