@@ -7,6 +7,8 @@ export const ACTIONS = ['fill', 'select', 'scroll', 'open_upload', 'next'] as co
 const TYPES = ['text', 'number', 'select', 'checkbox', 'upload', 'button', 'info'] as const
 export const KFS_KEYS = ['emi', 'interestRate', 'apr', 'processingFee', 'gst', 'amountReceived', 'totalPayable'] as const
 
+export type Phrases = Record<Lang, string[]>
+
 export interface Field {
   id: string
   selector: string
@@ -16,6 +18,7 @@ export interface Field {
   label: Text
   explain: Text
   options?: { value: string; label: Text }[]
+  phrases: Phrases
   min?: number
   max?: number
   pattern?: string
@@ -40,6 +43,7 @@ export interface Pack {
   helpline: string
   languages: Text
   ui: Record<string, Text>
+  commands: Record<'step' | 'fees' | 'help', Phrases>
   screens: Screen[]
   offers: Offer[]
 }
@@ -50,9 +54,13 @@ export function validatePack(pack: Pack): string[] {
   const text = (value: Text | undefined, where: string) => {
     for (const lang of LANGS) if (!value?.[lang]?.trim()) errors.push(`${where}: missing ${lang} text`)
   }
+  const phrases = (value: Phrases | undefined, where: string) => {
+    for (const lang of LANGS) if (!value?.[lang]?.some((p) => p.trim())) errors.push(`${where}: missing ${lang} phrases`)
+  }
   if (!pack?.screens?.length || !pack.offers?.length || !pack.ui) return ['pack needs ui, screens and offers']
 
   for (const [key, value] of Object.entries(pack.ui)) text(value, `ui.${key}`)
+  for (const key of ['step', 'fees', 'help'] as const) phrases(pack.commands?.[key], `commands.${key}`)
   const ids = new Set<string>()
   for (const screen of pack.screens) {
     text(screen.title, `${screen.id}.title`)
@@ -67,6 +75,7 @@ export function validatePack(pack: Pack): string[] {
       if (field.protected !== false && field.actions.length) errors.push(`${field.id}: protected fields cannot have actions`)
       text(field.label, `${field.id}.label`)
       text(field.explain, `${field.id}.explain`)
+      phrases(field.phrases, field.id)
       if (field.type === 'select' && !field.options?.length) errors.push(`${field.id}: needs options`)
       for (const option of field.options ?? []) text(option.label, `${field.id}.${option.value}`)
     }

@@ -1,6 +1,8 @@
 import './styles.css'
 import { fieldError, findOffer, KFS_KEYS, LANGS, validatePack } from './journey.ts'
 import type { Field, Lang, Pack } from './journey.ts'
+import { el } from './dom.ts'
+import { mountSathi } from './sathi/widget.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const badge = document.querySelector<HTMLElement>('.demo-badge')!
@@ -10,12 +12,7 @@ let values: Record<string, string> = {}
 let step = 0
 let lang: Lang = 'en'
 let pack: Pack
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: Node[]): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), props)
-  node.append(...children)
-  return node
-}
+let sathi: ReturnType<typeof mountSathi> | undefined
 
 const t = (key: string) => pack.ui[key][lang]
 
@@ -136,6 +133,7 @@ function render() {
       go(0)
     }
     app.replaceChildren(languagePicker(), heading, el('p', { textContent: t('doneText') }), again)
+    sathi?.refresh()
     return
   }
 
@@ -152,6 +150,7 @@ function render() {
   }
   parts.push(el('p', { className: 'helpline', textContent: `${t('helpline')}: ${pack.helpline}` }))
   app.replaceChildren(...parts)
+  sathi?.refresh()
 }
 
 try {
@@ -161,6 +160,8 @@ try {
   const errors = validatePack(pack)
   if (errors.length) throw new Error(errors.join('; '))
   render()
+  sathi = mountSathi({ pack, screen: () => pack.screens[step], lang: () => lang, values: () => values })
+  sathi.refresh()
 } catch (error) {
   console.error(error)
   app.replaceChildren(el('p', { className: 'error', textContent: 'The loan journey could not be loaded. Please reload the page.' }))

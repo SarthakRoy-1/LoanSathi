@@ -124,16 +124,17 @@ Sathi/
     src/
       main.ts             # draws every screen from the journey pack
       journey.ts          # pack types, validation, field checks (shared contract)
+      dom.ts              # element helper
       styles.css          # tokens from Design.md
       sathi/
         widget.ts         # button, panel, captions
-        session.ts        # state machine
         speech.ts         # browser and server speech behind one interface
         brain.ts          # rules (keyless) or /api/turn
         confirm.ts        # yes / no matching
         guard.ts          # intent validation
-        actions.ts        # fill, highlight, undo
+        actions.ts        # fill, highlight, undo (Phase 4)
         numbers.ts        # spoken numbers to digits, Indian amount reading
+        text.ts           # text normalising for matching
     public/
       journey.json
   server/

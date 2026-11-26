@@ -2,7 +2,7 @@
 
 A voice assistant inside a loan app that helps a first-time borrower apply in their own language. This is a demo: no real loan, lender or personal data.
 
-**Status:** the demo loan journey works by touch in Hindi, English and Bengali. Voice features are not built yet. All loan figures are made up.
+**Status:** the demo loan journey works by touch in Hindi, English and Bengali. Sathi answers questions by voice (Chrome) or typed text and highlights the field. It does not fill anything yet. All loan figures are made up.
 
 ## Run with Docker (no keys needed)
 

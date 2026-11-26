@@ -5,7 +5,7 @@ Not needed before building starts. Once it does, **update this after every task*
 ## Current state
 
 - **Last updated:** 2026-11-27
-- **Current phase:** Phase 1 done (next: Phase 2)
+- **Current phase:** Phase 3 built, real-microphone test pending (next: that test, then Phase 4)
 - **File being worked on:** none
 
 ## Completed
@@ -18,13 +18,16 @@ Not needed before building starts. Once it does, **update this after every task*
 
 - 2026-11-27: Phase 1: six screens drawn from `journey.json` (hi, en, bn), six fake offers, language switch, 35 tests; journey completed in the browser at 360px and 320px
 
+- 2026-11-27: Phase 2: `numbers.ts`, `confirm.ts`, `guard.ts` with tests (hi, en, bn)
+- 2026-11-27: Phase 3: Sathi widget, keyless rules brain, highlight, captions, fallback buttons, typed input, mic pause on OTP; 119 tests; checked in Chrome with simulated speech
+
 ## In progress
 
-- Nothing
+- Phase 3 done-check: real microphone test in Hindi, English and Bengali on the laptop and a phone
 
 ## Still needed
 
-- A native speaker checks the Hindi and Bengali text
+- A native speaker checks the Hindi and Bengali text, phrases, yes/no words and number words
 - Noto fonts are not bundled yet (system fonts are used)
 
 ## Decisions made during the build
