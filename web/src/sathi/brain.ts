@@ -1,18 +1,13 @@
 // Keyless understanding: match what was said against phrases in the journey pack.
 import { fieldError, findOffer } from '../journey.ts'
-import type { Lang, Pack, Phrases, Screen } from '../journey.ts'
+import type { Lang, Pack, Screen } from '../journey.ts'
+import { score } from './match.ts'
 import { toWords } from './numbers.ts'
 import { normalize } from './text.ts'
 
 export interface Intent {
   say: string
   fieldId?: string
-}
-
-/** Length of the longest phrase (in any language) found as whole words, or 0. */
-function score(said: string, phrases: Phrases): number {
-  const padded = ` ${said} `
-  return Math.max(0, ...Object.values(phrases).flat().map(normalize).filter((p) => p && padded.includes(` ${p} `)).map((p) => p.length))
 }
 
 export function stepIntent(pack: Pack, screen: Screen, lang: Lang, values: Record<string, string>): Intent {

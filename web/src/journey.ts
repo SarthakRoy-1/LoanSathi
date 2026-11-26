@@ -8,6 +8,7 @@ const TYPES = ['text', 'number', 'select', 'checkbox', 'upload', 'button', 'info
 export const KFS_KEYS = ['emi', 'interestRate', 'apr', 'processingFee', 'gst', 'amountReceived', 'totalPayable'] as const
 
 export type Phrases = Record<Lang, string[]>
+export const COMMANDS = ['step', 'fees', 'help', 'question', 'doMode', 'guideMode', 'undo'] as const
 
 export interface Field {
   id: string
@@ -17,7 +18,9 @@ export interface Field {
   actions: (typeof ACTIONS)[number][]
   label: Text
   explain: Text
-  options?: { value: string; label: Text }[]
+  options?: { value: string; label: Text; phrases?: Phrases }[]
+  /** Words that come just before a spoken value, e.g. "my name is". */
+  capture?: Phrases
   phrases: Phrases
   min?: number
   max?: number
@@ -43,7 +46,7 @@ export interface Pack {
   helpline: string
   languages: Text
   ui: Record<string, Text>
-  commands: Record<'step' | 'fees' | 'help', Phrases>
+  commands: Record<(typeof COMMANDS)[number], Phrases>
   screens: Screen[]
   offers: Offer[]
 }
@@ -60,7 +63,7 @@ export function validatePack(pack: Pack): string[] {
   if (!pack?.screens?.length || !pack.offers?.length || !pack.ui) return ['pack needs ui, screens and offers']
 
   for (const [key, value] of Object.entries(pack.ui)) text(value, `ui.${key}`)
-  for (const key of ['step', 'fees', 'help'] as const) phrases(pack.commands?.[key], `commands.${key}`)
+  for (const key of COMMANDS) phrases(pack.commands?.[key], `commands.${key}`)
   const ids = new Set<string>()
   for (const screen of pack.screens) {
     text(screen.title, `${screen.id}.title`)

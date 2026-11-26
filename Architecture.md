@@ -132,7 +132,9 @@ Sathi/
         brain.ts          # rules (keyless) or /api/turn
         confirm.ts        # yes / no matching
         guard.ts          # intent validation
-        actions.ts        # fill, highlight, undo (Phase 4)
+        actions.ts        # applies an approved change, returns its undo
+        session.ts        # mode, pending confirmation, prompts, KFS check
+        capture.ts        # spoken words to a suggested value
         numbers.ts        # spoken numbers to digits, Indian amount reading
         text.ts           # text normalising for matching
     public/

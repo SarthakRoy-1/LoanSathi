@@ -47,6 +47,7 @@ body:not(.sathi-open) {
 }
 
 .sathi-row,
+.sathi-choices,
 .sathi-fallback {
   display: flex;
   gap: var(--space-2);
@@ -59,6 +60,37 @@ body:not(.sathi-open) {
 
 .sathi-fallback {
   flex-wrap: wrap;
+}
+
+.sathi-choices {
+  margin-bottom: var(--space-2);
+}
+
+.sathi-choices .sathi-small {
+  flex: 1;
+  min-height: 56px;
+  font-weight: 700;
+}
+
+.sathi-choices[hidden] {
+  display: none;
+}
+
+/* A visible marker while Sathi is changing a field. */
+.sathi-acting {
+  position: relative;
+}
+
+.sathi-acting::after {
+  content: 'Sathi';
+  position: absolute;
+  top: -12px;
+  right: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-size: 0.875rem;
 }
 
 .sathi-small {

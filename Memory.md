@@ -5,7 +5,7 @@ Not needed before building starts. Once it does, **update this after every task*
 ## Current state
 
 - **Last updated:** 2026-11-27
-- **Current phase:** Phase 3 built, real-microphone test pending (next: that test, then Phase 4)
+- **Current phase:** Phase 4 built; real-microphone test pending in all three languages
 - **File being worked on:** none
 
 ## Completed
@@ -21,9 +21,11 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-27: Phase 2: `numbers.ts`, `confirm.ts`, `guard.ts` with tests (hi, en, bn)
 - 2026-11-27: Phase 3: Sathi widget, keyless rules brain, highlight, captions, fallback buttons, typed input, mic pause on OTP; 119 tests; checked in Chrome with simulated speech
 
+- 2026-11-27: Phase 4: mode choice, confirm then act, undo, loan form by voice, KFS reading and check question (`session.ts`, `capture.ts`, `actions.ts`); checked in Chrome with simulated speech. English heard by a real microphone on the laptop
+
 ## In progress
 
-- Phase 3 done-check: real microphone test in Hindi, English and Bengali on the laptop and a phone
+- Real microphone test of the full journey in Hindi, English and Bengali, on the laptop and a phone
 
 ## Still needed
 

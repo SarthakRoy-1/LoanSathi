@@ -12,6 +12,8 @@ const TYPES: Record<string, string> = {
 }
 
 const HEADERS = {
+  // Ask again every time, so a rebuilt app is never shown from an old copy.
+  'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'",
   'Permissions-Policy': 'microphone=(self), camera=()',
   'Referrer-Policy': 'no-referrer',
