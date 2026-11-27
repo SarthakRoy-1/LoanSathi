@@ -1,17 +1,25 @@
+/* The floating button and the bottom sheet, both kept inside the phone column. */
 .sathi-fab {
   position: fixed;
-  right: var(--space-4);
-  bottom: var(--space-4);
+  right: max(var(--space-4), calc((100vw - var(--app-width)) / 2 + var(--space-4)));
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   z-index: 11;
-  min-width: 64px;
-  height: 64px;
-  padding: 0 var(--space-4);
-  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 3px solid var(--color-surface);
   border-radius: var(--radius-full);
   background: var(--color-primary);
   color: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(15 110 100 / 0.4);
   font: inherit;
+  font-size: 0.875rem;
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -21,29 +29,136 @@
   right: 0;
   bottom: 0;
   z-index: 10;
-  max-width: 480px;
-  max-height: 45vh;
+  max-width: var(--app-width);
+  max-height: 58vh;
+  max-height: 58dvh;
   overflow-y: auto;
   margin: 0 auto;
-  padding: var(--space-4);
-  border-top: 3px solid var(--color-primary);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -8px 32px rgb(15 23 42 / 0.22);
+}
+
+.sathi-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  background: var(--color-surface);
+}
+
+.sathi-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.sathi-name {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.sathi-title strong {
+  display: block;
+  color: var(--color-primary-dark);
+  font-size: 1.125rem;
+}
+
+.sathi-mic,
+.sathi-close,
+.sathi-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.sathi-mic {
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.sathi-mic[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.sathi-panel[data-state='listening'] .sathi-mic {
+  animation: sathi-pulse 1.4s ease-out infinite;
+}
+
+@keyframes sathi-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(15 110 100 / 0.5);
+  }
+
+  to {
+    box-shadow: 0 0 0 14px rgb(15 110 100 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sathi-panel[data-state='listening'] .sathi-mic {
+    animation: none;
+    box-shadow: 0 0 0 6px rgb(15 110 100 / 0.3);
+  }
+}
+
+.sathi-close {
+  width: 48px;
+  height: 48px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.sathi-send {
+  width: 52px;
+  height: 52px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.sathi-languages {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sathi-languages button {
+  flex: 1;
+  min-height: 48px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.sathi-languages button[aria-pressed='true'] {
+  border-color: var(--color-primary);
   background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  font-weight: 700;
 }
 
-.sathi-fab[hidden],
-.sathi-panel[hidden],
-.sathi-fallback[hidden] {
-  display: none;
-}
-
-/* Room to scroll any field above the panel. */
+/* Room to scroll any field above the sheet. */
 body.sathi-open {
-  padding-bottom: 48vh;
+  padding-bottom: 60vh;
 }
 
-body:not(.sathi-open) {
-  padding-bottom: 96px;
+/* Carries the footer colour into the room kept for the Sathi button. */
+body:not(.sathi-open) .site-footer {
+  padding-bottom: 104px;
 }
 
 .sathi-row,
@@ -54,8 +169,10 @@ body:not(.sathi-open) {
   align-items: center;
 }
 
-.sathi-row strong {
+.sathi-row input {
   flex: 1;
+  border-radius: var(--radius-full);
+  padding: 0 var(--space-4);
 }
 
 .sathi-fallback {
@@ -68,12 +185,15 @@ body:not(.sathi-open) {
 
 .sathi-choices .sathi-small {
   flex: 1;
-  min-height: 56px;
+  min-height: 60px;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 
-.sathi-choices[hidden] {
-  display: none;
+/* The first choice is the main one. */
+.sathi-choices .sathi-small:first-child {
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
 
 /* A visible marker while Sathi is changing a field. */
@@ -104,15 +224,6 @@ body:not(.sathi-open) {
   cursor: pointer;
 }
 
-.sathi-small[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-
-.sathi-small[hidden] {
-  display: none;
-}
-
 .sathi-caption {
   font-size: 1.25rem;
   font-weight: 600;
@@ -127,9 +238,18 @@ body:not(.sathi-open) {
 }
 
 .sathi-highlight {
-  scroll-margin-top: var(--space-4);
+  /* Clear of the sticky header. */
+  scroll-margin-top: 80px;
   outline: 3px solid var(--color-highlight);
   outline-offset: 4px;
   border-radius: var(--radius-md);
   box-shadow: 0 0 0 10px rgb(245 158 11 / 0.25);
+}
+
+/* Yes and No stay on screen however long the read-back is. */
+.sathi-choices {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  padding: var(--space-2) 0 var(--space-3);
+  background: var(--color-surface);
 }

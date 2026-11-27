@@ -57,7 +57,7 @@ Chrome's speech recognition needs internet and sends audio to Google's service. 
 - A field marked `protected` can only be highlighted.
 - `value` must pass the field's validation.
 - In guide mode, or before a mode is chosen, every action becomes a highlight.
-- Each action needs its own confirmation.
+- Form answers are collected first, read back together and filled after one yes. Every other action needs its own confirmation.
 
 ### Session state
 

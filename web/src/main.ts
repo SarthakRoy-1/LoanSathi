@@ -1,11 +1,14 @@
 import './styles.css'
-import { fieldError, findOffer, KFS_KEYS, LANGS, validatePack } from './journey.ts'
+import { fieldError, findOffer, KFS_KEYS, validatePack } from './journey.ts'
 import type { Field, Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
+import { icon } from './icons.ts'
 import { mountSathi } from './sathi/widget.ts'
+import { homePage, loanSummary, progress, safetyCard, siteFooter, topBar } from './site.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
-const badge = document.querySelector<HTMLElement>('.demo-badge')!
+const header = document.querySelector<HTMLElement>('#site-header')!
+const footer = document.querySelector<HTMLElement>('#site-footer')!
 
 // Everything the user enters stays in memory only.
 let values: Record<string, string> = {}
@@ -23,6 +26,13 @@ function setValue(id: string, value: string) {
     delete values.kfs_consent
   }
   values[id] = value
+  showSummary()
+}
+
+/** The loan card under the form follows the choices as they are made. */
+function showSummary() {
+  const summary = loanSummary(pack, lang, values)
+  document.getElementById('summary-slot')?.replaceChildren(...(summary ? [summary] : []))
 }
 
 function go(next: number) {
@@ -43,7 +53,8 @@ function submit() {
     control.setAttribute('aria-invalid', String(Boolean(key)))
     if (key) firstBad ??= control
   }
-  if (firstBad) firstBad.focus()
+  // A choice list is focused through its first button.
+  if (firstBad) (firstBad.tagName === 'SELECT' ? (firstBad.nextElementSibling!.firstElementChild as HTMLElement) : firstBad).focus()
   else go(step + 1)
 }
 
@@ -89,13 +100,43 @@ function control(field: Field): HTMLElement {
   }
   input.id = field.id
   input.setAttribute('aria-describedby', error.id)
-  input.oninput = () =>
+  input.oninput = () => {
     setValue(field.id, input instanceof HTMLInputElement && input.type === 'checkbox' ? (input.checked ? 'yes' : '') : input.value)
+    // An old "required" message must not stay under a field that was just changed.
+    error.textContent = ''
+    input.removeAttribute('aria-invalid')
+  }
+
+  if (field.type === 'select') return choiceChips(field, input as HTMLSelectElement, error)
 
   const caption = el('label', { htmlFor: field.id, textContent: label })
+  const note = field.id === 'otp' ? [el('p', { className: 'hint', textContent: t('otpNote') })] : []
   return field.type === 'checkbox'
     ? el('div', { className: 'field' }, el('div', { className: 'check' }, input, caption), error)
-    : el('div', { className: 'field' }, caption, input, error)
+    : el('div', { className: 'field' }, caption, input, ...note, error)
+}
+
+/** Tap targets for a choice. The hidden select stays the value that Sathi and the form read and write. */
+function choiceChips(field: Field, select: HTMLSelectElement, error: HTMLElement): HTMLElement {
+  select.hidden = true
+  const name = el('span', { id: `${field.id}-label`, className: 'label', textContent: field.label[lang] })
+  const chips = field.options!.map((option) => {
+    const chip = el('button', { type: 'button', className: 'chip', textContent: option.label[lang] })
+    chip.dataset.value = option.value
+    chip.onclick = () => {
+      select.value = option.value
+      select.dispatchEvent(new Event('input'))
+    }
+    return chip
+  })
+  const mark = () => chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.value === select.value)))
+  mark()
+  select.addEventListener('input', mark)
+  const group = el('div', { className: 'chips' }, ...chips)
+  group.setAttribute('role', 'group')
+  group.setAttribute('aria-labelledby', name.id)
+  group.setAttribute('aria-describedby', error.id)
+  return el('div', { className: 'field' }, name, select, group, error)
 }
 
 function kfsTable(): HTMLElement {
@@ -108,23 +149,20 @@ function kfsTable(): HTMLElement {
   return el('table', { id: 'kfs_table' }, el('tbody', {}, ...rows))
 }
 
-function languagePicker(): HTMLElement {
-  const select = el('select', { id: 'lang' })
-  for (const code of LANGS) select.append(el('option', { value: code, textContent: pack.languages[code] }))
-  select.value = lang
-  select.onchange = () => {
-    lang = select.value as Lang
-    render()
-    document.getElementById('lang')?.focus()
-  }
-  return el('div', { className: 'language' }, el('label', { htmlFor: 'lang', textContent: t('language') }), select)
+function setLang(next: Lang) {
+  lang = next
+  render()
 }
 
 function render() {
   document.documentElement.lang = lang
-  badge.textContent = t('demoBadge')
   const screen = pack.screens[step]
-  const heading = el('h1', { tabIndex: -1, textContent: screen ? screen.title[lang] : t('doneTitle') })
+  header.replaceChildren(topBar(pack, lang, step > 0 && screen ? () => go(step - 1) : null, (next) => {
+    setLang(next)
+    document.getElementById('lang')?.focus()
+  }))
+  footer.replaceChildren(...siteFooter(pack, lang))
+  const heading = el('h1', { tabIndex: -1, textContent: !screen ? t('doneTitle') : step === 0 ? t('heroTitle') : screen.title[lang] })
 
   if (!screen) {
     const again = el('button', { type: 'button', className: 'button', textContent: t('restart') })
@@ -132,7 +170,7 @@ function render() {
       values = {}
       go(0)
     }
-    app.replaceChildren(languagePicker(), heading, el('p', { textContent: t('doneText') }), again)
+    app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, icon('check'), heading, el('p', { textContent: t('doneText') }), again)))
     sathi?.refresh()
     return
   }
@@ -142,14 +180,16 @@ function render() {
     event.preventDefault()
     submit()
   }
-  const parts: HTMLElement[] = [languagePicker(), heading, el('p', { textContent: screen.explain[lang] }), form]
-  if (step > 0) {
-    const back = el('button', { type: 'button', className: 'button link', textContent: t('back') })
-    back.onclick = () => go(step - 1)
-    parts.push(back)
+  const intro = el('p', { className: 'intro', textContent: screen.explain[lang] })
+
+  if (step === 0) {
+    app.replaceChildren(...homePage(pack, lang, heading, intro, form, () => document.getElementById('sathi-button')?.click()))
+  } else {
+    // The last screen has the full table, so the short summary would only repeat it.
+    const summary = screen.id === 'kfs' ? [] : [el('div', { id: 'summary-slot' })]
+    app.replaceChildren(el('div', { className: 'page' }, progress(pack, lang, step), el('div', { className: 'card' }, heading, intro, form), ...summary, safetyCard(pack, lang)))
+    showSummary()
   }
-  parts.push(el('p', { className: 'helpline', textContent: `${t('helpline')}: ${pack.helpline}` }))
-  app.replaceChildren(...parts)
   sathi?.refresh()
 }
 
@@ -160,9 +200,9 @@ try {
   const errors = validatePack(pack)
   if (errors.length) throw new Error(errors.join('; '))
   render()
-  sathi = mountSathi({ pack, screen: () => pack.screens[step], lang: () => lang, values: () => values })
+  sathi = mountSathi({ pack, setLang, screen: () => pack.screens[step], lang: () => lang, values: () => values })
   sathi.refresh()
 } catch (error) {
   console.error(error)
-  app.replaceChildren(el('p', { className: 'error', textContent: 'The loan journey could not be loaded. Please reload the page.' }))
+  app.replaceChildren(el('p', { className: 'error page', textContent: 'The loan journey could not be loaded. Please reload the page.' }))
 }

@@ -22,7 +22,8 @@ export function feesIntent(pack: Pack, lang: Lang, values: Record<string, string
   const parts = (['processingFee', 'gst', 'emi', 'totalPayable'] as const).map(
     (key) => `${pack.ui[key][lang]}: ${toWords(offer.kfs[key], lang)} ${pack.ui.rupees[lang]}`,
   )
-  return { say: parts.join('. ') + (lang === 'en' ? '.' : '।') }
+  const end = lang === 'en' ? '.' : '।'
+  return { say: parts.join(`${end} `) + end }
 }
 
 export const helpIntent = (pack: Pack, lang: Lang): Intent => ({ say: `${pack.ui.helpline[lang]}: ${pack.helpline}` })

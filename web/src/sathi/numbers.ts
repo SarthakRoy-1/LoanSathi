@@ -49,6 +49,15 @@ const HALF = new Set(['साढ़े', 'সাড়ে'].map(normalize))
 // "Quarter more/less" words change the amount, so refuse to guess.
 const UNSUPPORTED = new Set(['सवा', 'पौने', 'সোয়া', 'পৌনে', 'half', 'quarter', 'point'].map(normalize))
 
+// A hundred is often said as one word (আঠারোশো, দুশো), so the number is split off it.
+const JOINED_HUNDRED = new RegExp(`^(.+?)(${['शो', 'सौ', 'শো', 'শত', 'শ'].map(normalize).join('|')})$`)
+const SHORT = new Map(Object.entries({ দু: 'দুই', ছ: 'ছয়' }).map(([a, b]) => [normalize(a), normalize(b)]))
+function splitHundred(token: string): string[] {
+  const [, head, hundred] = (!VALUES.has(token) && token.match(JOINED_HUNDRED)) || []
+  const number = head && (SHORT.get(head) ?? head)
+  return number && VALUES.has(number) ? [number, hundred] : [token]
+}
+
 // Devanagari and Bengali digits both start at offset 0x66 in their 128-character block.
 const digit = (c: string) => String((c.charCodeAt(0) & 0x7f) - 0x66)
 
@@ -64,7 +73,7 @@ export function parseAmount(text: string): number | null {
     // "twenty five" and "twenty-five" are both one number.
     const joined = raw[i] + (raw[i + 1] ?? '')
     if (/ty$/.test(raw[i]) && VALUES.has(`${raw[i]}-${raw[i + 1]}`.replace('-', ''))) tokens.push(joined), i++
-    else tokens.push(...raw[i].split(/(?<=\d)(?=\p{L})/u))
+    else tokens.push(...raw[i].split(/(?<=\d)(?=\p{L})/u).flatMap(splitHundred))
   }
 
   const groups: number[] = []

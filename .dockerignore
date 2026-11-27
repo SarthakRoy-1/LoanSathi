@@ -4,3 +4,7 @@ dist
 .env
 .env.*
 *.log
+
+resume
+ROUND2-PLAN.md
+CONTEXT.md

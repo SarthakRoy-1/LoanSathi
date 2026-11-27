@@ -6,7 +6,7 @@
 - **Promise:** "Boliye, hum saath hain." / "Speak. We're with you."
 - **Personality:** patient, plain, honest. A helpful neighbour, not a salesman.
 - **Voice:** one or two short sentences, everyday words, no urging to borrow.
-- **Two looks:** DemoLoan looks like a plain bank app; Sathi looks distinct, so users know who is speaking.
+- **Two looks:** the made-up lender, Vyapar Kiran, looks like a real mobile lending site (app bar, home, step bar, cards). The footer on every screen and a note at the OTP box say it is a prototype. Sathi looks distinct (teal, bottom sheet).
 
 ## 2. Colour and theme
 
@@ -17,7 +17,9 @@ Light theme only for Round 2.
 | `--color-primary` | `#0F6E64` | Sathi button, primary actions |
 | `--color-primary-dark` | `#0A4F48` | Pressed state, headings on tint |
 | `--color-primary-tint` | `#E6F4F1` | Sathi panel, captions |
-| `--color-bank` | `#1E3A8A` | DemoLoan header |
+| `--color-bank` | `#1E3A8A` | DemoLoan hero, logo, step circles |
+| `--color-bank-dark` | `#14275E` | Demo notice, footer, headings on white |
+| `--color-line` | `#E2E8F0` | Card and table borders |
 | `--color-highlight` | `#F59E0B` | Field highlight ring only |
 | `--color-bg` | `#F8FAFC` | Page |
 | `--color-surface` | `#FFFFFF` | Cards, inputs |
@@ -55,12 +57,12 @@ Screen padding 16. Gap between fields 16. Between sections 24.
 | Sathi panel | Bottom sheet, max 45% of height, state label, captions, stop button |
 | State label | Listening, Thinking, Speaking, Waiting for yes: icon plus word |
 | Highlight | 3px highlight ring, soft glow, arrow; field scrolled into view above the panel |
-| Confirm card | The exact action, large **Yes** and **No** buttons |
+| Confirm card | The exact action, or every answer to be filled, with large **Yes** and **No** buttons |
 | Undo bar | What changed, Undo button, stays until the next action |
 | Mode chooser | Two large cards: "Do it for me" and "Show me" |
 | Fallback buttons | Do it for me, Show me, Explain fees, Talk to the bank |
 | KFS table | Label left, amount right, large figures |
-| Demo badge | "Demo: no real loan or data" on every screen; shows keyless or keyed |
+| Prototype notice | One line in the footer of every screen, a note under the OTP box and on the final screen |
 
 Accessibility: touch targets 48px or more, visible focus ring, captions announced with `aria-live="polite"`, every voice step also possible by touch, respect `prefers-reduced-motion`.
 
@@ -79,17 +81,9 @@ Lucide, inline SVG, 24px, 2px stroke, with a text label.
 | Protected step | `lock` |
 | Help | `phone` |
 
-## 7. Responsive breakpoints
+## 7. Layout
 
-Mobile first.
-
-| Name | Width | Layout |
-|---|---|---|
-| Base | 360px and up | One column |
-| Tablet | 600px and up | Centred column, max 480px |
-| Desktop | 1024px and up | Phone-width app centred; Sathi panel beside it |
-
-No horizontal scroll at 320px.
+Phone first, and the same layout everywhere: one column, at most 430px wide, centred on larger screens. No horizontal scroll at 320px. Choices are tap buttons; Sathi is a round button that opens a bottom sheet (at most 58% of the height) with Yes and No kept in view.
 
 ## 8. Fonts
 

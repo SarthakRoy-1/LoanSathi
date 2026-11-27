@@ -10,7 +10,7 @@ For Round 2 we build:
 
 | Part | What it is |
 |---|---|
-| **DemoLoan** | A mobile-first fake loan app with six screens: Welcome, **Loan details form**, Aadhaar e-KYC with OTP, Upload bank statement, Auto-debit mandate, Key Fact Statement (KFS) review with e-sign |
+| **DemoLoan** (shown on screen as Vyapar Kiran) | A mobile-first simulated loan app with six screens: Welcome, **Loan details form**, Aadhaar e-KYC with OTP, Upload bank statement, Auto-debit mandate, Key Fact Statement (KFS) review with e-sign |
 | **Sathi widget** | A floating button on every screen. Voice in, voice out, captions, field highlight, and actions after a spoken yes |
 | **Journey pack** | A JSON file that is the only source of truth: screens, fields, explanations, fees, allowed actions |
 | **Small server** | Serves the app and calls Sarvam and Claude when keys exist |
@@ -50,10 +50,10 @@ Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is plan
 | ID | Feature | Done when |
 |---|---|---|
 | F1 | Six DemoLoan screens | Journey can be completed by hand on a 360px wide screen; bank statement and mandate are short simulated screens |
-| F1a | Loan details form filled by voice: name, business, amount, purpose, monthly income, tenure | Every field can be filled by speaking, with each value repeated back and confirmed |
+| F1a | Loan details form filled by voice: name, business, amount, purpose, monthly income, tenure | Every field can be filled by speaking: questions one at a time, all answers read back, one yes, each read again as it is filled |
 | F2 | Sathi button and voice session | Tap starts listening after mic permission; tap again stops |
 | F3 | Mode question | Sathi asks "do it for you, or guide you?"; no default; unclear answer means guide; switch anytime |
-| F4 | Do it for me | Announces the exact action, waits for a clear yes, does only that action, shows it, offers undo |
+| F4 | Do it for me | Announces the exact action or the list of answers, waits for a clear yes, does only that, shows it, offers undo |
 | F5 | Show me | Highlights the field and explains it; never acts |
 | F6 | Protected steps | OTP/PIN, e-sign, mandate approval and consent boxes are never automated; mic pauses on OTP |
 | F7 | KFS explained aloud | EMI, total payable, interest rate and every fee read from the pack, amounts in Indian style, then a check question |

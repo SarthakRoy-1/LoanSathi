@@ -39,7 +39,7 @@ describe('guard', () => {
 })
 
 describe('parseReply', () => {
-  it.each(['yes', 'Yes.', 'yes please', 'हाँ', 'हां जी', 'जी हाँ।', 'haan ji', 'হ্যাঁ', 'হ্যা', 'জি হ্যাঁ'])('yes: %s', (text) => {
+  it.each(['yes', 'Yes.', 'yes please', 'हाँ', 'हां जी', 'जी हाँ।', 'haan ji', 'হ্যাঁ', 'হ্যা', 'জি হ্যাঁ', 'Yes. Yes. Yes.', 'हाँ हाँ', 'হ্যাঁ হ্যাঁ', 'यस', 'ইয়েস', 'Yeah.', 'yep', 'yup', 'ya ya', 'yes sir', 'okay yes', 'yes okay sure', 'sure, yes please', 'Yes, do it.', 'yes please fill it', 'yes correct thank you', 'haan yes', 'कर दो', 'করে দিন'])('yes: %s', (text) => {
     expect(parseReply(text)).toBe('yes')
   })
 
@@ -47,12 +47,51 @@ describe('parseReply', () => {
     expect(parseReply(text)).toBe('no')
   })
 
-  it.each(['', '   ', 'ok', 'hmm', 'what', 'yesterday', 'yes but change it', 'maybe yes', 'हाँ लेकिन रकम बदलो', 'কী'])(
+  it.each(['', '   ', 'ok', 'hmm', 'what', 'yesterday', 'sure', 'do it', 'go ahead', 'yes but change it', 'yes what', 'yes fifty thousand', 'maybe yes', 'हाँ लेकिन रकम बदलो', 'কী'])(
     'unclear: "%s"',
     (text) => {
       expect(parseReply(text)).toBe('unclear')
     },
   )
+})
+
+describe('hundreds said as one word', () => {
+  it.each([
+    ['আঠারোশো একানব্বই', 1891],
+    ['দুশো', 200],
+    ['পাঁচশো', 500],
+    ['ছশো', 600],
+    ['একশো টাকা', 100],
+    ['আঠারো শো একানব্বই', 1891],
+    ['এক হাজার আটশো একানব্বই', 1891],
+    ['বিশ হাজার', 20000],
+    ['अठारहसौ इक्यानवे', 1891],
+  ])('%s', (text, amount) => {
+    expect(parseAmount(text)).toBe(amount)
+  })
+})
+
+describe('parseReply combinations', () => {
+  const kinds = {
+    en: { yes: ['yes', 'yeah', 'yep', 'yup', 'ya'], polite: ['please', 'sir', 'okay', 'sure', 'do it', 'go ahead'], no: ['no', 'nope', 'nah', 'not', "don't", 'never', 'stop', 'cancel', 'wait', 'wrong'] },
+    hi: { yes: ['हाँ', 'हां', 'हाँजी', 'यस', 'haan', 'hanji'], polite: ['जी', 'कर दो', 'कर दीजिए', 'ठीक है', 'बिल्कुल', 'प्लीज़'], no: ['नहीं', 'नही', 'ना', 'न', 'मत', 'रुको', 'रहने दो', 'गलत', 'नो', 'nahi', 'mat'] },
+    bn: { yes: ['হ্যাঁ', 'হ্যা', 'হাঁ', 'ইয়েস', 'hyan'], polite: ['জি', 'করুন', 'করে দিন', 'ঠিক আছে', 'অবশ্যই', 'প্লিজ'], no: ['না', 'নাহ', 'নয়', 'থাক', 'থামুন', 'বাতিল', 'ভুল', 'নো'] },
+  }
+  for (const [lang, { yes, polite, no }] of Object.entries(kinds)) {
+    it(`${lang}: a yes word, alone, repeated or with polite words, is yes`, () => {
+      for (const y of yes)
+        for (const text of [y, `${y} ${y}`, ...polite.flatMap((p) => [`${y} ${p}`, `${p} ${y}`, `${y}, ${p}.`])])
+          expect([text, parseReply(text)]).toEqual([text, 'yes'])
+    })
+    it(`${lang}: a no word anywhere is no`, () => {
+      for (const n of no)
+        for (const text of [n, `${n} ${n}`, ...yes.flatMap((y) => [`${y} ${n}`, `${n} ${y}`]), ...polite.map((p) => `${p} ${n}`)])
+          expect([text, parseReply(text)]).toEqual([text, 'no'])
+    })
+    it(`${lang}: polite words alone do not change anything`, () => {
+      for (const p of polite.filter((p) => !p.startsWith('कर ') && !p.startsWith('করে'))) expect([p, parseReply(p)]).toEqual([p, 'unclear'])
+    })
+  }
 })
 
 describe('numbers', () => {

@@ -26,6 +26,11 @@ function afterLead(field: Field, text: string): string | null {
   return null
 }
 
+export const spokenAfterLead = (field: Field, text: string) => afterLead(field, text) !== null
+
+/** The value one field takes from words that belong to it. */
+export const readField = (field: Field, text: string) => read(field, text, false)
+
 const tidy = (value: string) => value.replace(TRAILING, '').trim()
 
 /** The value this field would take from the words, or null. */

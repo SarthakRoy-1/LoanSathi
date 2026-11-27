@@ -1,5 +1,5 @@
 {
-  "app": "DemoLoan",
+  "app": "Vyapar Kiran",
   "helpline": "1800-000-0000",
   "languages": {
     "hi": "हिन्दी",
@@ -7,11 +7,6 @@
     "bn": "বাংলা"
   },
   "ui": {
-    "demoBadge": {
-      "hi": "डेमो: कोई असली लोन या डेटा नहीं",
-      "en": "Demo: no real loan or data",
-      "bn": "ডেমো: কোনো আসল লোন বা তথ্য নেই"
-    },
     "language": {
       "hi": "भाषा",
       "en": "Language",
@@ -38,19 +33,19 @@
       "bn": "সঠিক তথ্য দিন"
     },
     "attached": {
-      "hi": "नमूना स्टेटमेंट जुड़ गया",
-      "en": "Sample statement attached",
-      "bn": "নমুনা স্টেটমেন্ট যুক্ত হয়েছে"
+      "hi": "स्टेटमेंट जुड़ गया",
+      "en": "Statement added",
+      "bn": "স্টেটমেন্ট যুক্ত হয়েছে"
     },
     "doneTitle": {
-      "hi": "डेमो पूरा हुआ",
-      "en": "Demo complete",
-      "bn": "ডেমো সম্পূর্ণ"
+      "hi": "आवेदन पूरा हुआ",
+      "en": "Application complete",
+      "bn": "আবেদন সম্পূর্ণ"
     },
     "doneText": {
-      "hi": "कोई लोन नहीं दिया गया और कोई डेटा सेव नहीं हुआ।",
-      "en": "No loan was given and no data was saved.",
-      "bn": "কোনো লোন দেওয়া হয়নি এবং কোনো তথ্য সংরক্ষণ করা হয়নি।"
+      "hi": "यह एक प्रोटोटाइप है: कोई लोन नहीं दिया गया और कुछ सेव नहीं हुआ।",
+      "en": "This is a prototype: no loan was given and nothing was saved.",
+      "bn": "এটি একটি প্রোটোটাইপ: কোনো লোন দেওয়া হয়নি এবং কিছু সংরক্ষণ করা হয়নি।"
     },
     "restart": {
       "hi": "फिर से शुरू करें",
@@ -58,9 +53,9 @@
       "bn": "আবার শুরু করুন"
     },
     "helpline": {
-      "hi": "डेमो हेल्पलाइन",
-      "en": "Demo helpline",
-      "bn": "ডেমো হেল্পলাইন"
+      "hi": "हेल्पलाइन",
+      "en": "Helpline",
+      "bn": "হেল্পলাইন"
     },
     "emi": {
       "hi": "महीने की किस्त (EMI)",
@@ -188,9 +183,9 @@
       "bn": "আপনি বললেন"
     },
     "privacy": {
-      "hi": "डेमो मोड: ब्राउज़र आवाज़ पहचान के लिए ऑडियो Google की सेवा को भेज सकता है। OTP या निजी जानकारी न बोलें।",
-      "en": "Demo mode: the browser may send audio to Google's service to recognise speech. Do not say your OTP or private details.",
-      "bn": "ডেমো মোড: কথা চেনার জন্য ব্রাউজার অডিও Google-এর পরিষেবায় পাঠাতে পারে। OTP বা ব্যক্তিগত তথ্য বলবেন না।"
+      "hi": "आवाज़ पहचानने के लिए ब्राउज़र आपकी आवाज़ Google को भेज सकता है। OTP या निजी जानकारी न बोलें।",
+      "en": "To recognise speech, your browser may send audio to Google. Do not say your OTP or private details.",
+      "bn": "কথা চিনতে ব্রাউজার আপনার অডিও Google-এ পাঠাতে পারে। OTP বা ব্যক্তিগত তথ্য বলবেন না।"
     },
     "askStep": {
       "hi": "यह कदम क्या है?",
@@ -233,9 +228,9 @@
       "bn": "আমাকে দেখান"
     },
     "modeDo": {
-      "hi": "ठीक है, हर बदलाव से पहले मैं पूछूँगा।",
-      "en": "Okay. I will ask before every change.",
-      "bn": "ঠিক আছে, প্রতিটি বদলের আগে আমি জিজ্ঞাসা করব।"
+      "hi": "ठीक है। मैं एक-एक करके सवाल पूछूँगा, आपके जवाब पढ़कर सुनाऊँगा, और आपकी \"हाँ\" के बाद ही भरूँगा।",
+      "en": "Okay. I will ask one question at a time, read your answers back, and fill them only after you say yes.",
+      "bn": "ঠিক আছে। আমি একটি একটি করে প্রশ্ন করব, আপনার উত্তরগুলি পড়ে শোনাব, আর আপনি \"হ্যাঁ\" বললে তবেই লিখব।"
     },
     "modeGuide": {
       "hi": "ठीक है, आप खुद भरें। मैं रास्ता दिखाऊँगा।",
@@ -246,11 +241,6 @@
       "hi": "बताइए: {field}।",
       "en": "Please tell me: {field}.",
       "bn": "বলুন: {field}।"
-    },
-    "confirmFill": {
-      "hi": "{field} में {value} भरूँ? हाँ या नहीं बोलें।",
-      "en": "Shall I put {value} in {field}? Say yes or no.",
-      "bn": "{field}-এ {value} লিখব? হ্যাঁ বা না বলুন।"
     },
     "confirmPress": {
       "hi": "क्या मैं \"{field}\" दबाऊँ? हाँ या नहीं बोलें।",
@@ -293,9 +283,9 @@
       "bn": "আগের মতো করে দিলাম।"
     },
     "checkEmi": {
-      "hi": "अब बताइए, आपकी महीने की किस्त कितनी है?",
-      "en": "Now tell me: what is your monthly instalment?",
-      "bn": "এবার বলুন, আপনার মাসিক কিস্তি কত?"
+      "hi": "साइन करने से पहले एक छोटा सवाल: आप हर महीने कितने रुपये चुकाएँगे? रकम बोलिए या लिखिए।",
+      "en": "One quick check before you sign: how many rupees will you pay every month? Say or type the amount.",
+      "bn": "সই করার আগে একটি ছোট প্রশ্ন: প্রতি মাসে আপনি কত টাকা শোধ করবেন? টাকার অঙ্কটি বলুন বা লিখুন।"
     },
     "checkRight": {
       "hi": "सही जवाब।",
@@ -306,6 +296,171 @@
       "hi": "महीने की किस्त {value} रुपये है।",
       "en": "The monthly instalment is {value} rupees.",
       "bn": "মাসিক কিস্তি {value} টাকা।"
+    },
+    "sayYesNo": {
+      "hi": "सुनाई नहीं दिया। \"हाँ\" या \"नहीं\" बोलें, या बटन दबाएँ।",
+      "en": "I did not hear that. Say \"yes\" or \"no\", or press a button.",
+      "bn": "শুনতে পাইনি। \"হ্যাঁ\" বা \"না\" বলুন, অথবা বোতাম চাপুন।"
+    },
+    "tagline": {
+      "hi": "छोटे कारोबार के लिए लोन",
+      "en": "Small business loans",
+      "bn": "ছোট ব্যবসার লোন"
+    },
+    "voiceTitle": {
+      "hi": "बोलकर आवेदन करें",
+      "en": "Apply by speaking",
+      "bn": "কথা বলে আবেদন করুন"
+    },
+    "voiceText": {
+      "hi": "\"साथी से पूछें\" दबाएँ। साथी रास्ता दिखाता है, या आपकी \"हाँ\" के बाद फ़ॉर्म भरता है।",
+      "en": "Press \"Ask Sathi\". It guides you, or fills the form after you say yes.",
+      "bn": "\"সাথীকে জিজ্ঞাসা করুন\" চাপুন। সাথী পথ দেখায়, বা আপনি \"হ্যাঁ\" বললে ফর্ম পূরণ করে।"
+    },
+    "docsTitle": {
+      "hi": "ये तैयार रखें",
+      "en": "Keep these ready",
+      "bn": "এগুলি তৈরি রাখুন"
+    },
+    "docMobile": {
+      "hi": "आधार से जुड़ा मोबाइल, OTP के लिए",
+      "en": "The mobile linked to your Aadhaar, for the OTP",
+      "bn": "OTP-র জন্য আধারের সঙ্গে যুক্ত মোবাইল"
+    },
+    "docStatement": {
+      "hi": "आपका बैंक स्टेटमेंट",
+      "en": "Your bank statement",
+      "bn": "আপনার ব্যাংক স্টেটমেন্ট"
+    },
+    "docAccount": {
+      "hi": "ऑटो-डेबिट के लिए बैंक खाता",
+      "en": "A bank account for auto-debit",
+      "bn": "অটো-ডেবিটের জন্য ব্যাংক অ্যাকাউন্ট"
+    },
+    "faqTitle": {
+      "hi": "आम सवाल",
+      "en": "Common questions",
+      "bn": "সাধারণ প্রশ্ন"
+    },
+    "faqSign": {
+      "hi": "क्या साथी मेरी जगह साइन करेगा?",
+      "en": "Will Sathi sign for me?",
+      "bn": "সাথী কি আমার হয়ে সই করবে?"
+    },
+    "faqSignA": {
+      "hi": "नहीं। OTP, ऑटो-डेबिट की अनुमति और ई-साइन हमेशा आप खुद करते हैं।",
+      "en": "No. You always enter the OTP, allow auto-debit and e-sign yourself.",
+      "bn": "না। OTP, অটো-ডেবিটের অনুমতি ও ই-সই সবসময় আপনি নিজে করেন।"
+    },
+    "faqPay": {
+      "hi": "मुझे कितना चुकाना होगा?",
+      "en": "What will I have to pay?",
+      "bn": "আমাকে কত শোধ করতে হবে?"
+    },
+    "faqPayA": {
+      "hi": "साइन करने से पहले मुख्य तथ्य विवरण में किस्त, फीस और कुल रकम दिखती है।",
+      "en": "Before you sign, the Key Fact Statement shows the instalment, fees and total.",
+      "bn": "সই করার আগে মূল তথ্য বিবরণীতে কিস্তি, ফি ও মোট টাকা দেখানো হয়।"
+    },
+    "safetyTitle": {
+      "hi": "सुरक्षित रहें",
+      "en": "Stay safe",
+      "bn": "নিরাপদ থাকুন"
+    },
+    "safetyText": {
+      "hi": "अपना OTP या PIN किसी को न बताएँ।",
+      "en": "Never share your OTP or PIN with anyone.",
+      "bn": "আপনার OTP বা PIN কাউকে বলবেন না।"
+    },
+    "summaryTitle": {
+      "hi": "आपका लोन",
+      "en": "Your loan",
+      "bn": "আপনার লোন"
+    },
+    "stepOf": {
+      "hi": "कदम {n} / {total}",
+      "en": "Step {n} of {total}",
+      "bn": "ধাপ {n} / {total}"
+    },
+    "footerNote": {
+      "hi": "India Runs on Voice के लिए बना प्रोटोटाइप। Vyapar Kiran असली ऋणदाता नहीं है; कोई लोन, पहचान जाँच या ई-साइन असली नहीं है।",
+      "en": "A prototype built for India Runs on Voice. Vyapar Kiran is not a real lender; no loan, identity check or e-sign here is real.",
+      "bn": "India Runs on Voice-এর জন্য তৈরি প্রোটোটাইপ। Vyapar Kiran কোনো আসল ঋণদাতা নয়; এখানে কোনো লোন, পরিচয় যাচাই বা ই-সই আসল নয়।"
+    },
+    "pointVoice": {
+      "hi": "हिन्दी, अंग्रेज़ी या बंगाली में बोलें",
+      "en": "Speak in Hindi, English or Bengali",
+      "bn": "হিন্দি, ইংরেজি বা বাংলায় বলুন"
+    },
+    "pointClear": {
+      "hi": "साइन करने से पहले हर शुल्क देखें",
+      "en": "See every charge before you sign",
+      "bn": "সই করার আগে প্রতিটি চার্জ দেখুন"
+    },
+    "pointControl": {
+      "hi": "OTP और ई-साइन आपके हाथ में",
+      "en": "OTP and e-sign stay with you",
+      "bn": "OTP ও ই-সই আপনার হাতেই থাকে"
+    },
+    "exampleTitle": {
+      "hi": "उदाहरण",
+      "en": "Example",
+      "bn": "উদাহরণ"
+    },
+    "ratesTitle": {
+      "hi": "लोन के विकल्प और शुल्क",
+      "en": "Loan options and charges",
+      "bn": "লোনের বিকল্প ও খরচ"
+    },
+    "noted": {
+      "hi": "ठीक।",
+      "en": "Got it.",
+      "bn": "আচ্ছা।"
+    },
+    "reviewIntro": {
+      "hi": "आपके जवाब ये हैं।",
+      "en": "Here are your answers.",
+      "bn": "আপনার উত্তরগুলি হল।"
+    },
+    "reviewConfirm": {
+      "hi": "क्या मैं ये सब भर दूँ? हाँ या नहीं बोलें।",
+      "en": "Shall I fill all of these? Say yes or no.",
+      "bn": "আমি কি এগুলি সব লিখে দেব? হ্যাঁ বা না বলুন।"
+    },
+    "whichChange": {
+      "hi": "ठीक है, मैंने कुछ नहीं भरा। जो जवाब बदलना है उसका नाम बोलें, या सूची फिर सुनने के लिए \"हाँ\" बोलें।",
+      "en": "Okay, I filled nothing. Say the name of the answer to change, or say \"yes\" to hear the list again.",
+      "bn": "ঠিক আছে, আমি কিছু লিখিনি। যে উত্তরটি বদলাবেন তার নাম বলুন, অথবা তালিকাটি আবার শুনতে \"হ্যাঁ\" বলুন।"
+    },
+    "otpNote": {
+      "hi": "प्रोटोटाइप: कोई भी 6 अंक लिखें। असली OTP कभी न डालें।",
+      "en": "Prototype: enter any 6 digits. Never enter a real OTP.",
+      "bn": "প্রোটোটাইপ: যেকোনো ৬টি সংখ্যা লিখুন। আসল OTP কখনো দেবেন না।"
+    },
+    "heroTitle": {
+      "hi": "दुकान के लिए लोन, आसान भाषा में",
+      "en": "Business loan, made simple",
+      "bn": "ব্যবসার লোন, সহজ ভাষায়"
+    },
+    "sathiName": {
+      "hi": "साथी",
+      "en": "Sathi",
+      "bn": "সাথী"
+    },
+    "sathiRole": {
+      "hi": "आपका लोन सहायक",
+      "en": "Your loan assistant",
+      "bn": "আপনার লোন সহায়ক"
+    },
+    "perMonth": {
+      "hi": "हर महीने",
+      "en": "a month",
+      "bn": "প্রতি মাসে"
+    },
+    "howTitle": {
+      "hi": "कैसे काम करता है",
+      "en": "How it works",
+      "bn": "কীভাবে কাজ করে"
     }
   },
   "screens": [
@@ -384,9 +539,9 @@
             "bn": "আপনার নাম"
           },
           "explain": {
-            "hi": "अपना पूरा नाम लिखें। डेमो में असली नाम ज़रूरी नहीं।",
-            "en": "Your full name. A made-up name is fine in this demo.",
-            "bn": "আপনার পুরো নাম। ডেমোতে কাল্পনিক নাম চলবে।"
+            "hi": "अपना पूरा नाम बताएँ।",
+            "en": "Your full name.",
+            "bn": "আপনার পুরো নাম।"
           },
           "phrases": {
             "hi": [
@@ -812,9 +967,9 @@
         "bn": "পরিচয় যাচাই (e-KYC)"
       },
       "explain": {
-        "hi": "OTP आधार से जुड़े मोबाइल पर आता है। डेमो में कोई भी 6 अंक लिखें।",
-        "en": "The OTP comes to the mobile linked to your Aadhaar. In this demo, type any 6 digits.",
-        "bn": "আধারের সঙ্গে যুক্ত মোবাইলে OTP আসে। ডেমোতে যেকোনো ৬টি সংখ্যা লিখুন।"
+        "hi": "OTP आधार से जुड़े मोबाइल पर आता है।",
+        "en": "The OTP comes to the mobile linked to your Aadhaar.",
+        "bn": "আধারের সঙ্গে যুক্ত মোবাইলে OTP আসে।"
       },
       "fields": [
         {
@@ -825,14 +980,14 @@
           "actions": [],
           "value": "XXXX XXXX 1234",
           "label": {
-            "hi": "आधार (नमूना)",
-            "en": "Aadhaar (sample)",
-            "bn": "আধার (নমুনা)"
+            "hi": "आधार नंबर",
+            "en": "Aadhaar number",
+            "bn": "আধার নম্বর"
           },
           "explain": {
-            "hi": "यह नकली नमूना नंबर है।",
-            "en": "This is a fake sample number.",
-            "bn": "এটি একটি নকল নমুনা নম্বর।"
+            "hi": "सिर्फ़ आख़िरी चार अंक दिखते हैं।",
+            "en": "Only the last four digits are shown.",
+            "bn": "শুধু শেষ চারটি সংখ্যা দেখানো হয়।"
           },
           "phrases": {
             "hi": [
@@ -924,9 +1079,9 @@
         "bn": "ব্যাংক স্টেটমেন্ট"
       },
       "explain": {
-        "hi": "इससे आपकी आमदनी देखी जाती है। डेमो में नमूना फ़ाइल जुड़ती है।",
-        "en": "The lender uses it to check your income. The demo attaches a sample file.",
-        "bn": "ঋণদাতা এটি দিয়ে আপনার আয় দেখে। ডেমোতে একটি নমুনা ফাইল যুক্ত হয়।"
+        "hi": "इससे आपकी आमदनी देखी जाती है।",
+        "en": "The lender uses it to check your income.",
+        "bn": "ঋণদাতা এটি দিয়ে আপনার আয় দেখে।"
       },
       "fields": [
         {
@@ -939,14 +1094,14 @@
             "scroll"
           ],
           "label": {
-            "hi": "नमूना स्टेटमेंट जोड़ें",
-            "en": "Attach sample statement",
-            "bn": "নমুনা স্টেটমেন্ট যুক্ত করুন"
+            "hi": "बैंक स्टेटमेंट जोड़ें",
+            "en": "Add bank statement",
+            "bn": "ব্যাংক স্টেটমেন্ট যুক্ত করুন"
           },
           "explain": {
-            "hi": "कोई असली फ़ाइल अपलोड नहीं होती।",
-            "en": "No real file is uploaded.",
-            "bn": "কোনো আসল ফাইল আপলোড হয় না।"
+            "hi": "आपके फ़ोन से कोई फ़ाइल बाहर नहीं जाती।",
+            "en": "No file leaves your phone.",
+            "bn": "আপনার ফোন থেকে কোনো ফাইল বাইরে যায় না।"
           },
           "phrases": {
             "hi": [
@@ -1126,9 +1281,9 @@
           "protected": true,
           "actions": [],
           "label": {
-            "hi": "ई-साइन करें (डेमो)",
-            "en": "E-sign (demo)",
-            "bn": "ই-সই করুন (ডেমো)"
+            "hi": "ई-साइन करें",
+            "en": "E-sign",
+            "bn": "ই-সই করুন"
           },
           "explain": {
             "hi": "ई-साइन आपका अपना काम है। साथी यह नहीं करेगा।",

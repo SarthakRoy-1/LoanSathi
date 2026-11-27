@@ -1,7 +1,9 @@
 // The Sathi button and panel. It reads the host page only through `Host` and field ids.
 import './widget.css'
+import { LANGS } from '../journey.ts'
 import type { Lang, Pack, Screen } from '../journey.ts'
 import { el } from '../dom.ts'
+import { icon } from '../icons.ts'
 import { helpIntent, stepIntent } from './brain.ts'
 import type { Intent } from './brain.ts'
 import { perform } from './actions.ts'
@@ -16,6 +18,7 @@ export interface Host {
   screen(): Screen | undefined
   lang(): Lang
   values(): Record<string, string>
+  setLang(lang: Lang): void
 }
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -35,7 +38,9 @@ export function mountSathi(host: Host): { refresh(): void } {
 
   const fab = el('button', { type: 'button', id: 'sathi-button', className: 'sathi-fab' })
   const status = el('strong', { id: 'sathi-state' })
-  const close = el('button', { type: 'button', className: 'sathi-small' })
+  const close = el('button', { type: 'button', className: 'sathi-close' }, icon('close'))
+  const name = el('span', { className: 'sathi-name' })
+  const languages = el('div', { className: 'sathi-languages' })
   const heard = el('p', { className: 'sathi-heard' })
   const caption = el('p', { id: 'sathi-caption', className: 'sathi-caption' })
   caption.setAttribute('aria-live', 'polite')
@@ -45,14 +50,15 @@ export function mountSathi(host: Host): { refresh(): void } {
   const modes = el('div', { id: 'sathi-modes', className: 'sathi-choices', hidden: true })
   const confirm = el('div', { id: 'sathi-confirm', className: 'sathi-choices', hidden: true })
   const undoButton = el('button', { type: 'button', id: 'sathi-undo', className: 'sathi-small', hidden: true })
-  const mic = el('button', { type: 'button', id: 'sathi-mic', className: 'sathi-small' })
+  const mic = el('button', { type: 'button', id: 'sathi-mic', className: 'sathi-mic' }, icon('mic'))
   const input = el('input', { type: 'text', id: 'sathi-input', autocomplete: 'off', maxLength: 200 })
   const label = el('label', { htmlFor: 'sathi-input', className: 'sathi-note' })
-  const send = el('button', { type: 'submit', className: 'sathi-small' })
+  const send = el('button', { type: 'submit', className: 'sathi-send' }, icon('send'))
   const form = el('form', {}, label, el('div', { className: 'sathi-row' }, input, send))
   const privacy = el('p', { className: 'sathi-privacy' })
   const panel = el('section', { id: 'sathi-panel', className: 'sathi-panel', hidden: true },
-    el('div', { className: 'sathi-row' }, status, mic, close), heard, caption, modes, confirm, undoButton, note, fallback, form, privacy)
+    el('div', { className: 'sathi-head' }, mic, el('div', { className: 'sathi-title' }, name, status), close),
+    languages, heard, caption, modes, confirm, undoButton, note, fallback, form, privacy)
   panel.setAttribute('aria-label', 'Sathi')
   document.body.append(panel, fab)
 
@@ -62,6 +68,7 @@ export function mountSathi(host: Host): { refresh(): void } {
     state = next
     status.textContent = t(next)
     mic.setAttribute('aria-pressed', String(micOn))
+    panel.dataset.state = next
   }
 
   function clearHighlight() {
@@ -89,7 +96,8 @@ export function mountSathi(host: Host): { refresh(): void } {
     if (onOtp()) return setState('paused')
     const mine = ++turn
     let answered = false
-    setState('listening')
+    // "Listening" is shown only once the mic is open, so early words are not lost.
+    setState('ready')
     cancelListening = listen(
       host.lang(),
       (text) => {
@@ -105,13 +113,16 @@ export function mountSathi(host: Host): { refresh(): void } {
           note.textContent = t(error === 'not-allowed' ? 'micDenied' : 'micUnavailable')
           return setState('ready')
         }
-        if (++silences >= 4) {
+        // A pending question gets more chances, and says what it is waiting for.
+        if (session.waiting) note.textContent = t('sayYesNo')
+        if (++silences >= (session.waiting ? 8 : 4)) {
           micOn = false
           note.textContent = t('tapMic')
           return setState('ready')
         }
-        setTimeout(() => mine === turn && hear(), 300)
+        setTimeout(() => mine === turn && hear(), 150)
       },
+      () => mine === turn && setState('listening'),
     )
   }
 
@@ -140,13 +151,32 @@ export function mountSathi(host: Host): { refresh(): void } {
     hear()
   }
 
-  function respond(out: Out) {
+  async function respond(out: Out) {
     if (!out.failed) fallback.hidden = true
-    if (!out.act) return void say(out)
+    if (!out.acts) return void say(out)
+    interrupt()
+    const mine = turn
     const screenId = host.screen()?.id
-    const reverse = perform(out.act)
-    if (reverse === null) return void say({ say: t('cancelled') })
-    undo = reverse
+    const reversals: (() => void)[] = []
+    undo = undefined
+    showChoices()
+    for (const act of out.acts) {
+      const reverse = perform(act)
+      if (reverse === null) return void say({ say: t('cancelled') })
+      if (reverse) {
+        reversals.push(reverse)
+        // One undo takes back everything filled so far, newest first.
+        undo = () => [...reversals].reverse().forEach((r) => r())
+      }
+      if (!act.line) continue
+      highlight(act.fieldId)
+      caption.textContent = act.line
+      setState('speaking')
+      // The pause keeps each step visible on a device with no voice.
+      await Promise.all([speak(act.line, host.lang()), new Promise((done) => setTimeout(done, 700))])
+      // Closing the panel, pressing the mic or leaving the screen stops the filling.
+      if (mine !== turn || host.screen()?.id !== screenId) return
+    }
     // A new screen announces itself through refresh().
     if (host.screen()?.id !== screenId) return showChoices()
     const next = session.prompt(context())
@@ -171,12 +201,20 @@ export function mountSathi(host: Host): { refresh(): void } {
   }
 
   function relabel() {
-    fab.textContent = t('sathiOpen')
-    close.textContent = t('sathiClose')
-    mic.textContent = t('mic')
+    fab.replaceChildren(icon('mic'), el('span', { textContent: t('sathiName') }))
+    fab.setAttribute('aria-label', t('sathiOpen'))
+    close.setAttribute('aria-label', t('sathiClose'))
+    mic.setAttribute('aria-label', t('mic'))
     mic.hidden = !canListen()
+    name.textContent = `${t('sathiName')} · ${t('sathiRole')}`
     label.textContent = t('typeLabel')
-    send.textContent = t('send')
+    send.setAttribute('aria-label', t('send'))
+    languages.replaceChildren(...LANGS.map((code) => {
+      const button = el('button', { type: 'button', textContent: host.pack.languages[code] })
+      button.setAttribute('aria-pressed', String(code === host.lang()))
+      button.onclick = () => host.setLang(code)
+      return button
+    }))
     privacy.textContent = t('privacy')
     undoButton.textContent = t('undo')
     const buttons = (list: [string, () => void][]) =>

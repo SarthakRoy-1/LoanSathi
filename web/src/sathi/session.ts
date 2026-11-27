@@ -2,7 +2,7 @@
 import { fieldError, findOffer, KFS_KEYS } from '../journey.ts'
 import type { Field, Lang, Pack, Screen } from '../journey.ts'
 import { understand } from './brain.ts'
-import { capture } from './capture.ts'
+import { captureAll } from './statement.ts'
 import { parseReply } from './confirm.ts'
 import { guard, isProtected } from './guard.ts'
 import type { Action, Mode, Verdict } from './guard.ts'
@@ -21,12 +21,14 @@ export interface Act {
   fieldId: string
   action: Action
   value?: string
+  /** The question and answer, read out while the box is being filled. */
+  line?: string
 }
 
 export interface Out {
   say: string
   highlight?: string
-  act?: Act
+  acts?: Act[]
   /** True when nothing was understood, so the widget can offer buttons. */
   failed?: boolean
 }
@@ -35,7 +37,11 @@ type Pending = Extract<Verdict, { kind: 'confirm' }> & { screenId: string }
 
 export function createSession(pack: Pack) {
   let mode: Mode = null
-  let pending: Pending | undefined
+  /** What the next "yes" approves: one button press, or every answer just read out. */
+  let pending: Pending[] = []
+  /** Answers heard but not yet written into the page, by field id. */
+  let drafts: Record<string, Act> = {}
+  let draftScreen: string | undefined
   let expected: string | undefined
   let checking = false
   let misses = 0
@@ -49,23 +55,52 @@ export function createSession(pack: Pack) {
     return field.type === 'number' ? `${toWords(Number(value), ctx.lang)} ${t('rupees', ctx)}` : value
   }
 
+  /** Asks before pressing a button. Values go through `collect` and `review` instead. */
   function propose(intent: Act, ctx: Context): Out | null {
     const verdict = guard(ctx.screen!, intent, mode)
     if (verdict.kind !== 'confirm') return null
-    pending = { ...verdict, screenId: ctx.screen!.id }
-    const label = verdict.field.label[ctx.lang]
-    const say = verdict.value === undefined
-      ? t('confirmPress', ctx, { field: label })
-      : t('confirmFill', ctx, { field: label, value: shown(verdict.field, verdict.value, ctx) })
-    return { say, highlight: verdict.field.id }
+    pending = [{ ...verdict, screenId: ctx.screen!.id }]
+    return { say: t('confirmPress', ctx, { field: verdict.field.label[ctx.lang] }), highlight: verdict.field.id }
+  }
+
+  const line = (field: Field, value: string, ctx: Context) => `${field.label[ctx.lang]}: ${shown(field, value, ctx)}`
+  const stop = (ctx: Context) => (ctx.lang === 'en' ? '.' : '।')
+
+  /** Keeps answers without touching the page, or returns null if the guard refuses them all. */
+  function collect(changes: Act[], ctx: Context): Out | null {
+    const kept = changes.flatMap((change) => {
+      const verdict = guard(ctx.screen!, change, mode)
+      return verdict.kind === 'confirm' ? [{ fieldId: verdict.field.id, action: verdict.action, value: verdict.value }] : []
+    })
+    if (!kept.length) return null
+    for (const act of kept) drafts[act.fieldId] = act
+    draftScreen = ctx.screen!.id
+    pending = []
+    expected = undefined
+    return after(t('noted', ctx), prompt(ctx))
+  }
+
+  /** Reads every kept answer back and asks for the one yes that fills them all. */
+  function review(ctx: Context): Out {
+    const items = ctx.screen!.fields.flatMap((field) => {
+      const verdict = drafts[field.id] && guard(ctx.screen!, drafts[field.id], mode)
+      return verdict?.kind === 'confirm' ? [{ ...verdict, screenId: ctx.screen!.id }] : []
+    })
+    pending = items
+    expected = undefined
+    const answers = items.map((i) => line(i.field, i.value!, ctx) + stop(ctx)).join(' ')
+    return { say: `${t('reviewIntro', ctx)} ${answers} ${t('reviewConfirm', ctx)}`, highlight: items[0]?.field.id }
   }
 
   /** What to say about the next unfinished thing on this screen. */
   function prompt(ctx: Context): Out {
     const screen = ctx.screen!
-    const field = screen.fields.find((f) => f.type !== 'info' && f.type !== 'button' && fieldError(f, ctx.values[f.id] ?? '') !== null)
+    const field = screen.fields.find((f) => f.type !== 'info' && f.type !== 'button' && !drafts[f.id] && fieldError(f, ctx.values[f.id] ?? '') !== null)
       ?? screen.fields.find((f) => f.type === 'button')!
     const highlight = field.id
+    const answerable = !isProtected(field) && field.actions.some((a) => a === 'fill' || a === 'select')
+    // Every question is asked before any answer is written.
+    if (mode === 'do' && !answerable && Object.keys(drafts).length) return review(ctx)
     if (mode !== 'do') return { say: field.explain[ctx.lang], highlight }
     if (isProtected(field)) return { say: `${t('yourStep', ctx)} ${field.explain[ctx.lang]}`, highlight }
     if (field.type === 'button' || field.type === 'upload')
@@ -89,9 +124,12 @@ export function createSession(pack: Pack) {
 
   /** Called when the screen or language changes. */
   function enter(ctx: Context): Out {
-    pending = expected = undefined
+    pending = []
+    expected = undefined
     checking = false
     misses = 0
+    // Answers survive a language change, but never move to another screen.
+    if (draftScreen !== ctx.screen?.id) drafts = {}
     if (!ctx.screen) return { say: t('doneText', ctx) }
     if (!mode) return { say: t('modeQuestion', ctx) }
     if (ctx.screen.id === 'kfs' && findOffer(pack, ctx.values.loan_amount, ctx.values.tenure)) {
@@ -103,6 +141,7 @@ export function createSession(pack: Pack) {
 
   function choose(next: Exclude<Mode, null>, ctx: Context): Out {
     mode = next
+    if (next === 'guide') drafts = {}
     const out = enter(ctx)
     return after(t(next === 'do' ? 'modeDo' : 'modeGuide', ctx), out)
   }
@@ -110,14 +149,25 @@ export function createSession(pack: Pack) {
   /** The reply to "shall I?". Anything but a clear yes changes nothing. */
   function answer(yes: boolean, ctx: Context): Out {
     const waiting = pending
-    pending = undefined
-    if (!waiting) return { say: t('cancelled', ctx) }
-    const act = { fieldId: waiting.field.id, action: waiting.action, value: waiting.value }
-    // Checked again: the screen or mode may have changed since the question was asked.
-    if (!yes || waiting.screenId !== ctx.screen?.id || guard(ctx.screen, act, mode).kind !== 'confirm')
-      return { say: t('cancelled', ctx), highlight: waiting.field.id }
+    pending = []
+    if (!waiting.length) return { say: t('cancelled', ctx) }
+    const acts: Act[] = waiting.map(({ field, action, value }) => ({
+      fieldId: field.id, action, value, line: value === undefined ? undefined : line(field, value, ctx),
+    }))
+    // Checked again: the screen or mode may have changed since the question was asked. One refusal stops all.
+    const allowed = waiting.every((w, i) => w.screenId === ctx.screen?.id && guard(ctx.screen, acts[i], mode).kind === 'confirm')
+    const batch = waiting[0].value !== undefined
+    if (!yes || !allowed) return { say: t(batch && allowed ? 'whichChange' : 'cancelled', ctx), highlight: waiting[0].field.id }
+    drafts = {}
     expected = undefined
-    return { say: t('done', ctx), highlight: act.fieldId, act }
+    return { say: t('done', ctx), highlight: acts[0].fieldId, acts }
+  }
+
+  function askAgain(said: string, ctx: Context): Out | null {
+    const named = ctx.screen!.fields.find((f) => drafts[f.id] && score(said, f.phrases))
+    if (!named) return null
+    delete drafts[named.id]
+    return prompt(ctx)
   }
 
   function hear(text: string, ctx: Context): Out {
@@ -127,11 +177,16 @@ export function createSession(pack: Pack) {
     const wantsDo = score(said, pack.commands.doMode)
     const wantsGuide = score(said, pack.commands.guideMode)
 
-    if (pending) {
+    if (pending.length) {
       const reply = parseReply(text)
       if (reply === 'yes') return answer(true, ctx)
       if (wantsGuide) return choose('guide', ctx)
-      return answer(false, ctx)
+      if (pending[0].value === undefined) return answer(false, ctx)
+      // A correction such as "my income is 20000" replaces that answer, and everything is read out again.
+      const fixed = collect(captureAll(screen, ctx.lang, text), ctx)
+      if (fixed) return fixed
+      const refused = answer(false, ctx)
+      return askAgain(said, ctx) ?? refused
     }
     if (wantsGuide > wantsDo) return choose('guide', ctx)
     if (wantsDo) return choose('do', ctx)
@@ -140,6 +195,13 @@ export function createSession(pack: Pack) {
       mode = 'guide'
       const reply = hear(text, ctx)
       return after(t('modeGuide', ctx), reply.failed ? prompt(ctx) : reply)
+    }
+
+    // A bare yes or no is never somebody's answer. After "no", a yes only reads the list again.
+    const reply = parseReply(text)
+    if (mode === 'do' && (reply === 'yes' || (reply === 'no' && !said.includes(' ')))) {
+      if (expected) return prompt(ctx)
+      if (Object.keys(drafts).length) return review(ctx)
     }
 
     const question = /\?\s*$/.test(text) || score(said, pack.commands.question) > 0
@@ -155,12 +217,15 @@ export function createSession(pack: Pack) {
 
     const command = score(said, pack.commands.help) || score(said, pack.commands.fees) || score(said, pack.commands.step)
     if (!question && !command) {
-      const change = capture(screen, ctx.lang, text, expected)
-      if (change) {
+      const changes = captureAll(screen, ctx.lang, text, expected)
+      if (changes.length) {
         misses = 0
-        const field = screen.fields.find((f) => f.id === change.fieldId)!
-        return propose(change, ctx) ?? { say: field.explain[ctx.lang], highlight: field.id }
+        const field = screen.fields.find((f) => f.id === changes[0].fieldId)!
+        return collect(changes, ctx) ?? { say: field.explain[ctx.lang], highlight: field.id }
       }
+      // Naming a field that already has an answer asks that question again.
+      const again = !expected && askAgain(said, ctx)
+      if (again) return again
     }
 
     const intent = understand(pack, screen, ctx.lang, ctx.values, text)
@@ -170,7 +235,7 @@ export function createSession(pack: Pack) {
     if (field && !question && !command && mode === 'do') {
       if (isProtected(field)) return { say: `${t('yourStep', ctx)} ${field.explain[ctx.lang]}`, highlight: field.id }
       const action = field.type === 'button' ? 'next' : field.type === 'upload' ? 'open_upload' : null
-      if (action) return propose({ fieldId: field.id, action }, ctx)!
+      if (action && !Object.keys(drafts).length) return propose({ fieldId: field.id, action }, ctx)!
       return prompt(ctx)
     }
     return { say: intent.say, highlight: intent.fieldId }
@@ -187,7 +252,7 @@ export function createSession(pack: Pack) {
       return mode
     },
     get waiting() {
-      return Boolean(pending)
+      return pending.length > 0
     },
   }
 }

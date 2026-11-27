@@ -5,7 +5,9 @@ export const LOCALES: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN', bn: 'bn
 
 interface Recognition {
   lang: string
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  interimResults: boolean
+  onaudiostart: (() => void) | null
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
   onerror: ((event: { error: string }) => void) | null
   onend: (() => void) | null
   start(): void
@@ -20,18 +22,50 @@ const recognitionClass = (): RecognitionClass | undefined => {
 
 export const canListen = () => Boolean(recognitionClass())
 
-/** Listens for one utterance. `onEnd` runs once, with the error code if there was one. Returns a cancel function. */
-export function listen(lang: Lang, onText: (text: string) => void, onEnd: (error?: string) => void): () => void {
+/**
+ * Joins recognition results. Android Chrome often sends the whole sentence again, a little longer each time,
+ * so a piece that continues what is already there replaces it.
+ */
+export function joinResults(pieces: string[]): string {
+  return pieces.reduce((all, piece) => {
+    const next = piece.trim()
+    if (next.toLowerCase().startsWith(all.toLowerCase())) return next
+    if (all.toLowerCase().startsWith(next.toLowerCase())) return all
+    return `${all} ${next}`
+  }, '')
+}
+
+/**
+ * Listens for one utterance. Exactly one of `onText` or `onEnd` runs; `onReady` runs once the mic is really open.
+ * Returns a cancel function.
+ */
+export function listen(lang: Lang, onText: (text: string) => void, onEnd: (error?: string) => void, onReady = () => {}): () => void {
   const recognition = new (recognitionClass()!)()
   let error: string | undefined
   let cancelled = false
+  let partial = ''
+  let delivered = false
+  const deliver = (text: string) => {
+    delivered = true
+    onText(text)
+  }
   recognition.lang = LOCALES[lang]
+  // Short replies such as "yes" often end without a final result, so the partial one is kept.
+  recognition.interimResults = true
+  recognition.onaudiostart = () => {
+    if (!cancelled) onReady()
+  }
   recognition.onresult = (event) => {
-    if (!cancelled) onText(event.results[0][0].transcript)
+    if (cancelled || delivered) return
+    const results = Array.from(event.results)
+    partial = joinResults(results.map((r) => r[0].transcript))
+    if (results.every((r) => r.isFinal)) deliver(partial)
   }
   recognition.onerror = (event) => (error = event.error)
   recognition.onend = () => {
-    if (!cancelled) onEnd(error)
+    if (cancelled || delivered) return
+    if (partial && (!error || error === 'no-speech')) deliver(partial)
+    else onEnd(error)
   }
   try {
     recognition.start()
@@ -44,29 +78,69 @@ export function listen(lang: Lang, onText: (text: string) => void, onEnd: (error
   }
 }
 
+/**
+ * The voices for a language. Browsers add voices late, online ones last, and speaking early uses the wrong accent,
+ * so this waits a moment until a matching one appears.
+ */
+function voicesFor(synth: SpeechSynthesis, lang: Lang): Promise<{ matches: SpeechSynthesisVoice[]; any: boolean }> {
+  const look = () => {
+    const all = synth.getVoices()
+    return { matches: all.filter((v) => v.lang.toLowerCase().startsWith(lang)), any: all.length > 0 }
+  }
+  if (look().matches.length) return Promise.resolve(look())
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      synth.removeEventListener('voiceschanged', changed)
+      resolve(look())
+    }
+    const changed = () => look().matches.length && done()
+    const timer = setTimeout(done, 1500)
+    synth.addEventListener('voiceschanged', changed)
+  })
+}
+
+// Network and neural voices pronounce far better than the old built-in ones.
+const quality = (voice: SpeechSynthesisVoice, lang: Lang) =>
+  (/natural|neural|online|google/i.test(voice.name) ? 2 : 0) + (voice.lang.replace('_', '-') === LOCALES[lang] ? 1 : 0)
+
+let latest = 0 // Changes when speech is replaced or stopped, so a late one stays silent.
+
 /** Speaks the text. Resolves false when this device has no voice for the language. */
-export function speak(text: string, lang: Lang): Promise<boolean> {
+export async function speak(text: string, lang: Lang): Promise<boolean> {
   const synth = window.speechSynthesis
-  if (!synth) return Promise.resolve(false)
+  if (!synth) return false
   synth.cancel()
-  const voices = synth.getVoices()
-  const voice = voices.find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang))
-  if (voices.length && !voice) return Promise.resolve(false)
+  const mine = ++latest
+  const { matches, any } = await voicesFor(synth, lang)
+  if (mine !== latest) return true
+  const [voice] = matches.sort((a, b) => quality(b, lang) - quality(a, lang))
+  if (any && !voice) return false
 
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = LOCALES[lang]
     if (voice) utterance.voice = voice
-    // Some browsers never fire "end", which would leave the mic off for good.
-    const timer = setTimeout(() => resolve(true), 3000 + text.length * 120)
+    // Some browsers never fire "end", so also watch whether speech has stopped.
+    let started = false
+    const watch = setInterval(() => {
+      if (synth.speaking) started = true
+      else if (started && !synth.pending) done(true)
+    }, 200)
+    const timer = setTimeout(() => done(true), 3000 + text.length * 120)
     const done = (spoken: boolean) => {
+      clearInterval(watch)
       clearTimeout(timer)
       resolve(spoken)
     }
+    utterance.onstart = () => (started = true)
     utterance.onend = () => done(true)
     utterance.onerror = (event) => done(event.error === 'interrupted' || event.error === 'canceled')
     synth.speak(utterance)
   })
 }
 
-export const stopSpeaking = () => window.speechSynthesis?.cancel()
+export function stopSpeaking() {
+  latest++
+  window.speechSynthesis?.cancel()
+}

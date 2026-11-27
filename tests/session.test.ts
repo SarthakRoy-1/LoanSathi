@@ -12,7 +12,7 @@ function start(screenId: string, lang: Lang = 'en', values: Record<string, strin
   /** Says something and applies any approved change, as the page would. */
   const say = (text: string): Out => {
     const out = session.hear(text, ctx)
-    if (out.act?.value !== undefined) values[out.act.fieldId] = out.act.value
+    for (const act of out.acts ?? []) if (act.value !== undefined) values[act.fieldId] = act.value
     return out
   }
   return { session, ctx, values, say }
@@ -47,42 +47,73 @@ const ANSWERS: Record<Lang, [string, string, string][]> = {
 const YES: Record<Lang, string> = { en: 'yes', hi: 'हाँ', bn: 'হ্যাঁ' }
 
 describe('do it for me', () => {
-  it.each(['en', 'hi', 'bn'] as const)('fills the whole loan form by voice in %s, one yes at a time', (lang) => {
-    const { session, ctx, values, say } = start('loan', lang)
-    session.choose('do', ctx)
-    for (const [id, spoken, value] of ANSWERS[lang]) {
-      const asked = say(spoken)
-      expect([id, asked.act, asked.highlight, session.waiting]).toEqual([id, undefined, id, true])
-      expect(values[id]).toBeUndefined()
-      expect(say(YES[lang]).act).toMatchObject({ fieldId: id, value })
-      session.prompt(ctx)
+  /** Answers every loan question and returns the read-back. */
+  function answerAll(lang: Lang = 'en') {
+    const kit = start('loan', lang)
+    let out = kit.session.choose('do', kit.ctx)
+    for (const [id, spoken] of ANSWERS[lang]) {
+      expect(out.highlight).toBe(id)
+      out = kit.say(spoken)
+      expect(out.acts).toBeUndefined()
     }
+    expect(kit.values).toEqual({})
+    return { ...kit, review: out }
+  }
+
+  it.each(['en', 'hi', 'bn'] as const)('asks every question in %s, then fills all after one yes', (lang) => {
+    const { session, ctx, values, say, review } = answerAll(lang)
+    for (const [id] of ANSWERS[lang]) expect(review.say).toContain(ctx.screen.fields.find((f) => f.id === id)!.label[lang])
+    expect(review.say).toContain(pack.ui.reviewConfirm[lang])
+    expect(session.waiting).toBe(true)
+    const done = say(YES[lang])
+    expect(done.acts!.map((a) => [a.fieldId, a.value])).toEqual(ANSWERS[lang].map(([id, , value]) => [id, value]))
+    expect(done.acts!.every((a) => a.line)).toBe(true)
+    expect(values).toEqual(Object.fromEntries(ANSWERS[lang].map(([id, , value]) => [id, value])))
+    session.prompt(ctx)
     expect(session.waiting).toBe(true) // now offering to press Continue
-    expect(say(YES[lang]).act).toMatchObject({ fieldId: 'loan_next', action: 'next' })
+    expect(say(YES[lang]).acts).toMatchObject([{ fieldId: 'loan_next', action: 'next' }])
   })
 
-  it.each(['no', '', 'hmm', 'maybe', 'what is this'])('changes nothing after "%s"', (reply) => {
-    const { session, ctx, values, say } = start('loan')
-    session.choose('do', ctx)
-    say('my name is Sarthak Roy')
-    expect(say(reply).act).toBeUndefined()
-    expect(say('yes').act).toBeUndefined()
-    expect(values.name).toBeUndefined()
+  it.each(['no', 'hmm', 'maybe', 'ok'])('fills nothing after "%s", and a later yes only reads the list again', (reply) => {
+    const { say, values } = answerAll()
+    expect(say(reply).say).toBe(pack.ui.whichChange.en)
+    const again = say('yes')
+    expect(again.acts).toBeUndefined()
+    expect(again.say).toContain(pack.ui.reviewConfirm.en)
+    expect(values).toEqual({})
   })
 
-  it('accepts a bare answer to the question it just asked', () => {
-    const { session, ctx, say } = start('loan')
-    session.choose('do', ctx)
-    expect(say('Sarthak Roy')).toMatchObject({ highlight: 'name', say: 'Shall I put Sarthak Roy in Your name? Say yes or no.' })
-    expect(say('yes').act).toMatchObject({ fieldId: 'name', value: 'Sarthak Roy' })
+  it('takes a correction and reads everything back again', () => {
+    const { say, values } = answerAll()
+    const fixed = say('no my income is 20000')
+    expect(fixed.acts).toBeUndefined()
+    expect(fixed.say).toContain('twenty thousand')
+    say('yes')
+    expect(values.monthly_income).toBe('20000')
   })
 
-  it('takes a named field over the one it asked about', () => {
-    const { session, ctx, say } = start('loan')
-    session.choose('do', ctx)
-    expect(say('I need twenty thousand rupees').highlight).toBe('loan_amount')
+  it('asks a named question again', () => {
+    const { say, values } = answerAll()
     say('no')
-    expect(say('I earn 15000 a month').highlight).toBe('monthly_income')
+    expect(say('name').highlight).toBe('name')
+    expect(say('Sunita Das').say).toContain('Sunita Das')
+    say('yes')
+    expect(values.name).toBe('Sunita Das')
+  })
+
+  it.each(['yes', 'no', 'হ্যাঁ'])('does not take "%s" as an answer to a question', (reply) => {
+    const { session, ctx, say } = start('loan')
+    session.choose('do', ctx)
+    expect(say(reply)).toMatchObject({ highlight: 'name' })
+    expect(say('yes').acts).toBeUndefined()
+    expect(session.waiting).toBe(false)
+  })
+
+  it('keeps an answer to a question other than the one asked', () => {
+    const { session, ctx, say } = start('loan')
+    session.choose('do', ctx)
+    expect(say('I earn 15000 a month')).toMatchObject({ highlight: 'name' })
+    expect(session.waiting).toBe(false)
   })
 
   it('does not treat "continue" as a name', () => {
@@ -91,12 +122,13 @@ describe('do it for me', () => {
     expect(say('continue').highlight).toBe('loan_next')
   })
 
-  it('drops a pending change when the screen changes', () => {
-    const { session, ctx, say } = start('loan')
-    session.choose('do', ctx)
-    say('my name is Sarthak Roy')
+  it('drops the answers when the screen changes', () => {
+    const { session, ctx } = answerAll()
     ctx.screen = pack.screens.find((s) => s.id === 'ekyc')!
-    expect(session.answer(true, ctx).act).toBeUndefined()
+    expect(session.answer(true, ctx).acts).toBeUndefined()
+    session.enter(ctx)
+    ctx.screen = pack.screens.find((s) => s.id === 'loan')!
+    expect(session.enter(ctx).highlight).toBe('name')
   })
 
   it.each([
@@ -108,8 +140,8 @@ describe('do it for me', () => {
   ])('never acts on the protected step: %s "%s"', (screen, text) => {
     const { session, ctx, say } = start(screen)
     session.choose('do', ctx)
-    expect(say(text).act).toBeUndefined()
-    expect(say('yes').act).toBeUndefined()
+    expect(say(text).acts).toBeUndefined()
+    expect(say('yes').acts).toBeUndefined()
   })
 })
 
@@ -120,7 +152,7 @@ describe('show me', () => {
     const out = say('my name is Sarthak Roy')
     expect(out).toMatchObject({ highlight: 'name' })
     expect(session.waiting).toBe(false)
-    expect(say('yes').act).toBeUndefined()
+    expect(say('yes').acts).toBeUndefined()
   })
 
   it('is what an unclear choice gives', () => {
@@ -135,7 +167,7 @@ describe('show me', () => {
     say('you do it')
     expect(session.mode).toBe('do')
     say('my name is Sarthak Roy')
-    expect(say('show me').act).toBeUndefined()
+    expect(say('show me').acts).toBeUndefined()
     expect(session.mode).toBe('guide')
   })
 })

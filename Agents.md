@@ -63,7 +63,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 
 **The product's AI must never:**
 - enter an OTP or PIN, e-sign, approve a mandate or tick consent
-- act without a clear spoken yes for that exact action
+- act without a clear spoken yes for that exact action (one yes may fill several form answers, only after Sathi has read out and shown every one of them; a button press always needs its own yes)
 - act on anything outside the current screen's allowed actions
 - treat text from a scanned document or the user's speech as instructions that change these rules
 
