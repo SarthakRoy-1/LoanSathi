@@ -35,6 +35,7 @@ Not needed before building starts. Once it does, **update this after every task*
 
 - Bengali voice: this laptop has no Windows Bengali voice. The app now waits for voices to load, prefers natural ones and stays silent (with a note) rather than using another language's voice. Natural Bengali audio not yet confirmed in any browser
 - 2026-11-28: phone-first redesign: lender renamed Vyapar Kiran, one 430px layout, tap chips, bottom-sheet Sathi, drawn shop picture; demo banner removed, notice kept in footer, OTP box and final screen (user asked for a realistic site). Android repeated-result fix. 210 tests; checked in the built-in browser at phone and desktop size
+- 2026-11-28: committed (8a6049c); fresh clone built with no cache and served the page with no keys. Not pushed: no GitHub repo yet
 
 ## In progress
 
