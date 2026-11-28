@@ -49,6 +49,14 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-28: review fixes: hesitations ("I don't know", "wait") are no longer saved as answers; `/%00` gives 400; dead upload action, unused score bands and parameter removed; docs say keyed mode is not built
 
 - 2026-11-28: dashboard rules checked: `.env.example` now lists HOST and PORT; compose publishes `3000:3000`
+- 2026-11-28: pushed to the public repo SarthakRoy-1/LoanSathi (commit 4c519c7)
+- 2026-11-28: dark phone-banking redesign (home panel, sheet, bottom bar); prototype notice kept; not yet committed or pushed. Aadhaar OCR discussed, not built
+- 2026-11-28: Offers, Score and Help are separate pages (hash addresses; phone back button works)
+- 2026-11-28: presented as a bank app with sample account, cards, deposits, ads and a profile page (user asked); no payments or login
+- 2026-11-28: full sample bank: send money, bills, deposit calculator, card controls, statement filters, notifications, search, reach us (in memory only, Sathi has no access)
+- 2026-11-28: Profile has a Settings page with the language choice
+- 2026-11-29: renamed to Kiranpath Bank (new logo; one web search found no bank of that name); screens restyled after the user reference photos: offer tiles, carousels with dots, titled headers, logout dialog, bill grid, recurring deposit, card tabs and switches, profile tabs, grouped settings, three-part loan step bar. No mobile, card-digit or PIN fields; no real data from the photos
+- 2026-11-29: added `vercel.json` for a hosted copy (live link, optional bonus)
 
 ## In progress
 

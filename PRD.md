@@ -10,7 +10,7 @@ For Round 2 we build:
 
 | Part | What it is |
 |---|---|
-| **DemoLoan** (shown on screen as Vyapar Kiran) | A mobile-first simulated loan app with seven screens: Welcome, **Aadhaar upload** (file stays on the device, unread), **Loan details form** (with a sample credit score meter), Aadhaar e-KYC with OTP, Upload bank statement, Auto-debit mandate, Key Fact Statement (KFS) review with e-sign |
+| **DemoLoan** (shown on screen as Kiranpath Bank, inside a sample bank app with made-up account, payment, bill, card and deposit pages that move no money) | A mobile-first simulated loan app with seven screens: Welcome, **Aadhaar upload** (file stays on the device, unread), **Loan details form** (with a sample credit score meter), Aadhaar e-KYC with OTP, Upload bank statement, Auto-debit mandate, Key Fact Statement (KFS) review with e-sign |
 | **Sathi widget** | A floating button on every screen. Voice in, voice out, captions, field highlight, and actions after a spoken yes |
 | **Journey pack** | A JSON file that is the only source of truth: screens, fields, explanations, fees, allowed actions |
 | **Small server** | Serves the app. Calling Sarvam and Claude when keys exist is planned, not built |

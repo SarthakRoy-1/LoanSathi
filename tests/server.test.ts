@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createApp, resolveStatic } from '../server/app.ts'
+import { createApp, HEADERS, resolveStatic } from '../server/app.ts'
 
 describe('resolveStatic', () => {
   const root = join(tmpdir(), 'site')
@@ -24,6 +25,14 @@ describe('resolveStatic', () => {
 describe('resolveStatic with a zero byte', () => {
   it('refuses it', () => {
     expect(resolveStatic(join(tmpdir(), 'site'), '/%00')).toBeNull()
+  })
+})
+
+describe('hosted copy', () => {
+  it('sends the same security headers as the Node server', () => {
+    const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+    const hosted = Object.fromEntries(config.headers[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]))
+    expect(hosted).toEqual(HEADERS)
   })
 })
 

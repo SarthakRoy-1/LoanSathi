@@ -4,7 +4,11 @@ import type { Field, Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
 import { icon } from './icons.ts'
 import { mountSathi } from './sathi/widget.ts'
-import { homePage, loanSummary, progress, safetyCard, scoreCard, siteFooter, topBar } from './site.ts'
+import { loanSummary, progress, safetyCard, scoreCard, siteFooter, topBar } from './site.ts'
+import { bankHeader, bankPage, tabFrom, TAB_TITLES } from './bank.ts'
+import type { BankPage } from './bank.ts'
+import { openAccount } from './account.ts'
+import type { Account } from './account.ts'
 import { sampleScore } from './score.ts'
 
 const MAX_FILE = 10 * 1024 * 1024
@@ -22,6 +26,7 @@ let fileNames: Record<string, string> = {}
 let step = 0
 let lang: Lang = 'en'
 let pack: Pack
+let account: Account
 let sathi: ReturnType<typeof mountSathi> | undefined
 
 const t = (key: string) => pack.ui[key][lang]
@@ -199,12 +204,19 @@ function setLang(next: Lang) {
 function render() {
   document.documentElement.lang = lang
   const screen = pack.screens[step]
-  header.replaceChildren(topBar(pack, lang, step > 0 && screen ? () => go(step - 1) : null, (next) => {
-    setLang(next)
-    document.getElementById('lang')?.focus()
-  }))
+  // The bank's pages are reachable before the application starts.
+  const { tab, section } = step === 0 ? tabFrom(location.hash) : { tab: 'home' as const, section: '' }
+  const back = step > 0 && screen ? () => go(step - 1) : null
   footer.replaceChildren(...siteFooter(pack, lang))
-  const heading = el('h1', { tabIndex: -1, textContent: !screen ? t('doneTitle') : step === 0 ? t('heroTitle') : screen.title[lang] })
+  const heading = el('h1', { tabIndex: -1, textContent: !screen ? t('doneTitle') : step === 0 ? t('heroAmount').replace('{amount}', rupees.format(pack.terms.maxAmount)) : screen.title[lang] })
+  // The bank pages have a bottom bar.
+  document.body.classList.toggle('home', step === 0)
+  if (step !== 0) {
+    header.replaceChildren(topBar(pack, lang, back, (next) => {
+      setLang(next)
+      document.getElementById('lang')?.focus()
+    }))
+  }
 
   if (!screen) {
     const again = el('button', { type: 'button', className: 'button', textContent: t('restart') })
@@ -226,7 +238,12 @@ function render() {
   const intro = el('p', { className: 'intro', textContent: screen.explain[lang] })
 
   if (step === 0) {
-    app.replaceChildren(...homePage(pack, lang, heading, intro, form, () => document.getElementById('sathi-button')?.click()))
+    if (tab !== 'home') heading.textContent = t(TAB_TITLES[tab])
+    const askSathi = () => document.getElementById('sathi-button')?.click()
+    const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account, name: values.name ?? '', askSathi, redraw: render, setLang }
+    app.replaceChildren(...bankPage(page))
+    // After the page, because some pages put the title in the header.
+    header.replaceChildren(bankHeader(page))
   } else {
     // The last screen has the full table, so the short summary would only repeat it.
     const summary = screen.id === 'kfs' ? [] : [el('div', { id: 'summary-slot' })]
@@ -246,8 +263,24 @@ try {
   if (errors.length) throw new Error(errors.join('; '))
   // Every figure on the screens and from Sathi is worked out at this borrower's rate.
   pack.terms.interestRate = rateFor(pack.terms, score)
+  account = openAccount(pack.bank)
   render()
-  sathi = mountSathi({ pack, setLang, screen: () => pack.screens[step], lang: () => lang, values: () => values })
+  // A new page starts at its top, at once.
+  window.onhashchange = () => {
+    if (step !== 0) return
+    render()
+    window.scrollTo(0, 0)
+    document.querySelector('h1')?.focus({ preventScroll: true })
+    const { section } = tabFrom(location.hash)
+    if (section) document.getElementById(section)?.scrollIntoView({ block: 'nearest' })
+  }
+  /** Sathi works from the home page, where the Start button is. */
+  const showHome = () => {
+    if (step !== 0 || !location.hash) return
+    history.replaceState(null, '', location.pathname + location.search)
+    render()
+  }
+  sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values })
   sathi.refresh()
 } catch (error) {
   console.error(error)

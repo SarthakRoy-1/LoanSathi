@@ -21,6 +21,8 @@ export interface Host {
   lang(): Lang
   values(): Record<string, string>
   setLang(lang: Lang): void
+  /** Returns to the page the application starts from. */
+  showHome(): void
 }
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -299,6 +301,7 @@ export function mountSathi(host: Host): { refresh(): void } {
   }
 
   function setOpen(next: boolean) {
+    if (next) host.showHome()
     interrupt()
     open = next
     micOn = next && canListen()

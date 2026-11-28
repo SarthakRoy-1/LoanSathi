@@ -6,7 +6,7 @@
 - **Promise:** "Boliye, hum saath hain." / "Speak. We're with you."
 - **Personality:** patient, plain, honest. A helpful neighbour, not a salesman.
 - **Voice:** one or two short sentences, everyday words, no urging to borrow.
-- **Two looks:** the made-up lender, Vyapar Kiran, looks like a real mobile lending site (app bar, home, step bar, cards). The footer on every screen and a note at the OTP box say it is a prototype. Sathi looks distinct (a dark floating toolbar with a teal accent).
+- **Two looks:** the made-up lender, Kiranpath Bank, looks like a real mobile lending site (app bar, home, step bar, cards). The footer on every screen and a note at the OTP box say it is a prototype. Sathi looks distinct (a dark floating toolbar with a teal accent).
 
 ## 2. Colour and theme
 
@@ -14,22 +14,24 @@ Light theme only for Round 2.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--color-primary` | `#0F6E64` | Sathi button, primary actions |
-| `--color-primary-dark` | `#0A4F48` | Pressed state, headings on tint |
-| `--color-primary-tint` | `#E6F4F1` | Sathi panel, captions |
-| `--color-bank` | `#1E3A8A` | DemoLoan hero, logo, step circles |
-| `--color-bank-dark` | `#14275E` | Demo notice, footer, headings on white |
-| `--color-line` | `#E2E8F0` | Card and table borders |
+| `--color-primary` | `#0F766E` | Sathi button, primary actions |
+| `--color-primary-dark` | `#99F6E4` | Pressed state, headings on tint |
+| `--color-primary-tint` | `#0F2B2A` | Sathi panel, captions |
+| `--color-bank` | `#2563EB` | DemoLoan hero, logo, step circles |
+| `--color-bank-dark` | `#070A14` | Demo notice, footer, headings on white |
+| `--color-line` | `#273048` | Card and table borders |
 | `--color-highlight` | `#F59E0B` | Field highlight ring only |
-| `--color-bg` | `#F8FAFC` | Page |
-| `--color-surface` | `#FFFFFF` | Cards, inputs |
-| `--color-text` | `#111827` | Body text |
-| `--color-text-muted` | `#4B5563` | Secondary text |
-| `--color-border` | `#6B7280` | Input borders |
-| `--color-success` | `#15803D` | Done |
-| `--color-danger` | `#B91C1C` | Errors, stop |
+| `--color-bg` | `#0C1020` | Page |
+| `--color-surface` | `#161C30` | Cards, inputs |
+| `--color-text` | `#F3F5FB` | Body text |
+| `--color-text-muted` | `#AAB3C8` | Secondary text |
+| `--color-border` | `#6B7694` | Input borders |
+| `--color-success` | `#4ADE80` | Done |
+| `--color-danger` | `#FCA5A5` | Errors, stop |
 
 Never rely on colour alone: pair it with an icon or text. Do not put white text on the highlight colour.
+
+**Dark banking look (2026-11-28):** the whole app is dark. White text on coloured buttons uses `--color-on-accent`; headings use `--color-heading`; links and icons use `--color-link`; the home panel runs from `--color-hero-top` to `--color-hero-bottom`; the Sathi promo card uses `--color-promo`. The app presents as Kiranpath Bank, a made-up bank (logo in `web/public/logo.svg`). Files: `bank.ts` (header, home, bottom bar), `bankMoney.ts` (statement, send, bills, deposits, cards), `bankMore.ts` (profile, settings, notifications, search, help), `bankUi.ts` (shared pieces), `account.ts` (sample account in memory). Home shows the logo with notification, search and log-out buttons, the account line, balance, a foldable summary with four views, ads with dots, the loan card with Start, send money, bills due and recent activity. Bottom bar pages show their title in the header; other bank pages show a back arrow. Log out asks first, then reloads, which clears everything. Money actions use saved sample payees only and ask for Confirm; there is no box for mobile, account, UPI, card or PIN numbers. The application shows a three-part step bar. Sathi cannot act on any bank page.
 
 ## 3. Spacing
 

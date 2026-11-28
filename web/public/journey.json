@@ -1,5 +1,5 @@
 {
-  "app": "Vyapar Kiran",
+  "app": "Kiranpath Bank",
   "helpline": "1800-000-0000",
   "languages": {
     "hi": "हिन्दी",
@@ -298,9 +298,9 @@
       "bn": "শুনতে পাইনি। \"হ্যাঁ\" বা \"না\" বলুন, অথবা বোতাম চাপুন।"
     },
     "tagline": {
-      "hi": "छोटे कारोबार के लिए लोन",
-      "en": "Small business loans",
-      "bn": "ছোট ব্যবসার লোন"
+      "hi": "कारोबार बैंकिंग",
+      "en": "Business banking",
+      "bn": "ব্যবসায়িক ব্যাংকিং"
     },
     "voiceTitle": {
       "hi": "बोलकर आवेदन करें",
@@ -378,24 +378,9 @@
       "bn": "ধাপ {n} / {total}"
     },
     "footerNote": {
-      "hi": "India Runs on Voice के लिए बना प्रोटोटाइप। Vyapar Kiran असली ऋणदाता नहीं है; कोई लोन, पहचान जाँच या ई-साइन असली नहीं है।",
-      "en": "A prototype built for India Runs on Voice. Vyapar Kiran is not a real lender; no loan, identity check or e-sign here is real.",
-      "bn": "India Runs on Voice-এর জন্য তৈরি প্রোটোটাইপ। Vyapar Kiran কোনো আসল ঋণদাতা নয়; এখানে কোনো লোন, পরিচয় যাচাই বা ই-সই আসল নয়।"
-    },
-    "pointVoice": {
-      "hi": "हिन्दी, अंग्रेज़ी या बंगाली में बोलें",
-      "en": "Speak in Hindi, English or Bengali",
-      "bn": "হিন্দি, ইংরেজি বা বাংলায় বলুন"
-    },
-    "pointClear": {
-      "hi": "साइन करने से पहले हर शुल्क देखें",
-      "en": "See every charge before you sign",
-      "bn": "সই করার আগে প্রতিটি চার্জ দেখুন"
-    },
-    "pointControl": {
-      "hi": "OTP और ई-साइन आपके हाथ में",
-      "en": "OTP and e-sign stay with you",
-      "bn": "OTP ও ই-সই আপনার হাতেই থাকে"
+      "hi": "India Runs on Voice के लिए बना प्रोटोटाइप। Kiranpath Bank असली बैंक या ऋणदाता नहीं है; यहाँ कोई खाता, लोन, पहचान जाँच या ई-साइन असली नहीं है।",
+      "en": "A prototype built for India Runs on Voice. Kiranpath Bank is not a real bank or lender; no account, loan, identity check or e-sign here is real.",
+      "bn": "India Runs on Voice-এর জন্য তৈরি প্রোটোটাইপ। Kiranpath Bank কোনো আসল ব্যাংক বা ঋণদাতা নয়; এখানে কোনো অ্যাকাউন্ট, লোন, পরিচয় যাচাই বা ই-সই আসল নয়।"
     },
     "ratesTitle": {
       "hi": "लोन के विकल्प और शुल्क",
@@ -421,11 +406,6 @@
       "hi": "प्रोटोटाइप: कोई भी 6 अंक लिखें। असली OTP कभी न डालें।",
       "en": "Prototype: enter any 6 digits. Never enter a real OTP.",
       "bn": "প্রোটোটাইপ: যেকোনো ৬টি সংখ্যা লিখুন। আসল OTP কখনো দেবেন না।"
-    },
-    "heroTitle": {
-      "hi": "दुकान के लिए लोन, आसान भाषा में",
-      "en": "Business loan, made simple",
-      "bn": "ব্যবসার লোন, সহজ ভাষায়"
     },
     "sathiName": {
       "hi": "साथी",
@@ -566,6 +546,566 @@
       "hi": "आपकी सालाना ब्याज दर",
       "en": "Your interest rate per year",
       "bn": "আপনার বার্ষিক সুদের হার"
+    },
+    "heroAmount": {
+      "hi": "{amount} तक बिज़नेस लोन",
+      "en": "Business loan up to {amount}",
+      "bn": "{amount} পর্যন্ত ব্যবসার লোন"
+    },
+    "heroRate": {
+      "hi": "आपकी नमूना दर: {rate}% सालाना",
+      "en": "Your sample rate: {rate}% a year",
+      "bn": "আপনার নমুনা হার: বছরে {rate}%"
+    },
+    "seeCharges": {
+      "hi": "लोन के शुल्क देखें",
+      "en": "See loan charges",
+      "bn": "লোনের খরচ দেখুন"
+    },
+    "quickSafety": {
+      "hi": "सुरक्षा",
+      "en": "Safety",
+      "bn": "নিরাপত্তা"
+    },
+    "navHome": {
+      "hi": "होम",
+      "en": "Home",
+      "bn": "হোম"
+    },
+    "navScore": {
+      "hi": "स्कोर",
+      "en": "Score",
+      "bn": "স্কোর"
+    },
+    "navHelp": {
+      "hi": "संपर्क",
+      "en": "Reach us",
+      "bn": "যোগাযোগ"
+    },
+    "start": {
+      "hi": "आवेदन शुरू करें",
+      "en": "Apply now",
+      "bn": "আবেদন শুরু করুন"
+    },
+    "navAccounts": {
+      "hi": "खाता",
+      "en": "Account",
+      "bn": "অ্যাকাউন্ট"
+    },
+    "navLoans": {
+      "hi": "लोन",
+      "en": "Loans",
+      "bn": "লোন"
+    },
+    "navCards": {
+      "hi": "कार्ड",
+      "en": "Cards",
+      "bn": "কার্ড"
+    },
+    "navDeposits": {
+      "hi": "जमा",
+      "en": "Deposits",
+      "bn": "আমানত"
+    },
+    "navProfile": {
+      "hi": "प्रोफ़ाइल",
+      "en": "Profile",
+      "bn": "প্রোফাইল"
+    },
+    "savings": {
+      "hi": "बचत खाता",
+      "en": "Savings A/c",
+      "bn": "সেভিংস অ্যাকাউন্ট"
+    },
+    "viewBalance": {
+      "hi": "बैलेंस देखें",
+      "en": "View balance",
+      "bn": "ব্যালান্স দেখুন"
+    },
+    "statement": {
+      "hi": "स्टेटमेंट",
+      "en": "Statement",
+      "bn": "স্টেটমেন্ট"
+    },
+    "recentTitle": {
+      "hi": "हाल का लेन-देन",
+      "en": "Recent activity",
+      "bn": "সাম্প্রতিক লেনদেন"
+    },
+    "sampleData": {
+      "hi": "नमूना जानकारी",
+      "en": "Sample details",
+      "bn": "নমুনা তথ্য"
+    },
+    "mobileLabel": {
+      "hi": "मोबाइल",
+      "en": "Mobile",
+      "bn": "মোবাইল"
+    },
+    "debitCard": {
+      "hi": "डेबिट कार्ड",
+      "en": "Debit card",
+      "bn": "ডেবিট কার্ড"
+    },
+    "depositRates": {
+      "hi": "सावधि जमा की सालाना दरें",
+      "en": "Fixed deposit rates per year",
+      "bn": "স্থায়ী আমানতের বার্ষিক হার"
+    },
+    "monthsLabel": {
+      "hi": "{months} महीने",
+      "en": "{months} months",
+      "bn": "{months} মাস"
+    },
+    "adCardTitle": {
+      "hi": "दुकान क्रेडिट कार्ड",
+      "en": "Shop credit card",
+      "bn": "দোকান ক্রেডিট কার্ড"
+    },
+    "adCardText": {
+      "hi": "माल और सामान के लिए। हेल्पलाइन से पूछें।",
+      "en": "For stock and supplies. Ask the helpline.",
+      "bn": "মাল ও সরঞ্জামের জন্য। হেল্পলাইনে জিজ্ঞাসা করুন।"
+    },
+    "adDepositTitle": {
+      "hi": "सावधि जमा में बचत करें",
+      "en": "Save with a fixed deposit",
+      "bn": "স্থায়ী আমানতে সঞ্চয় করুন"
+    },
+    "adDepositText": {
+      "hi": "नमूना दरें 7% सालाना तक।",
+      "en": "Sample rates up to 7% a year.",
+      "bn": "বছরে 7% পর্যন্ত নমুনা হার।"
+    },
+    "adSafetyTitle": {
+      "hi": "धोखे से बचें",
+      "en": "Stay safe from fraud",
+      "bn": "প্রতারণা থেকে সাবধান"
+    },
+    "adSafetyText": {
+      "hi": "अपना OTP या PIN किसी को न बताएँ।",
+      "en": "Never share your OTP or PIN.",
+      "bn": "আপনার OTP বা PIN কাউকে বলবেন না।"
+    },
+    "navBills": {
+      "hi": "बिल",
+      "en": "Bills",
+      "bn": "বিল"
+    },
+    "navAlerts": {
+      "hi": "सूचनाएँ",
+      "en": "Notifications",
+      "bn": "বিজ্ঞপ্তি"
+    },
+    "navSearch": {
+      "hi": "खोजें",
+      "en": "Search",
+      "bn": "খুঁজুন"
+    },
+    "quickSend": {
+      "hi": "भेजें",
+      "en": "Send",
+      "bn": "পাঠান"
+    },
+    "sendTitle": {
+      "hi": "पैसे भेजें",
+      "en": "Send money",
+      "bn": "টাকা পাঠান"
+    },
+    "payTo": {
+      "hi": "किसे भेजें",
+      "en": "Pay to",
+      "bn": "কাকে পাঠাবেন"
+    },
+    "amountLabel": {
+      "hi": "रकम (₹)",
+      "en": "Amount (₹)",
+      "bn": "পরিমাণ (₹)"
+    },
+    "reviewButton": {
+      "hi": "जाँचें",
+      "en": "Review",
+      "bn": "দেখে নিন"
+    },
+    "confirmButton": {
+      "hi": "पक्का करें",
+      "en": "Confirm",
+      "bn": "নিশ্চিত করুন"
+    },
+    "cancelButtonShort": {
+      "hi": "रद्द करें",
+      "en": "Cancel",
+      "bn": "বাতিল"
+    },
+    "doneButton": {
+      "hi": "ठीक है",
+      "en": "Done",
+      "bn": "ঠিক আছে"
+    },
+    "payButton": {
+      "hi": "भुगतान करें",
+      "en": "Pay",
+      "bn": "টাকা দিন"
+    },
+    "paymentDone": {
+      "hi": "सफल रहा",
+      "en": "Successful",
+      "bn": "সফল হয়েছে"
+    },
+    "noMoney": {
+      "hi": "सिर्फ़ नमूना: कोई पैसा नहीं जाता।",
+      "en": "Sample only: no money moves.",
+      "bn": "শুধু নমুনা: কোনো টাকা যায় না।"
+    },
+    "badAmount": {
+      "hi": "सही रकम लिखें।",
+      "en": "Enter a valid amount.",
+      "bn": "সঠিক পরিমাণ লিখুন।"
+    },
+    "noFunds": {
+      "hi": "खाते में पैसे कम हैं।",
+      "en": "Not enough balance.",
+      "bn": "অ্যাকাউন্টে যথেষ্ট টাকা নেই।"
+    },
+    "alreadyPaid": {
+      "hi": "भुगतान हो चुका है।",
+      "en": "Already paid.",
+      "bn": "আগেই দেওয়া হয়েছে।"
+    },
+    "today": {
+      "hi": "आज",
+      "en": "Today",
+      "bn": "আজ"
+    },
+    "balanceLabel": {
+      "hi": "उपलब्ध बैलेंस",
+      "en": "Available balance",
+      "bn": "উপলব্ধ ব্যালান্স"
+    },
+    "dueLabel": {
+      "hi": "आख़िरी तारीख",
+      "en": "Due date",
+      "bn": "শেষ তারিখ"
+    },
+    "paidLabel": {
+      "hi": "भुगतान हो गया",
+      "en": "Paid",
+      "bn": "দেওয়া হয়েছে"
+    },
+    "billsDue": {
+      "hi": "बाकी बिल",
+      "en": "Bills due",
+      "bn": "বাকি বিল"
+    },
+    "noBills": {
+      "hi": "कोई बिल बाकी नहीं।",
+      "en": "No bills due.",
+      "bn": "কোনো বিল বাকি নেই।"
+    },
+    "filterAll": {
+      "hi": "सभी",
+      "en": "All",
+      "bn": "সব"
+    },
+    "filterIn": {
+      "hi": "मिले",
+      "en": "Received",
+      "bn": "পাওয়া"
+    },
+    "filterOut": {
+      "hi": "खर्च",
+      "en": "Spent",
+      "bn": "খরচ"
+    },
+    "maturityLabel": {
+      "hi": "अंत में मिलेंगे: {value}",
+      "en": "Value at the end: {value}",
+      "bn": "শেষে পাবেন: {value}"
+    },
+    "minDeposit": {
+      "hi": "कम से कम रकम {value} है।",
+      "en": "The smallest amount is {value}.",
+      "bn": "সর্বনিম্ন পরিমাণ {value}।"
+    },
+    "openDeposit": {
+      "hi": "जमा खोलें",
+      "en": "Open deposit",
+      "bn": "আমানত খুলুন"
+    },
+    "yourDeposits": {
+      "hi": "आपकी जमा",
+      "en": "Your deposits",
+      "bn": "আপনার আমানত"
+    },
+    "depositEntry": {
+      "hi": "सावधि जमा",
+      "en": "Fixed deposit",
+      "bn": "স্থায়ী আমানত"
+    },
+    "cardControls": {
+      "hi": "कार्ड नियंत्रण",
+      "en": "Card controls",
+      "bn": "কার্ড নিয়ন্ত্রণ"
+    },
+    "lockCard": {
+      "hi": "कार्ड बंद करें",
+      "en": "Lock card",
+      "bn": "কার্ড লক করুন"
+    },
+    "onlinePayments": {
+      "hi": "ऑनलाइन भुगतान",
+      "en": "Online payments",
+      "bn": "অনলাইন পেমেন্ট"
+    },
+    "tapToPay": {
+      "hi": "टैप से भुगतान",
+      "en": "Tap to pay",
+      "bn": "ট্যাপ করে পেমেন্ট"
+    },
+    "callUs": {
+      "hi": "कॉल करें",
+      "en": "Call",
+      "bn": "কল করুন"
+    },
+    "searchHint": {
+      "hi": "ऐप में खोजें",
+      "en": "Search the app",
+      "bn": "অ্যাপে খুঁজুন"
+    },
+    "nothingFound": {
+      "hi": "कुछ नहीं मिला।",
+      "en": "Nothing found.",
+      "bn": "কিছু পাওয়া যায়নি।"
+    },
+    "navSettings": {
+      "hi": "सेटिंग्स",
+      "en": "Settings",
+      "bn": "সেটিংস"
+    },
+    "logoutAsk": {
+      "hi": "क्या आप लॉग आउट करना चाहते हैं? आपकी भरी सारी जानकारी मिट जाएगी।",
+      "en": "Do you want to log out? This clears everything you entered.",
+      "bn": "লগ আউট করবেন? আপনার দেওয়া সব তথ্য মুছে যাবে।"
+    },
+    "logoutButton": {
+      "hi": "लॉग आउट",
+      "en": "Log out",
+      "bn": "লগ আউট"
+    },
+    "manageAccount": {
+      "hi": "खाता देखें",
+      "en": "Manage A/c",
+      "bn": "অ্যাকাউন্ট দেখুন"
+    },
+    "hideSummary": {
+      "hi": "सारांश छिपाएँ",
+      "en": "Hide summary",
+      "bn": "সারাংশ লুকান"
+    },
+    "showSummary": {
+      "hi": "सारांश दिखाएँ",
+      "en": "Show summary",
+      "bn": "সারাংশ দেখান"
+    },
+    "knowMore": {
+      "hi": "और जानें",
+      "en": "Know more",
+      "bn": "আরও জানুন"
+    },
+    "findPayee": {
+      "hi": "पाने वाले का नाम खोजें",
+      "en": "Search payee name",
+      "bn": "প্রাপকের নাম খুঁজুন"
+    },
+    "findBill": {
+      "hi": "बिल का नाम खोजें",
+      "en": "Search bill name",
+      "bn": "বিলের নাম খুঁজুন"
+    },
+    "billsBanner": {
+      "hi": "आपके सारे बिल एक जगह। चुनें, जाँचें, फिर भरें।",
+      "en": "All your bills in one place. Pick one, check it, then pay.",
+      "bn": "আপনার সব বিল এক জায়গায়। বেছে নিন, দেখুন, তারপর দিন।"
+    },
+    "payCategories": {
+      "hi": "बिल भरें",
+      "en": "Pay a bill",
+      "bn": "বিল দিন"
+    },
+    "paidBills": {
+      "hi": "हाल में भरे बिल",
+      "en": "Recent bill payments",
+      "bn": "সম্প্রতি দেওয়া বিল"
+    },
+    "noPaidBills": {
+      "hi": "अभी कोई बिल नहीं भरा।",
+      "en": "No bills paid yet.",
+      "bn": "এখনও কোনো বিল দেওয়া হয়নি।"
+    },
+    "recurringEntry": {
+      "hi": "आवर्ती जमा",
+      "en": "Recurring deposit",
+      "bn": "পুনরাবৃত্ত আমানত"
+    },
+    "openRecurring": {
+      "hi": "आवर्ती जमा खोलें",
+      "en": "Open recurring deposit",
+      "bn": "পুনরাবৃত্ত আমানত খুলুন"
+    },
+    "monthlyAmount": {
+      "hi": "हर महीने (₹)",
+      "en": "Every month (₹)",
+      "bn": "প্রতি মাসে (₹)"
+    },
+    "activeCards": {
+      "hi": "चालू",
+      "en": "Active",
+      "bn": "সক্রিয়"
+    },
+    "inactiveCards": {
+      "hi": "बंद",
+      "en": "Inactive",
+      "bn": "নিষ্ক্রিয়"
+    },
+    "noInactive": {
+      "hi": "कोई बंद कार्ड नहीं",
+      "en": "No inactive cards",
+      "bn": "কোনো নিষ্ক্রিয় কার্ড নেই"
+    },
+    "noActive": {
+      "hi": "कोई चालू कार्ड नहीं",
+      "en": "No active cards",
+      "bn": "কোনো সক্রিয় কার্ড নেই"
+    },
+    "linkedAccount": {
+      "hi": "जुड़ा खाता",
+      "en": "Linked account",
+      "bn": "যুক্ত অ্যাকাউন্ট"
+    },
+    "noAlerts": {
+      "hi": "कोई नई सूचना नहीं",
+      "en": "No new notifications",
+      "bn": "কোনো নতুন বিজ্ঞপ্তি নেই"
+    },
+    "noAlertsText": {
+      "hi": "नई सूचनाएँ यहाँ दिखेंगी।",
+      "en": "New notifications will appear here.",
+      "bn": "নতুন বিজ্ঞপ্তি এখানে দেখা যাবে।"
+    },
+    "markRead": {
+      "hi": "सब पढ़ा हुआ करें",
+      "en": "Mark all as read",
+      "bn": "সব পড়া হয়েছে করুন"
+    },
+    "personalTab": {
+      "hi": "निजी जानकारी",
+      "en": "Personal details",
+      "bn": "ব্যক্তিগত তথ্য"
+    },
+    "kycTab": {
+      "hi": "KYC",
+      "en": "KYC",
+      "bn": "KYC"
+    },
+    "customerId": {
+      "hi": "ग्राहक आईडी",
+      "en": "Customer ID",
+      "bn": "গ্রাহক আইডি"
+    },
+    "emailLabel": {
+      "hi": "ईमेल",
+      "en": "Email",
+      "bn": "ইমেল"
+    },
+    "birthLabel": {
+      "hi": "जन्म तारीख",
+      "en": "Date of birth",
+      "bn": "জন্ম তারিখ"
+    },
+    "aadhaarLabel": {
+      "hi": "आधार नंबर",
+      "en": "Aadhaar number",
+      "bn": "আধার নম্বর"
+    },
+    "panLabel": {
+      "hi": "PAN",
+      "en": "PAN",
+      "bn": "PAN"
+    },
+    "kycStatus": {
+      "hi": "KYC स्थिति",
+      "en": "KYC status",
+      "bn": "KYC অবস্থা"
+    },
+    "preferences": {
+      "hi": "पसंद",
+      "en": "Preferences",
+      "bn": "পছন্দ"
+    },
+    "support": {
+      "hi": "मदद और सेवाएँ",
+      "en": "Support and services",
+      "bn": "সহায়তা ও পরিষেবা"
+    },
+    "phaseDetails": {
+      "hi": "आपकी जानकारी",
+      "en": "Your details",
+      "bn": "আপনার তথ্য"
+    },
+    "phaseVerify": {
+      "hi": "जाँच",
+      "en": "Verify",
+      "bn": "যাচাই"
+    },
+    "phaseSign": {
+      "hi": "मंज़ूरी और साइन",
+      "en": "Approve and sign",
+      "bn": "অনুমতি ও সই"
+    },
+    "simpleSteps": {
+      "hi": "3 आसान कदमों में करें",
+      "en": "Do it in 3 simple steps",
+      "bn": "3টি সহজ ধাপে করুন"
+    },
+    "stepTell": {
+      "hi": "अपने बारे में बताएँ",
+      "en": "Tell us about you",
+      "bn": "নিজের কথা জানান"
+    },
+    "stepTellText": {
+      "hi": "आधार फ़ाइल और लोन की जानकारी दें, चाहें तो बोलकर।",
+      "en": "Add your Aadhaar file and loan details, by voice if you like.",
+      "bn": "আধার ফাইল ও লোনের তথ্য দিন, চাইলে কথা বলে।"
+    },
+    "stepCheck": {
+      "hi": "जाँच करें",
+      "en": "Verify",
+      "bn": "যাচাই করুন"
+    },
+    "stepCheckText": {
+      "hi": "OTP खुद डालें और बैंक स्टेटमेंट जोड़ें।",
+      "en": "Enter the OTP yourself and add your bank statement.",
+      "bn": "OTP নিজে দিন ও ব্যাংক স্টেটমেন্ট যুক্ত করুন।"
+    },
+    "stepSign": {
+      "hi": "मंज़ूरी दें और साइन करें",
+      "en": "Approve and sign",
+      "bn": "অনুমতি দিন ও সই করুন"
+    },
+    "stepSignText": {
+      "hi": "शुल्क पढ़ें, ऑटो-डेबिट की अनुमति दें और खुद ई-साइन करें।",
+      "en": "Read the charges, allow auto-debit and e-sign yourself.",
+      "bn": "খরচ পড়ুন, অটো-ডেবিট অনুমতি দিন ও নিজে ই-সই করুন।"
+    },
+    "importantTitle": {
+      "hi": "ज़रूरी लिंक",
+      "en": "Important links",
+      "bn": "দরকারি লিংক"
+    },
+    "rateNote": {
+      "hi": "क्रेडिट स्कोर (नमूना) के अनुसार सालाना ब्याज {low}% से {high}%। {short} से {long} महीनों में चुकाएँ। यह प्रोटोटाइप है: कोई लोन नहीं मिलता।",
+      "en": "Sample yearly interest from {low}% to {high}%, set by the sample credit score. Repay over {short} to {long} months. A prototype: no loan is given.",
+      "bn": "নমুনা ক্রেডিট স্কোর অনুযায়ী বার্ষিক সুদ {low}% থেকে {high}%। {short} থেকে {long} মাসে শোধ করুন। এটি প্রোটোটাইপ: কোনো লোন দেওয়া হয় না।"
     }
   },
   "screens": [
@@ -1912,5 +2452,296 @@
         "tenureMonths": 12
       }
     ]
+  },
+  "bank": {
+    "holder": {
+      "hi": "नमूना ग्राहक",
+      "en": "Sample Customer",
+      "bn": "নমুনা গ্রাহক"
+    },
+    "account": "XXXX XXXX 4321",
+    "mobile": "XXXXXX0000",
+    "card": "XXXX  XXXX  XXXX  4321",
+    "balance": 18450,
+    "transactions": [
+      {
+        "label": {
+          "hi": "दुकान की बिक्री मिली",
+          "en": "Shop sales received",
+          "bn": "দোকানের বিক্রির টাকা"
+        },
+        "date": {
+          "hi": "27 नवंबर",
+          "en": "27 Nov",
+          "bn": "27 নভেম্বর"
+        },
+        "amount": 3200
+      },
+      {
+        "label": {
+          "hi": "कपड़ा सप्लायर",
+          "en": "Cloth supplier",
+          "bn": "কাপড় সরবরাহকারী"
+        },
+        "date": {
+          "hi": "26 नवंबर",
+          "en": "26 Nov",
+          "bn": "26 নভেম্বর"
+        },
+        "amount": -1850
+      },
+      {
+        "label": {
+          "hi": "बिजली बिल",
+          "en": "Electricity bill",
+          "bn": "বিদ্যুৎ বিল"
+        },
+        "date": {
+          "hi": "24 नवंबर",
+          "en": "24 Nov",
+          "bn": "24 নভেম্বর"
+        },
+        "amount": -640
+      },
+      {
+        "label": {
+          "hi": "सिलाई का भुगतान",
+          "en": "Stitching payment",
+          "bn": "সেলাইয়ের টাকা"
+        },
+        "date": {
+          "hi": "22 नवंबर",
+          "en": "22 Nov",
+          "bn": "22 নভেম্বর"
+        },
+        "amount": 1500
+      },
+      {
+        "label": {
+          "hi": "नकद निकासी",
+          "en": "Cash withdrawal",
+          "bn": "নগদ তোলা"
+        },
+        "date": {
+          "hi": "20 नवंबर",
+          "en": "20 Nov",
+          "bn": "20 নভেম্বর"
+        },
+        "amount": -2000
+      }
+    ],
+    "deposits": [
+      {
+        "months": 6,
+        "rate": 6.25
+      },
+      {
+        "months": 12,
+        "rate": 6.75
+      },
+      {
+        "months": 24,
+        "rate": 7
+      }
+    ],
+    "payees": [
+      {
+        "id": "rina",
+        "name": {
+          "hi": "रीना कपड़ा भंडार",
+          "en": "Rina Cloth Store",
+          "bn": "রিনা বস্ত্রালয়"
+        }
+      },
+      {
+        "id": "amit",
+        "name": {
+          "hi": "अमित थ्रेड्स",
+          "en": "Amit Threads",
+          "bn": "অমিত থ্রেডস"
+        }
+      },
+      {
+        "id": "landlord",
+        "name": {
+          "hi": "दुकान मालिक",
+          "en": "Shop owner",
+          "bn": "দোকান মালিক"
+        }
+      },
+      {
+        "id": "meena",
+        "name": {
+          "hi": "मीना",
+          "en": "Meena",
+          "bn": "মীনা"
+        }
+      }
+    ],
+    "bills": [
+      {
+        "id": "power",
+        "icon": "zap",
+        "name": {
+          "hi": "बिजली",
+          "en": "Electricity",
+          "bn": "বিদ্যুৎ"
+        },
+        "due": {
+          "hi": "5 दिसंबर",
+          "en": "5 Dec",
+          "bn": "5 ডিসেম্বর"
+        },
+        "amount": 720
+      },
+      {
+        "id": "phone",
+        "icon": "smartphone",
+        "name": {
+          "hi": "मोबाइल रिचार्ज",
+          "en": "Mobile recharge",
+          "bn": "মোবাইল রিচার্জ"
+        },
+        "due": {
+          "hi": "8 दिसंबर",
+          "en": "8 Dec",
+          "bn": "8 ডিসেম্বর"
+        },
+        "amount": 299
+      },
+      {
+        "id": "water",
+        "icon": "droplet",
+        "name": {
+          "hi": "पानी",
+          "en": "Water",
+          "bn": "জল"
+        },
+        "due": {
+          "hi": "12 दिसंबर",
+          "en": "12 Dec",
+          "bn": "12 ডিসেম্বর"
+        },
+        "amount": 180
+      },
+      {
+        "id": "gas",
+        "icon": "flame",
+        "name": {
+          "hi": "गैस",
+          "en": "Gas",
+          "bn": "গ্যাস"
+        },
+        "due": {
+          "hi": "14 दिसंबर",
+          "en": "14 Dec",
+          "bn": "14 ডিসেম্বর"
+        },
+        "amount": 950
+      },
+      {
+        "id": "rent",
+        "icon": "home",
+        "name": {
+          "hi": "दुकान का किराया",
+          "en": "Shop rent",
+          "bn": "দোকান ভাড়া"
+        },
+        "due": {
+          "hi": "1 दिसंबर",
+          "en": "1 Dec",
+          "bn": "1 ডিসেম্বর"
+        },
+        "amount": 3500
+      },
+      {
+        "id": "dth",
+        "icon": "tv",
+        "name": {
+          "hi": "टीवी रिचार्ज",
+          "en": "TV recharge",
+          "bn": "টিভি রিচার্জ"
+        },
+        "due": {
+          "hi": "18 दिसंबर",
+          "en": "18 Dec",
+          "bn": "18 ডিসেম্বর"
+        },
+        "amount": 250
+      },
+      {
+        "id": "school",
+        "icon": "cap",
+        "name": {
+          "hi": "स्कूल फ़ीस",
+          "en": "School fees",
+          "bn": "স্কুলের ফি"
+        },
+        "due": {
+          "hi": "10 दिसंबर",
+          "en": "10 Dec",
+          "bn": "10 ডিসেম্বর"
+        },
+        "amount": 1200
+      },
+      {
+        "id": "insurance",
+        "icon": "shield",
+        "name": {
+          "hi": "दुकान बीमा",
+          "en": "Shop insurance",
+          "bn": "দোকানের বীমা"
+        },
+        "due": {
+          "hi": "20 दिसंबर",
+          "en": "20 Dec",
+          "bn": "20 ডিসেম্বর"
+        },
+        "amount": 600
+      }
+    ],
+    "alerts": [
+      {
+        "title": {
+          "hi": "लोन बोलकर भी ले सकते हैं",
+          "en": "Your loan can be applied by voice",
+          "bn": "কথা বলেই লোনের আবেদন"
+        },
+        "body": {
+          "hi": "साथी दबाएँ और हिंदी, अंग्रेज़ी या बांग्ला में बोलें।",
+          "en": "Tap Sathi and speak in Hindi, English or Bengali.",
+          "bn": "সাথী চাপুন আর হিন্দি, ইংরেজি বা বাংলায় বলুন।"
+        }
+      },
+      {
+        "title": {
+          "hi": "बिजली बिल बाकी",
+          "en": "Electricity bill due",
+          "bn": "বিদ্যুতের বিল বাকি"
+        },
+        "body": {
+          "hi": "5 दिसंबर तक भरें।",
+          "en": "Due on 5 Dec.",
+          "bn": "5 ডিসেম্বরের মধ্যে দিন।"
+        }
+      },
+      {
+        "title": {
+          "hi": "OTP गुप्त रखें",
+          "en": "Keep your OTP secret",
+          "bn": "OTP গোপন রাখুন"
+        },
+        "body": {
+          "hi": "बैंक कभी OTP या PIN नहीं माँगता।",
+          "en": "The bank never asks for your OTP or PIN.",
+          "bn": "ব্যাংক কখনো OTP বা PIN চায় না।"
+        }
+      }
+    ],
+    "customerId": "XXXX1234",
+    "email": "s••••••@example.com",
+    "birth": "•• ••• ••••",
+    "aadhaar": "XXXX XXXX XXXX",
+    "pan": "XXXXX0000X"
   }
 }

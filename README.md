@@ -2,7 +2,7 @@
 
 Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi, English or Bengali and understand the loan before signing.
 
-Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Vyapar Kiran**, is made up: no loan, identity check or e-sign is real. Nothing you enter is saved; the only thing kept in your browser is a made-up credit score.
+Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. Nothing you enter is saved; the only thing kept in your browser is a made-up credit score.
 
 ## Run it (no keys needed)
 
@@ -14,10 +14,18 @@ Open http://localhost:3000 in Chrome. Voice needs Chrome, a microphone and inter
 
 Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 
+## Live copy
+
+`vercel.json` builds the same app as static files on Vercel with the same security headers. The Docker setup above stays the reference.
+
 ## View it as a phone
 
 - **On a computer:** open the address in Chrome. The site is a phone-width column. In DevTools (F12), device mode (Ctrl+Shift+M) shows exact phone sizes.
 - **On an Android phone over USB:** turn on USB debugging on the phone, connect it, open `chrome://inspect/#devices` on the computer, choose **Port forwarding**, add `3000` → `localhost:3000`, then open http://localhost:3000 in Chrome on the phone. The microphone works because the address is `localhost`.
+
+## The app
+
+The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills, open a sample deposit and switch sample card controls, all reset on reload. Sathi cannot act on these pages. The voice journey is the business loan.
 
 ## Try this
 

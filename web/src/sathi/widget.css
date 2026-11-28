@@ -14,7 +14,7 @@
   border: 3px solid var(--color-surface);
   border-radius: var(--radius-full);
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   box-shadow: 0 8px 24px rgb(15 110 100 / 0.4);
   font: inherit;
   font-size: 0.875rem;
@@ -206,7 +206,7 @@
 
 .sathi-send {
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
 }
 
 /* Send appears only once something is typed. */
@@ -345,7 +345,7 @@ body:not(.sathi-open) .site-footer {
   padding: 0 var(--space-2);
   border-radius: var(--radius-full);
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   font-size: 0.875rem;
 }
 

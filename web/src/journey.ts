@@ -1,4 +1,5 @@
 // The journey pack contract shared by the bank screens and the Sathi widget.
+import type { IconName } from './icons.ts'
 export const LANGS = ['hi', 'en', 'bn'] as const
 export type Lang = (typeof LANGS)[number]
 export type Text = Record<Lang, string>
@@ -61,7 +62,28 @@ export interface Terms {
   examples: { amount: number; tenureMonths: number }[]
 }
 
+/** Made-up account details shown around the loan application. */
+export interface Bank {
+  holder: Text
+  account: string
+  mobile: string
+  card: string
+  balance: number
+  transactions: { label: Text; date: Text; amount: number }[]
+  deposits: { months: number; rate: number }[]
+  payees: { id: string; name: Text }[]
+  bills: { id: string; icon: IconName; name: Text; due: Text; amount: number }[]
+  /** Made-up, already masked profile details. */
+  customerId: string
+  email: string
+  birth: string
+  aadhaar: string
+  pan: string
+  alerts: { title: Text; body: Text }[]
+}
+
 export interface Pack {
+  bank: Bank
   app: string
   helpline: string
   languages: Text
@@ -102,6 +124,22 @@ export function validatePack(pack: Pack): string[] {
       if (field.type === 'select' && !field.options?.length) errors.push(`${field.id}: needs options`)
       for (const option of field.options ?? []) text(option.label, `${field.id}.${option.value}`)
     }
+  }
+
+  text(pack.bank?.holder, 'bank.holder')
+  for (const [i, entry] of (pack.bank?.transactions ?? []).entries()) {
+    text(entry.label, `bank.transactions.${i}.label`)
+    text(entry.date, `bank.transactions.${i}.date`)
+  }
+
+  for (const [i, payee] of (pack.bank?.payees ?? []).entries()) text(payee.name, `bank.payees.${i}`)
+  for (const [i, bill] of (pack.bank?.bills ?? []).entries()) {
+    text(bill.name, `bank.bills.${i}.name`)
+    text(bill.due, `bank.bills.${i}.due`)
+  }
+  for (const [i, alert] of (pack.bank?.alerts ?? []).entries()) {
+    text(alert.title, `bank.alerts.${i}.title`)
+    text(alert.body, `bank.alerts.${i}.body`)
   }
 
   const { examples, rates, ...numbers } = pack.terms

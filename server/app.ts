@@ -11,7 +11,7 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-const HEADERS = {
+export const HEADERS = {
   // Ask again every time, so a rebuilt app is never shown from an old copy.
   'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'",
