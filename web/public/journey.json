@@ -32,20 +32,15 @@
       "en": "Enter a valid value",
       "bn": "সঠিক তথ্য দিন"
     },
-    "attached": {
-      "hi": "स्टेटमेंट जुड़ गया",
-      "en": "Statement added",
-      "bn": "স্টেটমেন্ট যুক্ত হয়েছে"
-    },
     "doneTitle": {
       "hi": "आवेदन पूरा हुआ",
       "en": "Application complete",
       "bn": "আবেদন সম্পূর্ণ"
     },
     "doneText": {
-      "hi": "यह एक प्रोटोटाइप है: कोई लोन नहीं दिया गया और कुछ सेव नहीं हुआ।",
-      "en": "This is a prototype: no loan was given and nothing was saved.",
-      "bn": "এটি একটি প্রোটোটাইপ: কোনো লোন দেওয়া হয়নি এবং কিছু সংরক্ষণ করা হয়নি।"
+      "hi": "यह एक प्रोटोटाइप है: कोई लोन नहीं दिया गया और आपकी भरी कोई जानकारी सेव नहीं हुई।",
+      "en": "This is a prototype: no loan was given and nothing you entered was saved.",
+      "bn": "এটি একটি প্রোটোটাইপ: কোনো লোন দেওয়া হয়নি এবং আপনার দেওয়া কোনো তথ্য সংরক্ষণ করা হয়নি।"
     },
     "restart": {
       "hi": "फिर से शुरू करें",
@@ -228,9 +223,9 @@
       "bn": "আমাকে দেখান"
     },
     "modeDo": {
-      "hi": "ठीक है। मैं एक-एक करके सवाल पूछूँगा, आपके जवाब पढ़कर सुनाऊँगा, और आपकी \"हाँ\" के बाद ही भरूँगा।",
-      "en": "Okay. I will ask one question at a time, read your answers back, and fill them only after you say yes.",
-      "bn": "ঠিক আছে। আমি একটি একটি করে প্রশ্ন করব, আপনার উত্তরগুলি পড়ে শোনাব, আর আপনি \"হ্যাঁ\" বললে তবেই লিখব।"
+      "hi": "ठीक है। मैं एक-एक करके सवाल पूछूँगा और हर जवाब साथ-साथ भरूँगा। आख़िर में आप सब जाँच लें।",
+      "en": "Okay. I will ask one question at a time and fill each answer as you give it. At the end you check them all.",
+      "bn": "ঠিক আছে। আমি একটি একটি করে প্রশ্ন করব আর প্রতিটি উত্তর সঙ্গে সঙ্গে লিখব। শেষে আপনি সবগুলি মিলিয়ে নেবেন।"
     },
     "modeGuide": {
       "hi": "ठीक है, आप खुद भरें। मैं रास्ता दिखाऊँगा।",
@@ -313,9 +308,9 @@
       "bn": "কথা বলে আবেদন করুন"
     },
     "voiceText": {
-      "hi": "\"साथी से पूछें\" दबाएँ। साथी रास्ता दिखाता है, या आपकी \"हाँ\" के बाद फ़ॉर्म भरता है।",
-      "en": "Press \"Ask Sathi\". It guides you, or fills the form after you say yes.",
-      "bn": "\"সাথীকে জিজ্ঞাসা করুন\" চাপুন। সাথী পথ দেখায়, বা আপনি \"হ্যাঁ\" বললে ফর্ম পূরণ করে।"
+      "hi": "\"साथी से पूछें\" दबाएँ। साथी रास्ता दिखाता है, या आपके बोलते-बोलते फ़ॉर्म भरकर आपसे जाँच करवाता है।",
+      "en": "Press \"Ask Sathi\". It guides you, or fills the form as you speak and checks it with you.",
+      "bn": "\"সাথীকে জিজ্ঞাসা করুন\" চাপুন। সাথী পথ দেখায়, বা আপনি বলার সঙ্গে সঙ্গে ফর্ম পূরণ করে আপনাকে দিয়ে মিলিয়ে নেয়।"
     },
     "docsTitle": {
       "hi": "ये तैयार रखें",
@@ -402,20 +397,10 @@
       "en": "OTP and e-sign stay with you",
       "bn": "OTP ও ই-সই আপনার হাতেই থাকে"
     },
-    "exampleTitle": {
-      "hi": "उदाहरण",
-      "en": "Example",
-      "bn": "উদাহরণ"
-    },
     "ratesTitle": {
       "hi": "लोन के विकल्प और शुल्क",
       "en": "Loan options and charges",
       "bn": "লোনের বিকল্প ও খরচ"
-    },
-    "noted": {
-      "hi": "ठीक।",
-      "en": "Got it.",
-      "bn": "আচ্ছা।"
     },
     "reviewIntro": {
       "hi": "आपके जवाब ये हैं।",
@@ -423,14 +408,14 @@
       "bn": "আপনার উত্তরগুলি হল।"
     },
     "reviewConfirm": {
-      "hi": "क्या मैं ये सब भर दूँ? हाँ या नहीं बोलें।",
-      "en": "Shall I fill all of these? Say yes or no.",
-      "bn": "আমি কি এগুলি সব লিখে দেব? হ্যাঁ বা না বলুন।"
+      "hi": "क्या सब सही है? हाँ या नहीं बोलें।",
+      "en": "Is everything correct? Say yes or no.",
+      "bn": "সব কি ঠিক আছে? হ্যাঁ বা না বলুন।"
     },
     "whichChange": {
-      "hi": "ठीक है, मैंने कुछ नहीं भरा। जो जवाब बदलना है उसका नाम बोलें, या सूची फिर सुनने के लिए \"हाँ\" बोलें।",
-      "en": "Okay, I filled nothing. Say the name of the answer to change, or say \"yes\" to hear the list again.",
-      "bn": "ঠিক আছে, আমি কিছু লিখিনি। যে উত্তরটি বদলাবেন তার নাম বলুন, অথবা তালিকাটি আবার শুনতে \"হ্যাঁ\" বলুন।"
+      "hi": "कौन-सा जवाब बदलना है?",
+      "en": "Which one should I change?",
+      "bn": "কোন উত্তরটি বদলাব?"
     },
     "otpNote": {
       "hi": "प्रोटोटाइप: कोई भी 6 अंक लिखें। असली OTP कभी न डालें।",
@@ -461,6 +446,126 @@
       "hi": "कैसे काम करता है",
       "en": "How it works",
       "bn": "কীভাবে কাজ করে"
+    },
+    "changeOrCancel": {
+      "hi": "क्या आप कुछ बदलना चाहते हैं, या फ़ॉर्म रद्द करना है? \"बदलना\" या \"रद्द\" बोलें।",
+      "en": "Do you want to change something, or cancel the form? Say \"change\" or \"cancel\".",
+      "bn": "আপনি কি কিছু বদলাতে চান, নাকি ফর্ম বাতিল করবেন? \"বদল\" বা \"বাতিল\" বলুন।"
+    },
+    "newValue": {
+      "hi": "\"{field}\" का नया जवाब क्या है?",
+      "en": "What should the new answer for \"{field}\" be?",
+      "bn": "\"{field}\"-এর নতুন উত্তর কী?"
+    },
+    "confirmed": {
+      "hi": "ठीक है, आपके जवाब पक्के हो गए।",
+      "en": "Good, your answers are confirmed.",
+      "bn": "ভালো, আপনার উত্তরগুলি নিশ্চিত হল।"
+    },
+    "formCancelled": {
+      "hi": "ठीक है, मैंने रद्द करके अपना भरा हुआ हटा दिया।",
+      "en": "Okay, I have cancelled and removed what I filled.",
+      "bn": "ঠিক আছে, আমি বাতিল করে যা লিখেছিলাম তা মুছে দিলাম।"
+    },
+    "restartHint": {
+      "hi": "फिर से शुरू करने के लिए \"आप कर दो\" बोलें।",
+      "en": "To start again, say \"do it for me\".",
+      "bn": "আবার শুরু করতে \"আপনি করে দিন\" বলুন।"
+    },
+    "changeButton": {
+      "hi": "बदलें",
+      "en": "Change",
+      "bn": "বদলান"
+    },
+    "cancelButton": {
+      "hi": "फ़ॉर्म रद्द करें",
+      "en": "Cancel form",
+      "bn": "ফর্ম বাতিল"
+    },
+    "maxHint": {
+      "hi": "आपकी कमाई पर {months} महीनों के लिए {max} तक लोन मिल सकता है।",
+      "en": "With your income you can borrow up to {max} over {months} months.",
+      "bn": "আপনার আয়ে {months} মাসের জন্য {max} পর্যন্ত লোন পাওয়া যায়।"
+    },
+    "overLimit": {
+      "hi": "इस कमाई पर यह रकम ज़्यादा है। {months} महीनों के लिए ज़्यादा से ज़्यादा {max}।",
+      "en": "That is too much for this income. The most for {months} months is {max}.",
+      "bn": "এই আয়ে এই পরিমাণ বেশি। {months} মাসের জন্য সর্বোচ্চ {max}।"
+    },
+    "overLimitMonths": {
+      "hi": "{months} महीनों में ज़्यादा से ज़्यादा {max}। ज़्यादा महीने चुनें या कम रकम।",
+      "en": "Over {months} months the most is {max}. Choose more months or a smaller amount.",
+      "bn": "{months} মাসে সর্বোচ্চ {max}। বেশি মাস বা কম টাকা বেছে নিন।"
+    },
+    "underMinimum": {
+      "hi": "सबसे छोटा लोन {max} का है।",
+      "en": "The smallest loan is {max}.",
+      "bn": "সবচেয়ে ছোট লোন {max}।"
+    },
+    "incomeTooLow": {
+      "hi": "यह कमाई हमारे सबसे छोटे लोन {max} के लिए कम है।",
+      "en": "This income is too low for our smallest loan of {max}.",
+      "bn": "এই আয় আমাদের সবচেয়ে ছোট লোন {max}-এর জন্য কম।"
+    },
+    "maxHintEmi": {
+      "hi": "अभी की EMI घटाकर, {months} महीनों के लिए {max} तक लोन मिल सकता है।",
+      "en": "After your current EMIs, you can borrow up to {max} over {months} months.",
+      "bn": "এখনকার EMI বাদ দিয়ে, {months} মাসের জন্য {max} পর্যন্ত লোন পাওয়া যায়।"
+    },
+    "noRoom": {
+      "hi": "आपकी अभी की EMI के बाद इस कमाई पर नए लोन की गुंजाइश नहीं बचती। EMI की रकम गलत हो तो सही रकम बताएँ।",
+      "en": "Your current EMIs leave no room for a new loan on this income. If the EMI figure is wrong, correct it.",
+      "bn": "আপনার এখনকার EMI-র পরে এই আয়ে নতুন লোনের জায়গা থাকে না। EMI-র অঙ্ক ভুল হলে ঠিক করে দিন।"
+    },
+    "aadhaarNote": {
+      "hi": "प्रोटोटाइप: फ़ाइल इसी डिवाइस पर रहती है, पढ़ी या सेव नहीं होती। नमूना लगाएँ, असली आधार कभी नहीं।",
+      "en": "Prototype: your file stays on this device and is not read or saved. Use a sample, never a real Aadhaar.",
+      "bn": "প্রোটোটাইপ: ফাইল এই ডিভাইসেই থাকে, পড়া বা সংরক্ষণ করা হয় না। নমুনা দিন, কখনো আসল আধার নয়।"
+    },
+    "scoreTitle": {
+      "hi": "क्रेडिट स्कोर (नमूना)",
+      "en": "Credit score (sample)",
+      "bn": "ক্রেডিট স্কোর (নমুনা)"
+    },
+    "scoreRange": {
+      "hi": "300 से 900 में से",
+      "en": "on a scale of 300 to 900",
+      "bn": "300 থেকে 900-র মধ্যে"
+    },
+    "scoreGood": {
+      "hi": "अच्छा",
+      "en": "Good",
+      "bn": "ভালো"
+    },
+    "scoreExcellent": {
+      "hi": "बहुत अच्छा",
+      "en": "Excellent",
+      "bn": "খুব ভালো"
+    },
+    "scoreNote": {
+      "hi": "प्रोटोटाइप का नमूना स्कोर, CIBIL या किसी क्रेडिट ब्यूरो से नहीं। इससे ब्याज दर तय होती है: 750 या ज़्यादा पर 11%, 680 से 749 पर 14.5%, 680 से कम पर 19%।",
+      "en": "A sample score for this prototype, not fetched from CIBIL or any credit bureau. It sets your interest rate: 750 and above 11%, 680 to 749 14.5%, below 680 19%.",
+      "bn": "প্রোটোটাইপের নমুনা স্কোর, CIBIL বা কোনো ক্রেডিট ব্যুরো থেকে নয়। এটি সুদের হার ঠিক করে: 750 বা বেশি হলে 11%, 680 থেকে 749 হলে 14.5%, 680-র কম হলে 19%।"
+    },
+    "fileAdded": {
+      "hi": "जुड़ गई: {name}",
+      "en": "Added: {name}",
+      "bn": "যুক্ত হয়েছে: {name}"
+    },
+    "badFile": {
+      "hi": "10 MB तक की फ़ोटो या PDF चुनें।",
+      "en": "Choose a photo or PDF of up to 10 MB.",
+      "bn": "10 MB পর্যন্ত ছবি বা PDF বেছে নিন।"
+    },
+    "uploadNote": {
+      "hi": "प्रोटोटाइप: फ़ाइल इसी डिवाइस पर रहती है, पढ़ी या सेव नहीं होती। नमूना स्टेटमेंट लगाएँ।",
+      "en": "Prototype: your file stays on this device and is not read or saved. Use a sample statement.",
+      "bn": "প্রোটোটাইপ: ফাইল এই ডিভাইসেই থাকে, পড়া বা সংরক্ষণ করা হয় না। নমুনা স্টেটমেন্ট দিন।"
+    },
+    "yourRate": {
+      "hi": "आपकी सालाना ब्याज दर",
+      "en": "Your interest rate per year",
+      "bn": "আপনার বার্ষিক সুদের হার"
     }
   },
   "screens": [
@@ -506,6 +611,88 @@
             ],
             "bn": [
               "শুরু"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "aadhaar_upload",
+      "title": {
+        "hi": "आधार अपलोड",
+        "en": "Aadhaar upload",
+        "bn": "আধার আপলোড"
+      },
+      "explain": {
+        "hi": "पहले अपनी आधार फ़ाइल जोड़ें।",
+        "en": "First add your Aadhaar file.",
+        "bn": "প্রথমে আপনার আধার ফাইল যুক্ত করুন।"
+      },
+      "fields": [
+        {
+          "id": "aadhaar_file",
+          "selector": "#aadhaar_file",
+          "type": "upload",
+          "protected": true,
+          "actions": [],
+          "label": {
+            "hi": "आधार अपलोड करें",
+            "en": "Upload Aadhaar",
+            "bn": "আধার আপলোড করুন"
+          },
+          "explain": {
+            "hi": "फ़ाइल आप खुद चुनें। इसे पढ़ा या भेजा नहीं जाता। नमूना लगाएँ, असली आधार नहीं।",
+            "en": "Choose the file yourself. It is not read or sent. Use a sample, never a real Aadhaar.",
+            "bn": "ফাইল আপনি নিজে বেছে নিন। এটি পড়া বা পাঠানো হয় না। নমুনা দিন, আসল আধার নয়।"
+          },
+          "phrases": {
+            "hi": [
+              "आधार",
+              "अपलोड",
+              "फ़ाइल"
+            ],
+            "en": [
+              "aadhaar",
+              "aadhar",
+              "adhar",
+              "upload",
+              "file",
+              "attach"
+            ],
+            "bn": [
+              "আধার",
+              "আপলোড",
+              "ফাইল"
+            ]
+          }
+        },
+        {
+          "id": "aadhaar_next",
+          "selector": "#aadhaar_next",
+          "type": "button",
+          "protected": false,
+          "actions": [
+            "next"
+          ],
+          "label": {
+            "hi": "आगे बढ़ें",
+            "en": "Continue",
+            "bn": "এগিয়ে যান"
+          },
+          "explain": {
+            "hi": "अगले कदम पर जाएं।",
+            "en": "Go to the next step.",
+            "bn": "পরের ধাপে যান।"
+          },
+          "phrases": {
+            "hi": [
+              "आगे बढ़ें"
+            ],
+            "en": [
+              "continue"
+            ],
+            "bn": [
+              "এগিয়ে যান"
             ]
           }
         }
@@ -631,185 +818,6 @@
           }
         },
         {
-          "id": "loan_amount",
-          "selector": "#loan_amount",
-          "type": "select",
-          "protected": false,
-          "actions": [
-            "select",
-            "scroll"
-          ],
-          "label": {
-            "hi": "लोन की रकम",
-            "en": "Loan amount",
-            "bn": "লোনের পরিমাণ"
-          },
-          "explain": {
-            "hi": "आपको कितने रुपये चाहिए।",
-            "en": "How much money you need.",
-            "bn": "আপনার কত টাকা দরকার।"
-          },
-          "options": [
-            {
-              "value": "10000",
-              "label": {
-                "hi": "₹10,000",
-                "en": "₹10,000",
-                "bn": "₹10,000"
-              }
-            },
-            {
-              "value": "20000",
-              "label": {
-                "hi": "₹20,000",
-                "en": "₹20,000",
-                "bn": "₹20,000"
-              }
-            },
-            {
-              "value": "30000",
-              "label": {
-                "hi": "₹30,000",
-                "en": "₹30,000",
-                "bn": "₹30,000"
-              }
-            }
-          ],
-          "phrases": {
-            "hi": [
-              "रकम",
-              "लोन कितना",
-              "कितने रुपये",
-              "चाहिए",
-              "लोन"
-            ],
-            "en": [
-              "amount",
-              "how much loan",
-              "how much can i",
-              "need",
-              "loan of"
-            ],
-            "bn": [
-              "পরিমাণ",
-              "কত টাকা লোন",
-              "দরকার",
-              "লাগবে",
-              "লোন"
-            ]
-          }
-        },
-        {
-          "id": "purpose",
-          "selector": "#purpose",
-          "type": "select",
-          "protected": false,
-          "actions": [
-            "select",
-            "scroll"
-          ],
-          "label": {
-            "hi": "लोन किस लिए",
-            "en": "Purpose of the loan",
-            "bn": "লোনের উদ্দেশ্য"
-          },
-          "explain": {
-            "hi": "पैसे किस काम में लगेंगे।",
-            "en": "What the money will be used for.",
-            "bn": "টাকা কোন কাজে লাগবে।"
-          },
-          "options": [
-            {
-              "value": "equipment",
-              "label": {
-                "hi": "मशीन या औज़ार",
-                "en": "Machine or tools",
-                "bn": "মেশিন বা যন্ত্রপাতি"
-              },
-              "phrases": {
-                "hi": [
-                  "मशीन",
-                  "औज़ार",
-                  "सिलाई मशीन"
-                ],
-                "en": [
-                  "machine",
-                  "tools",
-                  "equipment",
-                  "sewing machine"
-                ],
-                "bn": [
-                  "মেশিন",
-                  "যন্ত্রপাতি",
-                  "সেলাই মেশিন"
-                ]
-              }
-            },
-            {
-              "value": "stock",
-              "label": {
-                "hi": "दुकान का माल",
-                "en": "Stock for the shop",
-                "bn": "দোকানের মাল"
-              },
-              "phrases": {
-                "hi": [
-                  "माल",
-                  "सामान",
-                  "स्टॉक"
-                ],
-                "en": [
-                  "stock",
-                  "goods",
-                  "material"
-                ],
-                "bn": [
-                  "মাল",
-                  "স্টক",
-                  "জিনিস"
-                ]
-              }
-            },
-            {
-              "value": "repair",
-              "label": {
-                "hi": "दुकान की मरम्मत",
-                "en": "Shop repair",
-                "bn": "দোকান মেরামত"
-              },
-              "phrases": {
-                "hi": [
-                  "मरम्मत",
-                  "रिपेयर"
-                ],
-                "en": [
-                  "repair",
-                  "renovation"
-                ],
-                "bn": [
-                  "মেরামত",
-                  "সারাই"
-                ]
-              }
-            }
-          ],
-          "phrases": {
-            "hi": [
-              "किस लिए",
-              "मकसद",
-              "उद्देश्य"
-            ],
-            "en": [
-              "purpose",
-              "what for"
-            ],
-            "bn": [
-              "উদ্দেশ্য",
-              "কিসের জন্য"
-            ]
-          }
-        },
-        {
           "id": "monthly_income",
           "selector": "#monthly_income",
           "type": "number",
@@ -834,7 +842,9 @@
             "hi": [
               "कमाई",
               "आमदनी",
-              "आय"
+              "आय",
+              "कमाता",
+              "कमाती"
             ],
             "en": [
               "income",
@@ -844,6 +854,241 @@
             "bn": [
               "আয়",
               "রোজগার"
+            ]
+          }
+        },
+        {
+          "id": "existing_emi",
+          "selector": "#existing_emi",
+          "type": "number",
+          "protected": false,
+          "actions": [
+            "fill",
+            "scroll"
+          ],
+          "min": 0,
+          "max": 1000000,
+          "label": {
+            "hi": "अभी की महीने की EMI (₹)",
+            "en": "Current monthly EMIs (₹)",
+            "bn": "এখনকার মাসিক EMI (₹)"
+          },
+          "explain": {
+            "hi": "अभी चल रहे सभी लोन की महीने की कुल किस्त। कोई लोन नहीं है तो 0 लिखें।",
+            "en": "The total you pay every month now on all loans. Enter 0 if you have none.",
+            "bn": "এখন চলতে থাকা সব লোনে মাসে মোট যত কিস্তি দেন। কোনো লোন না থাকলে 0 লিখুন।"
+          },
+          "phrases": {
+            "hi": [
+              "emi",
+              "ईएमआई",
+              "पुरानी किस्त",
+              "लोन की emi",
+              "लोन की किस्त",
+              "किस्त भरता",
+              "किस्त भरती"
+            ],
+            "en": [
+              "emi",
+              "emis",
+              "e m i",
+              "existing emi",
+              "existing emis",
+              "current emi",
+              "old loan",
+              "other loan",
+              "instalment",
+              "installment"
+            ],
+            "bn": [
+              "emi",
+              "ইএমআই",
+              "কিস্তি",
+              "পুরনো লোন",
+              "লোনের কিস্তি"
+            ]
+          },
+          "zero": {
+            "hi": [
+              "नहीं",
+              "नही",
+              "ना",
+              "जी नहीं",
+              "कोई नहीं",
+              "कोई नहीं है",
+              "कुछ नहीं",
+              "कुछ भी नहीं",
+              "नहीं है",
+              "शून्य",
+              "ज़ीरो",
+              "जीरो",
+              "कोई लोन नहीं",
+              "कोई लोन नहीं है",
+              "nahi",
+              "koi nahi"
+            ],
+            "en": [
+              "no",
+              "none",
+              "zero",
+              "nil",
+              "nothing",
+              "no loan",
+              "no loans",
+              "no i dont",
+              "i dont",
+              "i have none",
+              "i have no loan",
+              "i have no loans",
+              "i dont have any",
+              "i dont have any loan",
+              "not any",
+              "no i don't",
+              "i don't",
+              "i don't have any",
+              "i don't have any loan"
+            ],
+            "bn": [
+              "না",
+              "নেই",
+              "নাই",
+              "কিছু নেই",
+              "কিছু না",
+              "কোনো নেই",
+              "শূন্য",
+              "জিরো",
+              "কোনো লোন নেই",
+              "কোন লোন নেই",
+              "আমার কোনো লোন নেই",
+              "না নেই"
+            ]
+          },
+          "none": {
+            "hi": [
+              "कोई emi नहीं",
+              "कोई ईएमआई नहीं",
+              "कोई किस्त नहीं",
+              "emi नहीं है",
+              "किस्त नहीं है"
+            ],
+            "en": [
+              "no emi",
+              "no emis",
+              "no existing emi",
+              "no current emi",
+              "zero emi",
+              "dont have any emi",
+              "dont pay any emi",
+              "not paying any emi",
+              "don't have any emi",
+              "don't pay any emi"
+            ],
+            "bn": [
+              "কোনো emi নেই",
+              "কোন emi নেই",
+              "কোনো ইএমআই নেই",
+              "কোনো কিস্তি নেই",
+              "কোন কিস্তি নেই",
+              "emi নেই"
+            ]
+          }
+        },
+        {
+          "id": "loan_amount",
+          "selector": "#loan_amount",
+          "type": "number",
+          "protected": false,
+          "actions": [
+            "fill",
+            "scroll"
+          ],
+          "label": {
+            "hi": "लोन की रकम (₹)",
+            "en": "Loan amount (₹)",
+            "bn": "লোনের পরিমাণ (₹)"
+          },
+          "explain": {
+            "hi": "आपको कितने रुपये चाहिए।",
+            "en": "How much money you need.",
+            "bn": "আপনার কত টাকা দরকার।"
+          },
+          "phrases": {
+            "hi": [
+              "रकम",
+              "लोन कितना",
+              "कितने रुपये",
+              "चाहिए",
+              "लोन"
+            ],
+            "en": [
+              "amount",
+              "how much loan",
+              "how much can i",
+              "need",
+              "loan of",
+              "want"
+            ],
+            "bn": [
+              "পরিমাণ",
+              "কত টাকা লোন",
+              "দরকার",
+              "লাগবে",
+              "লোন"
+            ]
+          },
+          "min": 100,
+          "max": 1000000000
+        },
+        {
+          "id": "purpose",
+          "selector": "#purpose",
+          "type": "text",
+          "protected": false,
+          "actions": [
+            "fill",
+            "scroll"
+          ],
+          "label": {
+            "hi": "लोन किस लिए",
+            "en": "Purpose of the loan",
+            "bn": "লোনের উদ্দেশ্য"
+          },
+          "explain": {
+            "hi": "पैसे किस काम में लगेंगे, अपने शब्दों में।",
+            "en": "What the money will be used for, in your own words.",
+            "bn": "টাকা কোন কাজে লাগবে, নিজের ভাষায় বলুন।"
+          },
+          "phrases": {
+            "hi": [
+              "किस लिए",
+              "मकसद",
+              "उद्देश्य"
+            ],
+            "en": [
+              "purpose",
+              "what for"
+            ],
+            "bn": [
+              "উদ্দেশ্য",
+              "কিসের জন্য"
+            ]
+          },
+          "capture": {
+            "hi": [
+              "लोन का मकसद",
+              "मकसद है",
+              "उद्देश्य है"
+            ],
+            "en": [
+              "purpose is",
+              "i need it for",
+              "the loan is for",
+              "it is for",
+              "loan for buying"
+            ],
+            "bn": [
+              "উদ্দেশ্য হলো",
+              "উদ্দেশ্য"
             ]
           }
         },
@@ -868,6 +1113,25 @@
           },
           "options": [
             {
+              "value": "3",
+              "label": {
+                "hi": "3 महीने",
+                "en": "3 months",
+                "bn": "3 মাস"
+              },
+              "phrases": {
+                "hi": [
+                  "तीन महीने"
+                ],
+                "en": [
+                  "quarter of a year"
+                ],
+                "bn": [
+                  "তিন মাস"
+                ]
+              }
+            },
+            {
               "value": "6",
               "label": {
                 "hi": "6 महीने",
@@ -883,6 +1147,25 @@
                 ],
                 "bn": [
                   "আধা বছর"
+                ]
+              }
+            },
+            {
+              "value": "9",
+              "label": {
+                "hi": "9 महीने",
+                "en": "9 months",
+                "bn": "9 মাস"
+              },
+              "phrases": {
+                "hi": [
+                  "नौ महीने"
+                ],
+                "en": [
+                  "nine months"
+                ],
+                "bn": [
+                  "নয় মাস"
                 ]
               }
             },
@@ -1088,20 +1371,17 @@
           "id": "statement_file",
           "selector": "#statement_file",
           "type": "upload",
-          "protected": false,
-          "actions": [
-            "open_upload",
-            "scroll"
-          ],
+          "protected": true,
+          "actions": [],
           "label": {
             "hi": "बैंक स्टेटमेंट जोड़ें",
             "en": "Add bank statement",
             "bn": "ব্যাংক স্টেটমেন্ট যুক্ত করুন"
           },
           "explain": {
-            "hi": "आपके फ़ोन से कोई फ़ाइल बाहर नहीं जाती।",
-            "en": "No file leaves your phone.",
-            "bn": "আপনার ফোন থেকে কোনো ফাইল বাইরে যায় না।"
+            "hi": "फ़ाइल आप खुद चुनें। इसे पढ़ा या भेजा नहीं जाता।",
+            "en": "Choose the file yourself. It is not read or sent.",
+            "bn": "ফাইল আপনি নিজে বেছে নিন। এটি পড়া বা পাঠানো হয় না।"
           },
           "phrases": {
             "hi": [
@@ -1312,86 +1592,6 @@
       ]
     }
   ],
-  "offers": [
-    {
-      "amount": 10000,
-      "tenureMonths": 6,
-      "kfs": {
-        "emi": 1785,
-        "interestRate": 24,
-        "apr": 32.5,
-        "processingFee": 200,
-        "gst": 36,
-        "amountReceived": 9764,
-        "totalPayable": 10710
-      }
-    },
-    {
-      "amount": 10000,
-      "tenureMonths": 12,
-      "kfs": {
-        "emi": 946,
-        "interestRate": 24,
-        "apr": 28.8,
-        "processingFee": 200,
-        "gst": 36,
-        "amountReceived": 9764,
-        "totalPayable": 11352
-      }
-    },
-    {
-      "amount": 20000,
-      "tenureMonths": 6,
-      "kfs": {
-        "emi": 3571,
-        "interestRate": 24,
-        "apr": 32.6,
-        "processingFee": 400,
-        "gst": 72,
-        "amountReceived": 19528,
-        "totalPayable": 21426
-      }
-    },
-    {
-      "amount": 20000,
-      "tenureMonths": 12,
-      "kfs": {
-        "emi": 1891,
-        "interestRate": 24,
-        "apr": 28.7,
-        "processingFee": 400,
-        "gst": 72,
-        "amountReceived": 19528,
-        "totalPayable": 22692
-      }
-    },
-    {
-      "amount": 30000,
-      "tenureMonths": 6,
-      "kfs": {
-        "emi": 5356,
-        "interestRate": 24,
-        "apr": 32.6,
-        "processingFee": 600,
-        "gst": 108,
-        "amountReceived": 29292,
-        "totalPayable": 32136
-      }
-    },
-    {
-      "amount": 30000,
-      "tenureMonths": 12,
-      "kfs": {
-        "emi": 2837,
-        "interestRate": 24,
-        "apr": 28.7,
-        "processingFee": 600,
-        "gst": 108,
-        "amountReceived": 29292,
-        "totalPayable": 34044
-      }
-    }
-  ],
   "commands": {
     "step": {
       "hi": [
@@ -1423,18 +1623,27 @@
         "फ़ीस",
         "शुल्क",
         "चार्ज",
-        "कितना खर्च"
+        "कितना खर्च",
+        "मेरी emi क्या",
+        "मेरी emi कितनी",
+        "मेरी किस्त कितनी"
       ],
       "en": [
         "fees",
         "fee",
         "charges",
-        "processing fee"
+        "processing fee",
+        "what is my emi",
+        "what will my emi be",
+        "how much is my emi",
+        "how much will my emi be"
       ],
       "bn": [
         "ফি",
         "চার্জ",
-        "খরচ কত"
+        "খরচ কত",
+        "আমার emi কত",
+        "আমার কিস্তি কত"
       ]
     },
     "help": {
@@ -1546,6 +1755,162 @@
         "আগের মতো",
         "আনডু"
       ]
+    },
+    "change": {
+      "hi": [
+        "बदलना",
+        "बदलो",
+        "बदलें",
+        "बदलाव",
+        "बदल",
+        "चेंज",
+        "सुधार"
+      ],
+      "en": [
+        "change",
+        "changes",
+        "edit",
+        "modify",
+        "correction"
+      ],
+      "bn": [
+        "পরিবর্তন",
+        "বদলাতে",
+        "বদলান",
+        "বদলাব",
+        "বদল",
+        "চেঞ্জ"
+      ]
+    },
+    "cancel": {
+      "hi": [
+        "रद्द",
+        "कैंसल",
+        "फ़ॉर्म बंद करो"
+      ],
+      "en": [
+        "cancel",
+        "stop filling",
+        "stop the form"
+      ],
+      "bn": [
+        "বাতিল",
+        "ক্যান্সেল",
+        "ফর্ম বন্ধ করুন"
+      ]
+    },
+    "unsure": {
+      "hi": [
+        "नहीं पता",
+        "पता नहीं",
+        "मालूम नहीं",
+        "नहीं मालूम",
+        "समझ नहीं",
+        "समझ में नहीं",
+        "फिर से बोलिए",
+        "दोबारा बोलिए",
+        "एक मिनट",
+        "एक सेकंड",
+        "एक सवाल"
+      ],
+      "en": [
+        "don t know",
+        "dont know",
+        "do not know",
+        "not sure",
+        "don t understand",
+        "did not understand",
+        "didn t understand",
+        "can you repeat",
+        "please repeat",
+        "say that again",
+        "one minute",
+        "one second",
+        "wait a",
+        "a question",
+        "hold on"
+      ],
+      "bn": [
+        "জানি না",
+        "বুঝিনি",
+        "বুঝতে পারিনি",
+        "বুঝলাম না",
+        "আবার বলুন",
+        "এক মিনিট",
+        "এক সেকেন্ড",
+        "একটা প্রশ্ন"
+      ]
+    },
+    "pause": {
+      "hi": [
+        "रुको",
+        "रुकिए",
+        "हेलो",
+        "नमस्ते",
+        "क्या",
+        "माफ़ कीजिए",
+        "पीछे जाओ"
+      ],
+      "en": [
+        "wait",
+        "hello",
+        "hi",
+        "sorry",
+        "what",
+        "repeat",
+        "again",
+        "go back",
+        "excuse me",
+        "skip"
+      ],
+      "bn": [
+        "দাঁড়ান",
+        "হ্যালো",
+        "নমস্কার",
+        "কী",
+        "আবার",
+        "পিছনে যান"
+      ]
     }
+  },
+  "terms": {
+    "rates": [
+      {
+        "minScore": 750,
+        "interestRate": 11
+      },
+      {
+        "minScore": 680,
+        "interestRate": 14.5
+      },
+      {
+        "minScore": 0,
+        "interestRate": 19
+      }
+    ],
+    "interestRate": 19,
+    "feePercent": 2,
+    "gstPercent": 18,
+    "incomeShare": 50,
+    "minAmount": 1000,
+    "maxAmount": 500000,
+    "examples": [
+      {
+        "amount": 10000,
+        "tenureMonths": 3
+      },
+      {
+        "amount": 20000,
+        "tenureMonths": 6
+      },
+      {
+        "amount": 50000,
+        "tenureMonths": 9
+      },
+      {
+        "amount": 100000,
+        "tenureMonths": 12
+      }
+    ]
   }
 }

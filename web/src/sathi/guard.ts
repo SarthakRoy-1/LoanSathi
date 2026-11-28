@@ -11,7 +11,7 @@ export type Verdict =
   | { kind: 'confirm'; field: Field; action: Action; value?: string }
 
 // Listed here as well as in the journey pack, so an edited pack cannot unlock them.
-const NEVER = new Set(['aadhaar', 'otp', 'mandate_consent', 'mandate_approve', 'kfs_consent', 'esign'])
+const NEVER = new Set(['aadhaar', 'aadhaar_file', 'statement_file', 'otp', 'mandate_consent', 'mandate_approve', 'kfs_consent', 'esign'])
 
 export const isProtected = (field: Field) => field.protected !== false || field.type === 'checkbox' || NEVER.has(field.id)
 

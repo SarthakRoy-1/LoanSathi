@@ -12,7 +12,7 @@ export function perform(act: Act): (() => void) | undefined | null {
   marker.classList.add('sathi-acting')
   setTimeout(() => marker.classList.remove('sathi-acting'), 2500)
 
-  if (act.action === 'next' || act.action === 'open_upload') {
+  if (act.action === 'next') {
     control.click()
     return undefined
   }

@@ -1,6 +1,6 @@
 // Keyless value extraction: turns "my name is Sunita" into a suggested change. The guard still decides.
 import { fieldError } from '../journey.ts'
-import type { Field, Lang, Screen } from '../journey.ts'
+import type { Field, Screen } from '../journey.ts'
 import { parseAmount } from './numbers.ts'
 import { normalize } from './text.ts'
 import { isProtected } from './guard.ts'
@@ -13,6 +13,8 @@ export interface Change {
 }
 
 const TRAILING = /[\s.,!?।]+(है|हैं|हूँ|हूं)?[\s.,!?।]*$/u
+// Words around a purpose that are not part of it: "for a shop repair", "दुकान के लिए".
+const AROUND = /^for\s+|\s+(के लिए( चाहिए)?|(এর )?জন্য( দরকার| লাগবে)?)$/giu
 
 /** The words after a lead-in such as "my name is", or null when there is no lead-in. */
 function afterLead(field: Field, text: string): string | null {
@@ -29,15 +31,31 @@ function afterLead(field: Field, text: string): string | null {
 export const spokenAfterLead = (field: Field, text: string) => afterLead(field, text) !== null
 
 /** The value one field takes from words that belong to it. */
-export const readField = (field: Field, text: string) => read(field, text, false)
+export const readField = (field: Field, text: string, whole = false) => read(field, text, whole)
 
 const tidy = (value: string) => value.replace(TRAILING, '').trim()
+
+/** "I have a loan with an EMI" is about borrowing, not somebody's name or business. */
+const BORROWING = /\b(loans?|emis?)\b|लोन|किस्त|ईएमआई|লোন|কিস্তি|ইএমআই/iu
+
+/** True when the whole reply means 0 for this field. */
+export const saysZero = (field: Field, text: string) =>
+  Object.values(field.zero ?? {}).flat().map(normalize).includes(normalize(text))
+
+/** True when the words mean 0 for this field wherever they are said. */
+export const saysNone = (field: Field, text: string) => Boolean(field.none && score(normalize(text), field.none))
 
 /** The value this field would take from the words, or null. */
 function read(field: Field, text: string, expected: boolean): string | null {
   if (field.type === 'text') {
     const rest = afterLead(field, text)
-    const value = tidy(rest ?? (expected ? text : ''))
+    let value = tidy(rest ?? (expected ? text : ''))
+    if (field.id === 'purpose') value = value.replace(AROUND, '')
+    // Nobody's name has a number in it.
+    if (field.id === 'name' && /\p{N}/u.test(value)) return null
+    // "For 12 months" after a lead-in is a period, not a name or a purpose.
+    if (rest !== null && /^\d/.test(value)) return null
+    if (rest !== null && field.id !== 'purpose' && BORROWING.test(value)) return null
     return value && fieldError(field, value) === null ? value : null
   }
   if (field.type === 'select') {
@@ -48,18 +66,21 @@ function read(field: Field, text: string, expected: boolean): string | null {
     return field.options!.some((o) => o.value === amount) ? amount : null
   }
   if (field.type === 'number') {
+    if (saysNone(field, text) || (expected && saysZero(field, text))) return '0'
     const amount = parseAmount(text)
     return amount !== null && fieldError(field, String(amount)) === null ? String(amount) : null
   }
   return null
 }
 
-export function capture(screen: Screen, lang: Lang, text: string, expected?: string): Change | null {
+export function capture(screen: Screen, text: string, expected?: string): Change | null {
   const said = normalize(text)
   // "Continue" is a button, not somebody's name.
   if (screen.fields.some((f) => (f.type === 'button' || f.type === 'upload') && score(said, f.phrases) === said.length)) return null
   const found = screen.fields
     .filter((field) => !isProtected(field))
+    // A field that accepts any small number takes one only when it was asked for or the words name it.
+    .filter((field) => !field.zero || field.id === expected || score(said, field.phrases) > 0 || saysNone(field, text))
     .map((field) => ({
       field,
       value: read(field, text, field.id === expected),

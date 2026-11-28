@@ -1,4 +1,4 @@
-/* The floating button and the bottom sheet, both kept inside the phone column. */
+/* The floating button, the dimmed layer and the small voice card, all kept to the phone layout. */
 .sathi-fab {
   position: fixed;
   right: max(var(--space-4), calc((100vw - var(--app-width)) / 2 + var(--space-4)));
@@ -20,24 +20,52 @@
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
-  cursor: pointer;
+  cursor: grab;
+  /* Lets a drag move the button instead of scrolling the page. */
+  touch-action: none;
+  user-select: none;
 }
 
+/* Dull, not blurred: the page stays readable. It takes every tap that lands on it and does nothing. */
+.sathi-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: rgb(15 23 42 / 0.28);
+}
+
+/* A mini floating tool: a message bubble above a pill-shaped bar. */
 .sathi-panel {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
   z-index: 10;
-  max-width: var(--app-width);
-  max-height: 58vh;
-  max-height: 58dvh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: calc(var(--app-width) - 2 * var(--space-3));
   margin: 0 auto;
-  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-  border-radius: 24px 24px 0 0;
-  background: var(--color-surface);
-  box-shadow: 0 -8px 32px rgb(15 23 42 / 0.22);
+}
+
+.sathi-bubble,
+.sathi-languages,
+.sathi-bar {
+  background: var(--color-sathi);
+  color: var(--color-sathi-text);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 0.35);
+}
+
+.sathi-bubble {
+  max-height: 38vh;
+  max-height: 38dvh;
+  overflow-y: auto;
+  padding: 0 var(--space-4);
+  border-radius: 24px;
+}
+
+.sathi-bubble p {
+  margin: var(--space-1) 0;
 }
 
 .sathi-head {
@@ -47,8 +75,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
-  background: var(--color-surface);
+  padding-top: var(--space-2);
+  background: var(--color-sathi);
 }
 
 .sathi-title {
@@ -58,38 +86,141 @@
 
 .sathi-name {
   display: block;
-  color: var(--color-text-muted);
+  color: var(--color-sathi-muted);
   font-size: 0.875rem;
 }
 
 .sathi-title strong {
   display: block;
-  color: var(--color-primary-dark);
-  font-size: 1.125rem;
+  color: var(--color-sathi-accent);
+  font-size: 1rem;
+}
+
+.sathi-wave {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+}
+
+.sathi-panel[data-state='speaking'] .sathi-wave {
+  display: flex;
+}
+
+.sathi-wave i {
+  width: 5px;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-sathi-accent);
+  transform: scaleY(0.25);
+  animation: sathi-wave 0.9s ease-in-out infinite;
+}
+
+.sathi-wave i:nth-child(2) {
+  animation-delay: -0.7s;
+}
+
+.sathi-wave i:nth-child(3) {
+  animation-delay: -0.45s;
+}
+
+.sathi-wave i:nth-child(4) {
+  animation-delay: -0.2s;
+}
+
+.sathi-wave i:nth-child(5) {
+  animation-delay: -0.55s;
+}
+
+@keyframes sathi-wave {
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.sathi-bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.sathi-field {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-sathi-field);
+}
+
+.sathi-field:focus-within {
+  outline: 2px solid var(--color-sathi-accent);
+}
+
+.sathi-field form {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+
+.sathi-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-sathi-text);
+  outline: 0;
+}
+
+.sathi-field input::placeholder {
+  color: var(--color-sathi-muted);
 }
 
 .sathi-mic,
-.sathi-close,
+.sathi-round,
 .sathi-send {
   display: grid;
   place-items: center;
   flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   cursor: pointer;
 }
 
+.sathi-round {
+  width: 52px;
+  height: 52px;
+  background: var(--color-sathi-field);
+  color: var(--color-sathi-text);
+}
+
+.sathi-send {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+/* Send appears only once something is typed. */
+.sathi-field input:placeholder-shown + .sathi-send {
+  display: none;
+}
+
 .sathi-mic {
-  width: 60px;
-  height: 60px;
-  border: 2px solid var(--color-primary);
-  background: var(--color-surface);
-  color: var(--color-primary);
+  background: transparent;
+  color: var(--color-sathi-text);
 }
 
 .sathi-mic[aria-pressed='true'] {
   background: var(--color-primary);
-  color: var(--color-surface);
 }
 
 .sathi-panel[data-state='listening'] .sathi-mic {
@@ -98,60 +229,57 @@
 
 @keyframes sathi-pulse {
   from {
-    box-shadow: 0 0 0 0 rgb(15 110 100 / 0.5);
+    box-shadow: 0 0 0 0 rgb(94 234 212 / 0.6);
   }
 
   to {
-    box-shadow: 0 0 0 14px rgb(15 110 100 / 0);
+    box-shadow: 0 0 0 12px rgb(94 234 212 / 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sathi-panel[data-state='listening'] .sathi-mic {
     animation: none;
-    box-shadow: 0 0 0 6px rgb(15 110 100 / 0.3);
+    box-shadow: 0 0 0 4px rgb(94 234 212 / 0.5);
   }
-}
 
-.sathi-close {
-  width: 48px;
-  height: 48px;
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.sathi-send {
-  width: 52px;
-  height: 52px;
-  background: var(--color-primary);
-  color: var(--color-surface);
+  .sathi-wave i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
 }
 
 .sathi-languages {
   display: flex;
+  justify-content: center;
   gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
 }
 
 .sathi-languages button {
   flex: 1;
-  min-height: 48px;
-  border: 1px solid var(--color-line);
+  min-height: 44px;
+  border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-sathi-field);
+  color: var(--color-sathi-text);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
 }
 
 .sathi-languages button[aria-pressed='true'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-dark);
+  background: var(--color-sathi-accent);
+  color: var(--color-sathi);
   font-weight: 700;
 }
 
-/* Room to scroll any field above the sheet. */
+.sathi-panel :focus-visible {
+  outline-color: var(--color-sathi-accent);
+}
+
+/* Room to scroll any field above the toolbar. */
 body.sathi-open {
   padding-bottom: 60vh;
 }
@@ -161,7 +289,6 @@ body:not(.sathi-open) .site-footer {
   padding-bottom: 104px;
 }
 
-.sathi-row,
 .sathi-choices,
 .sathi-fallback {
   display: flex;
@@ -169,31 +296,40 @@ body:not(.sathi-open) .site-footer {
   align-items: center;
 }
 
-.sathi-row input {
-  flex: 1;
-  border-radius: var(--radius-full);
-  padding: 0 var(--space-4);
-}
-
 .sathi-fallback {
   flex-wrap: wrap;
 }
 
+/* Yes and No stay on screen however long the read-back is. */
 .sathi-choices {
-  margin-bottom: var(--space-2);
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-2) 0;
+  background: var(--color-sathi);
+}
+
+.sathi-small {
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-sathi-accent);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-sathi-text);
+  font: inherit;
+  cursor: pointer;
 }
 
 .sathi-choices .sathi-small {
   flex: 1;
-  min-height: 60px;
+  min-height: 52px;
   font-size: 1.125rem;
   font-weight: 700;
 }
 
 /* The first choice is the main one. */
 .sathi-choices .sathi-small:first-child {
-  background: var(--color-primary);
-  color: var(--color-surface);
+  background: var(--color-sathi-accent);
+  color: var(--color-sathi);
 }
 
 /* A visible marker while Sathi is changing a field. */
@@ -213,19 +349,8 @@ body:not(.sathi-open) .site-footer {
   font-size: 0.875rem;
 }
 
-.sathi-small {
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-primary-dark);
-  font: inherit;
-  cursor: pointer;
-}
-
 .sathi-caption {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -233,8 +358,22 @@ body:not(.sathi-open) .site-footer {
 .sathi-heard,
 .sathi-note,
 .sathi-privacy {
-  color: var(--color-text-muted);
+  color: var(--color-sathi-muted);
   font-size: 0.875rem;
+}
+
+.sathi-bubble .sathi-privacy {
+  padding-bottom: var(--space-2);
+  font-size: 0.75rem;
+}
+
+/* Shown clearly above the dimmed layer. */
+.sathi-highlight,
+.sathi-yours {
+  position: relative;
+  z-index: 9;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
 }
 
 .sathi-highlight {
@@ -242,14 +381,19 @@ body:not(.sathi-open) .site-footer {
   scroll-margin-top: 80px;
   outline: 3px solid var(--color-highlight);
   outline-offset: 4px;
-  border-radius: var(--radius-md);
   box-shadow: 0 0 0 10px rgb(245 158 11 / 0.25);
 }
 
-/* Yes and No stay on screen however long the read-back is. */
-.sathi-choices {
-  position: sticky;
-  bottom: calc(-1 * var(--space-4));
-  padding: var(--space-2) 0 var(--space-3);
-  background: var(--color-surface);
+/* Pointed at, but not the user's to press while Sathi is on. */
+.sathi-highlight:not(.sathi-yours) {
+  pointer-events: none;
+}
+
+.button.sathi-highlight,
+.button.sathi-yours {
+  background-color: var(--color-bank);
+}
+
+.sathi-field input::placeholder {
+  font-size: 0.875rem;
 }

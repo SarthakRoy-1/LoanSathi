@@ -2,7 +2,7 @@
 
 Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi, English or Bengali and understand the loan before signing.
 
-Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Vyapar Kiran**, is made up: no loan, identity check or e-sign is real, and nothing is saved.
+Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Vyapar Kiran**, is made up: no loan, identity check or e-sign is real. Nothing you enter is saved; the only thing kept in your browser is a made-up credit score.
 
 ## Run it (no keys needed)
 
@@ -22,10 +22,12 @@ Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 ## Try this
 
 1. Tap **Sathi**, choose **Do it for me**, and say **yes** to start.
-2. Say: "My name is Sunita and I need 20,000 rupees for a sewing machine."
-3. Answer the remaining questions. Sathi reads everything back and fills it only after a **yes**.
-4. Enter any 6 digits as the OTP yourself. Sathi will refuse to do it.
-5. On the Key Fact Statement, answer the question about the monthly instalment.
+2. **Aadhaar upload:** press **Upload Aadhaar** yourself and pick any sample photo or PDF. It is not read, sent or saved; never use a real Aadhaar. Sathi then offers Continue.
+3. **Loan details:** say "My name is Sunita and I need 20,000 rupees for a sewing machine", then answer the other questions. "None" means no current EMIs. Each box fills as you speak.
+4. At the end Sathi reads each answer back, lighting up its box. Say **yes** to confirm, or **no**, then **change** or **cancel**.
+5. **e-KYC:** enter any 6 digits as the OTP yourself. Sathi will refuse to do it.
+6. **Bank statement:** pick any sample file yourself. **Auto-debit:** tick and approve yourself.
+7. **Key Fact Statement:** answer the question about the monthly instalment, then tick and e-sign yourself.
 
 Typing in the panel works the same way as speaking.
 
@@ -34,8 +36,11 @@ Typing in the panel works the same way as speaking.
 | Part | Job |
 |---|---|
 | `web/public/journey.json` | The only source of screens, wording, phrases and loan figures |
+| `web/src/journey.ts`, `score.ts` | Checks the journey pack, works out loan figures, makes the sample score |
+| `web/src/sathi/widget.ts` | The floating button and voice toolbar |
 | `web/src/sathi/session.ts` | The conversation: questions, read-back, confirmation |
 | `web/src/sathi/statement.ts`, `capture.ts`, `numbers.ts` | Pull values out of speech, including Indian number words |
+| `web/src/sathi/brain.ts` | Answers questions from the journey pack |
 | `web/src/sathi/guard.ts`, `confirm.ts` | The safety gate and yes/no matching |
 | `web/src/sathi/speech.ts` | The browser's speech recognition and voices |
 | `server/` | A small static server |
@@ -44,9 +49,10 @@ This version uses fixed rules, not an AI model, so it is predictable and free to
 
 ## Safety rules
 
-- Sathi never enters an OTP or PIN, ticks consent, approves auto-debit or e-signs.
-- Nothing is filled or pressed without a yes. One yes may fill several answers, only after all are read out and shown. Silence or an unclear reply changes nothing.
-- It never invents or calculates a loan figure.
+- Sathi never chooses or attaches a file, enters an OTP or PIN, ticks consent, approves auto-debit or e-signs.
+- No button is pressed without a yes. Form answers are filled and shown as you give them, read back box by box at the end, and removed if you cancel. Silence or an unclear reply presses nothing.
+- No AI model invents a loan figure. A fixed formula uses the terms in `journey.json`: a yearly rate set by the sample credit score (11% from 750, 14.5% from 680, 19% below) on the reducing balance, a 2% fee plus 18% GST, and an instalment of at most 50% of monthly income, up to ₹5,00,000. The 50% follows the RBI ceiling on repayments for microfinance households; the EMIs you already pay are asked for and come out of that 50%.
+- The credit score meter on the loan details screen is a random **sample** between 650 and 900, not fetched from CIBIL or any bureau. It is made once per browser, kept in `localStorage` (the only thing stored), and sets the interest rate, which changes the instalment, the total and the loan limit.
 
 ## Tested, and not yet
 

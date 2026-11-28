@@ -28,6 +28,7 @@ export function resolveStatic(root: string, url: string): string | null {
   } catch {
     return null
   }
+  if (path.includes('\0')) return null
   const base = resolve(root)
   const file = resolve(base, '.' + (path.endsWith('/') ? path + 'index.html' : path))
   return file.startsWith(base + sep) ? file : null

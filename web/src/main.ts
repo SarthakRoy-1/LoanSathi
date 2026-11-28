@@ -1,23 +1,31 @@
 import './styles.css'
-import { fieldError, findOffer, KFS_KEYS, validatePack } from './journey.ts'
+import { fieldError, findOffer, KFS_KEYS, limitMonths, limitText, loanLimit, maxLoan, rateFor, validatePack } from './journey.ts'
 import type { Field, Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
 import { icon } from './icons.ts'
 import { mountSathi } from './sathi/widget.ts'
-import { homePage, loanSummary, progress, safetyCard, siteFooter, topBar } from './site.ts'
+import { homePage, loanSummary, progress, safetyCard, scoreCard, siteFooter, topBar } from './site.ts'
+import { sampleScore } from './score.ts'
 
+const MAX_FILE = 10 * 1024 * 1024
 const app = document.querySelector<HTMLElement>('#app')!
 const header = document.querySelector<HTMLElement>('#site-header')!
 const footer = document.querySelector<HTMLElement>('#site-footer')!
 
+// The only thing stored in the browser: a made-up credit score, so it stays the same after a reload.
+const score = sampleScore(() => localStorage)
+
 // Everything the user enters stays in memory only.
 let values: Record<string, string> = {}
+/** The names of the chosen files, only to show them back. The files are never opened, sent or saved. */
+let fileNames: Record<string, string> = {}
 let step = 0
 let lang: Lang = 'en'
 let pack: Pack
 let sathi: ReturnType<typeof mountSathi> | undefined
 
 const t = (key: string) => pack.ui[key][lang]
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
 function setValue(id: string, value: string) {
   // Changing the loan terms withdraws any consent already given for the old terms.
@@ -27,6 +35,21 @@ function setValue(id: string, value: string) {
   }
   values[id] = value
   showSummary()
+  showLimit()
+}
+
+/** Under the amount box: the most this income allows, or why the loan asked for is too much. */
+function showLimit() {
+  const slot = document.getElementById('loan_amount-limit')
+  if (!slot) return
+  const limit = loanLimit(pack, values)
+  const income = Number(values.monthly_income)
+  const months = limitMonths(pack, values)
+  const existing = Number(values.existing_emi) || 0
+  const most = income > 0 ? maxLoan(pack, income, months, existing) : 0
+  const hint = t(existing > 0 ? 'maxHintEmi' : 'maxHint').replace('{max}', rupees.format(most)).replace('{months}', String(months))
+  slot.textContent = limit ? limitText(pack, limit, lang, rupees.format) : most >= pack.terms.minAmount ? hint : ''
+  slot.classList.toggle('error', limit !== null)
 }
 
 /** The loan card under the form follows the choices as they are made. */
@@ -53,6 +76,12 @@ function submit() {
     control.setAttribute('aria-invalid', String(Boolean(key)))
     if (key) firstBad ??= control
   }
+  const limit = loanLimit(pack, values)
+  const place = limit && document.getElementById(`${limit.fieldId}-error`)
+  if (place) {
+    place.textContent = limitText(pack, limit, lang, rupees.format)
+    firstBad ??= document.getElementById(limit.fieldId)
+  }
   // A choice list is focused through its first button.
   if (firstBad) (firstBad.tagName === 'SELECT' ? (firstBad.nextElementSibling!.firstElementChild as HTMLElement) : firstBad).focus()
   else go(step + 1)
@@ -65,16 +94,7 @@ function control(field: Field): HTMLElement {
 
   if (field.type === 'button') return el('button', { id: field.id, type: 'submit', className: 'button', textContent: label })
 
-  if (field.type === 'upload') {
-    const button = el('button', { id: field.id, type: 'button', className: 'button secondary', textContent: values[field.id] ? t('attached') : label })
-    button.onclick = () => {
-      setValue(field.id, 'sample-statement')
-      button.textContent = t('attached')
-      error.textContent = ''
-    }
-    button.setAttribute('aria-describedby', error.id)
-    return el('div', { className: 'field' }, button, error)
-  }
+  if (field.type === 'upload') return uploadControl(field, error)
 
   if (field.type === 'info') {
     return el('div', { className: 'field', id: field.id }, el('span', { textContent: label }), el('strong', { textContent: field.value ?? '' }))
@@ -101,6 +121,8 @@ function control(field: Field): HTMLElement {
   input.id = field.id
   input.setAttribute('aria-describedby', error.id)
   input.oninput = () => {
+    // "20,000" typed with commas is still twenty thousand.
+    if (field.type === 'number') input.value = input.value.replace(/[^\d]/g, '')
     setValue(field.id, input instanceof HTMLInputElement && input.type === 'checkbox' ? (input.checked ? 'yes' : '') : input.value)
     // An old "required" message must not stay under a field that was just changed.
     error.textContent = ''
@@ -110,10 +132,31 @@ function control(field: Field): HTMLElement {
   if (field.type === 'select') return choiceChips(field, input as HTMLSelectElement, error)
 
   const caption = el('label', { htmlFor: field.id, textContent: label })
-  const note = field.id === 'otp' ? [el('p', { className: 'hint', textContent: t('otpNote') })] : []
+  const note = field.id === 'otp' ? [el('p', { className: 'hint', textContent: t('otpNote') })]
+    : field.id === 'loan_amount' ? [el('p', { id: 'loan_amount-limit', className: 'hint' })] : []
   return field.type === 'checkbox'
     ? el('div', { className: 'field' }, el('div', { className: 'check' }, input, caption), error)
     : el('div', { className: 'field' }, caption, input, ...note, error)
+}
+
+/** The user picks their own file. Only its type and size are looked at. */
+function uploadControl(field: Field, error: HTMLElement): HTMLElement {
+  const text = () => (values[field.id] ? t('fileAdded').replace('{name}', () => fileNames[field.id] ?? '') : field.label[lang])
+  const picker = el('input', { type: 'file', accept: 'image/*,application/pdf', hidden: true })
+  const button = el('button', { id: field.id, type: 'button', className: 'button secondary', textContent: text() })
+  button.setAttribute('aria-describedby', error.id)
+  button.onclick = () => picker.click()
+  picker.onchange = () => {
+    const file = picker.files?.[0]
+    if (!file) return
+    const fine = (file.type.startsWith('image/') || file.type === 'application/pdf') && file.size <= MAX_FILE
+    fileNames[field.id] = file.name
+    setValue(field.id, fine ? 'attached' : '')
+    button.textContent = text()
+    error.textContent = fine ? '' : t('badFile')
+  }
+  const note = el('p', { className: 'hint', textContent: t(field.id === 'aadhaar_file' ? 'aadhaarNote' : 'uploadNote') })
+  return el('div', { className: 'field' }, button, picker, note, error)
 }
 
 /** Tap targets for a choice. The hidden select stays the value that Sathi and the form read and write. */
@@ -141,9 +184,8 @@ function choiceChips(field: Field, select: HTMLSelectElement, error: HTMLElement
 
 function kfsTable(): HTMLElement {
   const offer = findOffer(pack, values.loan_amount, values.tenure)!
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
   const rows = KFS_KEYS.map((key) => {
-    const shown = key === 'interestRate' || key === 'apr' ? `${offer.kfs[key]}%` : money.format(offer.kfs[key])
+    const shown = key === 'interestRate' || key === 'apr' ? `${offer.kfs[key]}%` : rupees.format(offer.kfs[key])
     return el('tr', {}, el('th', { scope: 'row', textContent: t(key) }), el('td', { textContent: shown }))
   })
   return el('table', { id: 'kfs_table' }, el('tbody', {}, ...rows))
@@ -168,6 +210,7 @@ function render() {
     const again = el('button', { type: 'button', className: 'button', textContent: t('restart') })
     again.onclick = () => {
       values = {}
+      fileNames = {}
       go(0)
     }
     app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, icon('check'), heading, el('p', { textContent: t('doneText') }), again)))
@@ -187,8 +230,10 @@ function render() {
   } else {
     // The last screen has the full table, so the short summary would only repeat it.
     const summary = screen.id === 'kfs' ? [] : [el('div', { id: 'summary-slot' })]
-    app.replaceChildren(el('div', { className: 'page' }, progress(pack, lang, step), el('div', { className: 'card' }, heading, intro, form), ...summary, safetyCard(pack, lang)))
+    const meter = screen.id === 'loan' ? [scoreCard(pack, lang, score)] : []
+    app.replaceChildren(el('div', { className: 'page' }, progress(pack, lang, step), el('div', { className: 'card' }, heading, intro, form), ...summary, ...meter, safetyCard(pack, lang)))
     showSummary()
+    showLimit()
   }
   sathi?.refresh()
 }
@@ -199,6 +244,8 @@ try {
   pack = await response.json()
   const errors = validatePack(pack)
   if (errors.length) throw new Error(errors.join('; '))
+  // Every figure on the screens and from Sathi is worked out at this borrower's rate.
+  pack.terms.interestRate = rateFor(pack.terms, score)
   render()
   sathi = mountSathi({ pack, setLang, screen: () => pack.screens[step], lang: () => lang, values: () => values })
   sathi.refresh()

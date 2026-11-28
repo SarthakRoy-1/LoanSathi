@@ -10,10 +10,10 @@ For Round 2 we build:
 
 | Part | What it is |
 |---|---|
-| **DemoLoan** (shown on screen as Vyapar Kiran) | A mobile-first simulated loan app with six screens: Welcome, **Loan details form**, Aadhaar e-KYC with OTP, Upload bank statement, Auto-debit mandate, Key Fact Statement (KFS) review with e-sign |
+| **DemoLoan** (shown on screen as Vyapar Kiran) | A mobile-first simulated loan app with seven screens: Welcome, **Aadhaar upload** (file stays on the device, unread), **Loan details form** (with a sample credit score meter), Aadhaar e-KYC with OTP, Upload bank statement, Auto-debit mandate, Key Fact Statement (KFS) review with e-sign |
 | **Sathi widget** | A floating button on every screen. Voice in, voice out, captions, field highlight, and actions after a spoken yes |
 | **Journey pack** | A JSON file that is the only source of truth: screens, fields, explanations, fees, allowed actions |
-| **Small server** | Serves the app and calls Sarvam and Claude when keys exist |
+| **Small server** | Serves the app. Calling Sarvam and Claude when keys exist is planned, not built |
 
 ## 2. Problem
 
@@ -27,7 +27,7 @@ No public data on step-by-step drop-off was found. Do not quote a drop-off perce
 
 **Round 2 story:** "Apply for a ₹20,000 shop loan by speaking, and understand it before signing." Theme: Livelihoods and small business.
 
-**Round 2 goal (due Nov 30, 11:59pm, one submission):** a judge clones the repo, runs `docker compose up` with **no keys**, and completes one loan journey by voice in Hindi, English or Bengali. The main task is done by speaking; only protected steps and the simulated upload need touch.
+**Round 2 goal (due Nov 30, 11:59pm, one submission):** a judge clones the repo, runs `docker compose up` with **no keys**, and completes one loan journey by voice in Hindi, English or Bengali. The main task is done by speaking; only protected steps, including the two file uploads, need touch.
 
 Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is planned, not claimed.
 
@@ -49,13 +49,13 @@ Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is plan
 
 | ID | Feature | Done when |
 |---|---|---|
-| F1 | Six DemoLoan screens | Journey can be completed by hand on a 360px wide screen; bank statement and mandate are short simulated screens |
-| F1a | Loan details form filled by voice: name, business, amount, purpose, monthly income, tenure | Every field can be filled by speaking: questions one at a time, all answers read back, one yes, each read again as it is filled |
+| F1 | Seven DemoLoan screens | Journey can be completed by hand on a 360px wide screen; bank statement and mandate are short simulated screens, the user picks a photo or PDF for Aadhaar and bank statement, which is never read, sent or saved |
+| F1a | Loan details form filled by voice: name, business, amount, purpose, monthly income, current monthly EMIs, tenure | Every field can be filled by speaking: questions one at a time, each answer filled as given, then all read back one at a time with its box lit; yes confirms, no offers a change or a cancel |
 | F2 | Sathi button and voice session | Tap starts listening after mic permission; tap again stops |
 | F3 | Mode question | Sathi asks "do it for you, or guide you?"; no default; unclear answer means guide; switch anytime |
 | F4 | Do it for me | Announces the exact action or the list of answers, waits for a clear yes, does only that, shows it, offers undo |
 | F5 | Show me | Highlights the field and explains it; never acts |
-| F6 | Protected steps | OTP/PIN, e-sign, mandate approval and consent boxes are never automated; mic pauses on OTP |
+| F6 | Protected steps | Aadhaar upload, OTP/PIN, e-sign, mandate approval and consent boxes are never automated; mic pauses on OTP |
 | F7 | KFS explained aloud | EMI, total payable, interest rate and every fee read from the pack, amounts in Indian style, then a check question |
 | F8 | Keyless mode | Browser speech, scripted answers, and a fixed set of phrases and numbers; a visible "demo mode" label |
 | F9 | Hindi, English and Bengali | All three complete the journey; user can switch |
@@ -65,7 +65,7 @@ Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is plan
 
 | ID | Feature |
 |---|---|
-| F11 | With keys: Sarvam speech and Claude understanding |
+| F11 | With keys: Sarvam speech and Claude understanding (planned, not built) |
 | F13 | Optional live link |
 
 ### If time permits
@@ -78,7 +78,9 @@ Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is plan
 
 Camera (point at a KFS and hear it explained), remaining scheduled languages and dialects, Android SDK, lender dashboard showing where users get stuck, on-premise or India-hosted deployment.
 
-**Offer numbers:** amount and tenure are limited to the options listed in the journey pack, each with its own KFS. Sathi never calculates them.
+**Loan numbers:** any amount from ₹1,000 to ₹5,00,000 over 3, 6, 9 or 12 months, with an EMI of at most 50% of monthly income (the RBI microfinance repayment ceiling), counting the EMIs already paid: new EMI <= 50% of income minus current EMIs. The lender's fixed formula in the app works out the KFS from the pack's terms; no AI model produces a figure.
+
+**Sample credit score:** one random score from 650 to 900 (shown on a 300 to 900 scale) per browser, shown as a meter with a note that it is not from CIBIL or any bureau. It sets the interest rate (11% from 750, 14.5% from 680, 19% below), and Sathi gives no advice on it.
 
 **Keyless limit:** browser speech cannot reliably detect the language by itself, so keyless mode has a Hindi/English/Bengali switch. Automatic detection belongs to keyed mode.
 

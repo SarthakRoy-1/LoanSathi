@@ -21,6 +21,12 @@ describe('resolveStatic', () => {
   )
 })
 
+describe('resolveStatic with a zero byte', () => {
+  it('refuses it', () => {
+    expect(resolveStatic(join(tmpdir(), 'site'), '/%00')).toBeNull()
+  })
+})
+
 describe('server', () => {
   let dir: string
   let base: string

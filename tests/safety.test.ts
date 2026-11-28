@@ -16,18 +16,18 @@ describe('guard', () => {
     const tampered = screen(screenId)
     const field = tampered.fields.find((f) => f.id === fieldId)!
     field.protected = false
-    field.actions = ['fill', 'select', 'next', 'scroll', 'open_upload']
+    field.actions = ['fill', 'select', 'next', 'scroll']
     for (const action of field.actions)
       expect(guard(tampered, { fieldId, action, value: '123456' }, 'do').kind).toBe('highlight')
   })
 
-  const fill = { fieldId: 'loan_amount', action: 'select', value: '20000' }
+  const fill = { fieldId: 'loan_amount', action: 'fill', value: '20000' }
 
   it('asks for confirmation only in do mode with an allowed, valid action', () => {
     expect(guard(screen('loan'), fill, 'do')).toMatchObject({ kind: 'confirm', value: '20000' })
     expect(guard(screen('loan'), fill, 'guide').kind).toBe('highlight')
     expect(guard(screen('loan'), fill, null).kind).toBe('highlight')
-    expect(guard(screen('loan'), { ...fill, value: '999999' }, 'do').kind).toBe('highlight')
+    expect(guard(screen('loan'), { ...fill, value: '20000.5' }, 'do').kind).toBe('highlight')
     expect(guard(screen('loan'), { ...fill, action: 'next' }, 'do').kind).toBe('highlight')
     expect(guard(screen('loan'), { ...fill, value: 20000 }, 'do').kind).toBe('highlight')
   })

@@ -15,6 +15,11 @@
   --color-border: #6b7280;
   --color-success: #15803d;
   --color-danger: #b91c1c;
+  --color-sathi: #101214;
+  --color-sathi-field: #24282d;
+  --color-sathi-text: #f3f4f6;
+  --color-sathi-muted: #b6bdc6;
+  --color-sathi-accent: #5eead4;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -38,6 +43,12 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Pages scroll by touch, wheel and keys; the vertical scrollbar itself is not drawn. */
+html,
+.sathi-bubble {
+  scrollbar-width: none;
 }
 
 body {
@@ -135,7 +146,7 @@ h2 {
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding: var(--space-4);
 }
 
@@ -159,6 +170,7 @@ h2 {
 .hero img {
   display: block;
   width: 100%;
+  max-width: 220px;
   height: auto;
   margin-bottom: var(--space-3);
 }
@@ -218,18 +230,25 @@ h2 {
   font-size: 0.875rem;
 }
 
+/* One row that swipes sideways, so the offers take little height. */
 .offers {
-  display: grid;
+  display: flex;
   gap: var(--space-2);
+  min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
   list-style: none;
 }
 
 .offers li {
   display: grid;
+  flex: 0 0 min(82%, 300px);
   grid-template-columns: 1fr auto;
   gap: 0 var(--space-3);
+  margin: 0;
+  scroll-snap-align: start;
 }
 
 .offers li > div:nth-child(2) {
@@ -307,15 +326,48 @@ h2 {
   font-size: 0.875rem;
 }
 
-details {
-  border-top: 1px solid var(--color-line);
-}
-
 summary {
   min-height: 52px;
   align-content: center;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Sections that start folded. */
+.more {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.more summary {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-bank-dark);
+  font-size: 1.125rem;
+}
+
+.more-body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.more-body .rows,
+.more-body .steps {
+  margin-bottom: 0;
+}
+
+.faq + .faq {
+  margin-top: var(--space-3);
+}
+
+.faq strong,
+.faq p {
+  display: block;
+  margin: 0;
+}
+
+.faq p {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 .progress ol {
@@ -451,6 +503,7 @@ input[aria-invalid='true'] {
 }
 
 .button.secondary {
+  overflow-wrap: anywhere;
   border-style: dashed;
   background: var(--color-bank-tint);
   color: var(--color-bank-dark);
@@ -502,6 +555,60 @@ dd {
 .summary {
   border-color: var(--color-primary);
   background: var(--color-primary-tint);
+}
+
+/* Sample credit score meter. The band is also written in words. */
+.meter {
+  text-align: center;
+}
+
+.meter svg {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin: 0 auto;
+  fill: none;
+  stroke-width: 16;
+}
+
+.meter .track {
+  stroke: var(--color-line);
+}
+
+.meter .level {
+  stroke: var(--color-primary);
+}
+
+.scoreExcellent .level {
+  stroke: var(--color-success);
+}
+
+/* Pulled up into the open half of the arc. */
+.meter p {
+  position: relative;
+  margin: -52px 0 var(--space-2);
+  line-height: 1.3;
+}
+
+.meter strong,
+.meter span {
+  display: block;
+}
+
+.meter strong {
+  color: var(--color-bank-dark);
+  font-size: 1.75rem;
+}
+
+.meter span {
+  font-weight: 700;
+}
+
+.meter small {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 table {

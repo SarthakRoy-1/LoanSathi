@@ -2,6 +2,8 @@
 
 Requirements are in [PRD.md](PRD.md). This is the planned design; update it when the code differs.
 
+**Built so far: keyless mode only.** The keyed mode described here (Sarvam, Claude, every `/api` route, `sarvam.ts`, `claude.ts`) is **planned and not built**. The server only serves static files, and no AI model is called.
+
 ## 1. System overview
 
 One container. A small Node server serves the built front end and, only when keys exist, proxies calls to Sarvam and Claude so keys never reach the browser.
@@ -57,7 +59,7 @@ Chrome's speech recognition needs internet and sends audio to Google's service. 
 - A field marked `protected` can only be highlighted.
 - `value` must pass the field's validation.
 - In guide mode, or before a mode is chosen, every action becomes a highlight.
-- Form answers are collected first, read back together and filled after one yes. Every other action needs its own confirmation.
+- Form answers are filled silently as they are given, then read back one at a time, each box lit, for one final check: yes confirms; no offers change or cancel, and cancel restores the boxes. Every button press needs its own confirmation.
 
 ### Session state
 
@@ -66,7 +68,7 @@ idle → choosing_mode → listening → thinking → speaking → listening
                                          └→ awaiting_confirm → acting → listening
 ```
 
-State lives in memory in the browser. Nothing is saved.
+State lives in memory in the browser. Nothing the user enters is saved. The one stored item is the random sample credit score (`localStorage`, `score.ts`).
 
 ### Journey pack shape
 
@@ -97,13 +99,15 @@ State lives in memory in the browser. Nothing is saved.
 }
 ```
 
-Allowed actions: `fill`, `select`, `scroll`, `open_upload`, `next`.
+Allowed actions: `fill`, `select`, `scroll`, `next`.
 
 The real pack is [web/public/journey.json](web/public/journey.json); it also holds `languages`, `ui` strings and each field's `type` and `label`. Field `phrases` are added in Phase 3. Every field's DOM id equals its field id.
 
-Protected fields: `aadhaar`, `otp`, `mandate_consent`, `mandate_approve`, `kfs_consent`, `esign`.
+Screens, in order: `welcome`, `aadhaar_upload`, `loan`, `ekyc`, `statement`, `mandate`, `kfs`.
 
-Loan form field IDs: `name`, `business`, `loan_amount`, `purpose`, `monthly_income`, `tenure`. Amount and tenure accept only combinations listed in `offers`; the KFS screen shows that offer. Nothing is calculated at run time.
+Protected fields: `aadhaar`, `aadhaar_file`, `statement_file`, `otp`, `mandate_consent`, `mandate_approve`, `kfs_consent`, `esign`.
+
+Loan form field IDs, in order: `name`, `business`, `monthly_income`, `existing_emi` (0 allowed; its `zero` and `none` phrases mean 0), `loan_amount`, `purpose`, `tenure` (3, 6, 9 or 12 months). Amount and purpose are free entries. `journey.ts` works out the KFS from `terms` in the pack (reducing-balance EMI, fee, GST, APR) and limits the loan so the new EMI is at most 50% of monthly income minus current EMIs, capped at ₹5,00,000.
 
 Languages are keys in the pack (`hi`, `en`, `bn`). Adding one means adding its text, phrases, number handling and speech check, with no new screen code.
 
@@ -113,7 +117,7 @@ Languages are keys in the pack (`hi`, `en`, `bn`). Adding one means adding its t
 Sathi/
   docker-compose.yml
   Dockerfile
-  .env.example            # key names only, no values
+  .env.example            # variables the app reads (HOST, PORT); no secrets
   .gitignore
   .dockerignore
   README.md
@@ -124,6 +128,7 @@ Sathi/
     src/
       main.ts             # draws every screen from the journey pack
       journey.ts          # pack types, validation, field checks (shared contract)
+      score.ts            # sample credit score: random once, kept in the browser
       dom.ts              # element helper
       styles.css          # tokens from Design.md
       sathi/

@@ -5,6 +5,8 @@ import { createSession } from '../web/src/sathi/session.ts'
 import type { Out } from '../web/src/sathi/session.ts'
 
 const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+// The fixed figures in these tests were worked out at 24% a year.
+pack.terms.interestRate = 24
 
 function start(screenId: string, lang: Lang = 'en', values: Record<string, string> = {}) {
   const session = createSession(pack)
@@ -22,83 +24,152 @@ const ANSWERS: Record<Lang, [string, string, string][]> = {
   en: [
     ['name', 'my name is Sarthak Roy', 'Sarthak Roy'],
     ['business', 'I have a tailoring shop', 'tailoring shop'],
-    ['loan_amount', 'twenty thousand rupees', '20000'],
-    ['purpose', 'for a sewing machine', 'equipment'],
     ['monthly_income', 'fifteen thousand', '15000'],
+    ['existing_emi', 'no loan', '0'],
+    ['loan_amount', 'twenty thousand rupees', '20000'],
+    ['purpose', 'for a sewing machine', 'a sewing machine'],
     ['tenure', 'one year', '12'],
   ],
   hi: [
     ['name', 'मेरा नाम सुनीता है', 'सुनीता'],
     ['business', 'सिलाई की दुकान', 'सिलाई की दुकान'],
-    ['loan_amount', 'बीस हज़ार रुपये', '20000'],
-    ['purpose', 'सिलाई मशीन', 'equipment'],
     ['monthly_income', 'पंद्रह हज़ार', '15000'],
+    ['existing_emi', 'कोई नहीं', '0'],
+    ['loan_amount', 'बीस हज़ार रुपये', '20000'],
+    ['purpose', 'सिलाई मशीन', 'सिलाई मशीन'],
     ['tenure', 'बारह महीने', '12'],
   ],
   bn: [
     ['name', 'আমার নাম সুনীতা', 'সুনীতা'],
     ['business', 'দর্জির দোকান', 'দর্জির দোকান'],
-    ['loan_amount', 'বিশ হাজার টাকা', '20000'],
-    ['purpose', 'সেলাই মেশিন', 'equipment'],
     ['monthly_income', 'পনেরো হাজার', '15000'],
+    ['existing_emi', 'কিছু নেই', '0'],
+    ['loan_amount', 'বিশ হাজার টাকা', '20000'],
+    ['purpose', 'সেলাই মেশিন', 'সেলাই মেশিন'],
     ['tenure', 'বারো মাস', '12'],
   ],
 }
 const YES: Record<Lang, string> = { en: 'yes', hi: 'हाँ', bn: 'হ্যাঁ' }
 
 describe('do it for me', () => {
-  /** Answers every loan question and returns the read-back. */
-  function answerAll(lang: Lang = 'en') {
-    const kit = start('loan', lang)
+  /** Answers every loan question, checking each is written at once, and returns the final check. */
+  function answerAll(lang: Lang = 'en', values: Record<string, string> = {}) {
+    const kit = start('loan', lang, values)
     let out = kit.session.choose('do', kit.ctx)
-    for (const [id, spoken] of ANSWERS[lang]) {
+    for (const [id, spoken, value] of ANSWERS[lang]) {
+      if (kit.values[id]) continue
       expect(out.highlight).toBe(id)
-      out = kit.say(spoken)
-      expect(out.acts).toBeUndefined()
+      const filled = kit.say(spoken)
+      expect(filled.acts).toMatchObject([{ fieldId: id, value }])
+      expect(filled.say).toBe('')
+      out = kit.session.prompt(kit.ctx)
     }
-    expect(kit.values).toEqual({})
     return { ...kit, review: out }
   }
 
-  it.each(['en', 'hi', 'bn'] as const)('asks every question in %s, then fills all after one yes', (lang) => {
+  it.each(['en', 'hi', 'bn'] as const)('fills each answer in %s, then checks them all once', (lang) => {
     const { session, ctx, values, say, review } = answerAll(lang)
-    for (const [id] of ANSWERS[lang]) expect(review.say).toContain(ctx.screen.fields.find((f) => f.id === id)!.label[lang])
-    expect(review.say).toContain(pack.ui.reviewConfirm[lang])
-    expect(session.waiting).toBe(true)
-    const done = say(YES[lang])
-    expect(done.acts!.map((a) => [a.fieldId, a.value])).toEqual(ANSWERS[lang].map(([id, , value]) => [id, value]))
-    expect(done.acts!.every((a) => a.line)).toBe(true)
     expect(values).toEqual(Object.fromEntries(ANSWERS[lang].map(([id, , value]) => [id, value])))
+    // One part for each box, in order and with that box lit, then the question.
+    expect(review.readback!.map((p) => p.fieldId)).toEqual([...ANSWERS[lang].map(([id]) => id), undefined])
+    for (const [i, [id]] of ANSWERS[lang].entries())
+      expect(review.readback![i].text).toContain(ctx.screen.fields.find((f) => f.id === id)!.label[lang])
+    expect(review.readback!.at(-1)!.text).toBe(pack.ui.reviewConfirm[lang])
+    expect(session.asking).toBe('yesno')
+    expect(say(YES[lang])).toMatchObject({ say: pack.ui.confirmed[lang], acts: [] })
     session.prompt(ctx)
     expect(session.waiting).toBe(true) // now offering to press Continue
     expect(say(YES[lang]).acts).toMatchObject([{ fieldId: 'loan_next', action: 'next' }])
   })
 
-  it.each(['no', 'hmm', 'maybe', 'ok'])('fills nothing after "%s", and a later yes only reads the list again', (reply) => {
-    const { say, values } = answerAll()
-    expect(say(reply).say).toBe(pack.ui.whichChange.en)
-    const again = say('yes')
-    expect(again.acts).toBeUndefined()
-    expect(again.say).toContain(pack.ui.reviewConfirm.en)
-    expect(values).toEqual({})
+  it.each(['no', 'hmm', 'maybe', 'ok'])('does not confirm after "%s", and asks change or cancel', (reply) => {
+    const { session, say, values } = answerAll()
+    const before = { ...values }
+    const out = say(reply)
+    expect(out.say).toBe(pack.ui.changeOrCancel.en)
+    expect(out.acts).toBeUndefined()
+    expect(session.asking).toBe('change')
+    expect(values).toEqual(before)
   })
 
-  it('takes a correction and reads everything back again', () => {
+  it.each([
+    ['en', 'no', 'change', 'income', '20000'],
+    ['hi', 'नहीं', 'बदलना है', 'कमाई', 'बीस हज़ार'],
+    ['bn', 'না', 'বদল', 'আয়', 'বিশ হাজার'],
+  ] as const)('changes a named answer in %s and checks again', (lang, no, change, field, amount) => {
+    const { session, ctx, say, values } = answerAll(lang)
+    say(no)
+    expect(say(change).say).toContain(pack.ui.whichChange[lang])
+    expect(say(field)).toMatchObject({ highlight: 'monthly_income' })
+    expect(say(amount).acts).toMatchObject([{ fieldId: 'monthly_income', value: '20000' }])
+    expect(values.monthly_income).toBe('20000')
+    expect(session.prompt(ctx).readback!.at(-1)!.text).toBe(pack.ui.reviewConfirm[lang])
+    expect(say(YES[lang]).say).toBe(pack.ui.confirmed[lang])
+  })
+
+  it('does not write a loan the income cannot carry, and says the most allowed', () => {
+    const { session, ctx, say, values } = start('loan')
+    session.choose('do', ctx)
+    say('my name is Sunita')
+    say('I earn 10000 a month')
+    const out = say('I need one crore rupees')
+    expect(out.acts).toBeUndefined()
+    expect(out.say).toContain('fifty-two thousand eight hundred')
+    expect(values.loan_amount).toBeUndefined()
+    expect(say('40000').acts).toMatchObject([{ fieldId: 'loan_amount', value: '40000' }])
+  })
+
+  it('asks for more months when the period is too short for the amount', () => {
+    const { session, ctx, say, values } = start('loan', 'en', { name: 'A', business: 'B', monthly_income: '10000', existing_emi: '0', loan_amount: '30000', purpose: 'C' })
+    session.choose('do', ctx)
+    expect(say('three months').say).toContain('Choose more months')
+    expect(values.tenure).toBeUndefined()
+    expect(say('twelve months').acts).toMatchObject([{ fieldId: 'tenure', value: '12' }])
+  })
+
+  it('catches an income lowered after the amount', () => {
+    const { session, ctx, say, values } = answerAll()
+    say('my income is 2000')
+    expect(values.monthly_income).toBe('2000')
+    const next = session.prompt(ctx)
+    expect(next.highlight).toBe('loan_amount')
+    expect(session.asking).toBeNull()
+  })
+
+  it('takes a correction said in one go', () => {
     const { say, values } = answerAll()
-    const fixed = say('no my income is 20000')
-    expect(fixed.acts).toBeUndefined()
-    expect(fixed.say).toContain('twenty thousand')
-    say('yes')
+    expect(say('no my income is 20000').acts).toMatchObject([{ fieldId: 'monthly_income' }])
     expect(values.monthly_income).toBe('20000')
   })
 
-  it('asks a named question again', () => {
-    const { say, values } = answerAll()
+  it('goes back to the check after "no changes"', () => {
+    const { say } = answerAll()
     say('no')
-    expect(say('name').highlight).toBe('name')
-    expect(say('Sunita Das').say).toContain('Sunita Das')
-    say('yes')
-    expect(values.name).toBe('Sunita Das')
+    expect(say('no').readback!.at(-1)!.text).toBe(pack.ui.reviewConfirm.en)
+  })
+
+  it.each([
+    ['en', 'cancel'],
+    ['hi', 'रद्द करो'],
+    ['bn', 'বাতিল'],
+  ] as const)('cancel in %s puts every box back and presses nothing', (lang, word) => {
+    const { session, ctx, say, values } = answerAll(lang, { name: 'Typed by hand' })
+    say(lang === 'en' ? 'no' : lang === 'hi' ? 'नहीं' : 'না')
+    const out = say(word)
+    expect(out.say).toBe(pack.ui.formCancelled[lang])
+    expect(out.acts!.every((act) => act.restore)).toBe(true)
+    expect(values).toEqual({ name: 'Typed by hand', business: '', monthly_income: '', existing_emi: '', loan_amount: '', purpose: '', tenure: '' })
+    expect(session.prompt(ctx).say).toBe(pack.ui.restartHint[lang])
+    expect(say(YES[lang]).acts).toBeUndefined()
+    expect(session.waiting).toBe(false)
+  })
+
+  it('can cancel half way through the questions', () => {
+    const { session, ctx, say, values } = start('loan')
+    session.choose('do', ctx)
+    say('my name is Sarthak Roy')
+    say('cancel')
+    expect(values.name).toBe('')
   })
 
   it.each(['yes', 'no', 'হ্যাঁ'])('does not take "%s" as an answer to a question', (reply) => {
@@ -112,8 +183,24 @@ describe('do it for me', () => {
   it('keeps an answer to a question other than the one asked', () => {
     const { session, ctx, say } = start('loan')
     session.choose('do', ctx)
-    expect(say('I earn 15000 a month')).toMatchObject({ highlight: 'name' })
-    expect(session.waiting).toBe(false)
+    expect(say('I earn 15000 a month').acts).toMatchObject([{ fieldId: 'monthly_income' }])
+    expect(session.prompt(ctx).highlight).toBe('name')
+  })
+
+  it.each([
+    ['en', "I don't know"], ['en', 'wait a minute'], ['en', 'one second please'], ['en', 'I did not understand'],
+    ['en', 'can you repeat'], ['en', 'hello'], ['en', 'I have a question'], ['en', 'go back'],
+    ['hi', 'मुझे नहीं पता'], ['hi', 'रुकिए'], ['bn', 'আমি জানি না'], ['bn', 'আবার বলুন'],
+  ] as const)('does not write "%s" "%s" into a box', (lang, text) => {
+    const { session, ctx, say } = start('loan', lang)
+    session.choose('do', ctx)
+    expect(say(text).acts).toBeUndefined()
+  })
+
+  it('still takes names and purposes that merely contain such a short word', () => {
+    const { session, ctx, say } = start('loan')
+    session.choose('do', ctx)
+    expect(say('Hi Tech Shop').acts).toHaveLength(1)
   })
 
   it('does not treat "continue" as a name', () => {
@@ -122,13 +209,12 @@ describe('do it for me', () => {
     expect(say('continue').highlight).toBe('loan_next')
   })
 
-  it('drops the answers when the screen changes', () => {
+  it('forgets the check when the screen changes', () => {
     const { session, ctx } = answerAll()
     ctx.screen = pack.screens.find((s) => s.id === 'ekyc')!
     expect(session.answer(true, ctx).acts).toBeUndefined()
     session.enter(ctx)
-    ctx.screen = pack.screens.find((s) => s.id === 'loan')!
-    expect(session.enter(ctx).highlight).toBe('name')
+    expect(session.cancel(ctx).acts).toEqual([])
   })
 
   it.each([

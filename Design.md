@@ -6,7 +6,7 @@
 - **Promise:** "Boliye, hum saath hain." / "Speak. We're with you."
 - **Personality:** patient, plain, honest. A helpful neighbour, not a salesman.
 - **Voice:** one or two short sentences, everyday words, no urging to borrow.
-- **Two looks:** the made-up lender, Vyapar Kiran, looks like a real mobile lending site (app bar, home, step bar, cards). The footer on every screen and a note at the OTP box say it is a prototype. Sathi looks distinct (teal, bottom sheet).
+- **Two looks:** the made-up lender, Vyapar Kiran, looks like a real mobile lending site (app bar, home, step bar, cards). The footer on every screen and a note at the OTP box say it is a prototype. Sathi looks distinct (a dark floating toolbar with a teal accent).
 
 ## 2. Colour and theme
 
@@ -53,7 +53,7 @@ Screen padding 16. Gap between fields 16. Between sections 24.
 | Primary button | 48px high, full width on mobile, primary fill, white text |
 | Secondary button | 48px, white, primary border and text |
 | Input | 48px, label above, 1px border, error text below |
-| Sathi button | 64px circle, bottom right, 16px inset, never covers the main button |
+| Sathi button | 68px circle, bottom right, 16px inset; drag it anywhere in the column (kept inside the screen; a movement under 6px is a tap); never covers the main button |
 | Sathi panel | Bottom sheet, max 45% of height, state label, captions, stop button |
 | State label | Listening, Thinking, Speaking, Waiting for yes: icon plus word |
 | Highlight | 3px highlight ring, soft glow, arrow; field scrolled into view above the panel |
@@ -61,8 +61,9 @@ Screen padding 16. Gap between fields 16. Between sections 24.
 | Undo bar | What changed, Undo button, stays until the next action |
 | Mode chooser | Two large cards: "Do it for me" and "Show me" |
 | Fallback buttons | Do it for me, Show me, Explain fees, Talk to the bank |
+| Credit score meter | Half-circle SVG arc on the loan details screen; score, band word and "sample, not from CIBIL" note as text. Sample scores are 650 to 900, so the arc is primary (Good) or success (Excellent, 750+) |
 | KFS table | Label left, amount right, large figures |
-| Prototype notice | One line in the footer of every screen, a note under the OTP box and on the final screen |
+| Prototype notice | One line in the footer of every screen, a note under the Aadhaar upload button, the OTP box and on the final screen |
 
 Accessibility: touch targets 48px or more, visible focus ring, captions announced with `aria-live="polite"`, every voice step also possible by touch, respect `prefers-reduced-motion`.
 
@@ -83,7 +84,7 @@ Lucide, inline SVG, 24px, 2px stroke, with a text label.
 
 ## 7. Layout
 
-Phone first, and the same layout everywhere: one column, at most 430px wide, centred on larger screens. No horizontal scroll at 320px. Choices are tap buttons; Sathi is a round button that opens a bottom sheet (at most 58% of the height) with Yes and No kept in view.
+Phone first, and the same layout everywhere: one column, at most 430px wide, centred on larger screens. The home page opens with heading, intro, a small picture, three points, Start and the Sathi card; loan offers are one swipeable row; how it works, documents, questions and safety are folded sections. No horizontal scroll at 320px. Choices are tap buttons; Sathi is a round button that opens a dark floating toolbar (text box and mic, language and close buttons) under a message bubble that keeps Yes and No in view and shows moving bars while Sathi speaks. While it is on, the page is slightly dulled, not blurred, and taps on it do nothing; only a step that is the user's to press, plus the OTP box or Aadhaar upload button and that screen's Continue, stay pressable. Only the close button ends it.
 
 ## 8. Fonts
 

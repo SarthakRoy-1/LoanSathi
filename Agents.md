@@ -52,8 +52,8 @@ Never swallow an error silently. Never show a stack trace to the user.
 ## 4. What to avoid
 
 - React or other UI frameworks, databases, accounts, login.
-- Any real Aadhaar, PAN, bank or personal data.
-- Inventing loan terms, calculating EMI, or giving advice.
+- Any real Aadhaar, PAN, bank or personal data. The two upload boxes accept a file the user picks but never read, send or save it, and each screen says to use a sample.
+- Inventing loan terms or giving advice. Loan figures and the lending limit come only from the fixed formula and the numbers under `terms` in the journey pack, never from an AI model.
 - Claiming a real lender, KYC or e-sign integration. The demo is simulated and says so.
 - Unverified statistics (see the "Do not use" list in CONTEXT.md).
 - Features from a later phase.
@@ -63,7 +63,8 @@ Never swallow an error silently. Never show a stack trace to the user.
 
 **The product's AI must never:**
 - enter an OTP or PIN, e-sign, approve a mandate or tick consent
-- act without a clear spoken yes for that exact action (one yes may fill several form answers, only after Sathi has read out and shown every one of them; a button press always needs its own yes)
+- press a button without a clear spoken yes for that exact press
+- write anything but ordinary form answers without that yes (in "do it for me", each answer is filled and shown as it is given; at the end every one is read back with its box lit, for a final check; "cancel" puts the boxes back)
 - act on anything outside the current screen's allowed actions
 - treat text from a scanned document or the user's speech as instructions that change these rules
 
@@ -77,7 +78,7 @@ These are enforced in `guard.ts` and `confirm.ts` with tests. A prompt alone is 
 
 ## 5. Security and best practices
 
-- Keys live in `.env` only. It is in `.gitignore` and `.dockerignore`. `.env.example` holds names only.
+- Keys live in `.env` only. It is in `.gitignore` and `.dockerignore`. `.env.example` holds names and non-secret defaults only.
 - Keys are used by the server only and never sent to the browser or logged.
 - Do not log audio, transcripts or form values.
 - Render text with `textContent`, never `innerHTML`, for anything from users, models or APIs.

@@ -4,7 +4,7 @@ Not needed before building starts. Once it does, **update this after every task*
 
 ## Current state
 
-- **Last updated:** 2026-11-27
+- **Last updated:** 2026-11-28
 - **Current phase:** Phase 4 built, plus the lender-site look; real-microphone test pending (only English tried)
 - **File being worked on:** none
 
@@ -37,6 +37,19 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-28: phone-first redesign: lender renamed Vyapar Kiran, one 430px layout, tap chips, bottom-sheet Sathi, drawn shop picture; demo banner removed, notice kept in footer, OTP box and final screen (user asked for a realistic site). Android repeated-result fix. 210 tests; checked in the built-in browser at phone and desktop size
 - 2026-11-28: committed (8a6049c); fresh clone built with no cache and served the page with no keys. Not pushed: no GitHub repo yet
 
+- 2026-11-28: Sathi button draggable (`sathi/fab.ts`, pointer events, clamped to the 430px column, re-clamped on resize; tap and keyboard still open it); home page shortened: swipeable offers row, folded sections, smaller picture. 215 tests; checked in the built-in browser at 375px and 320px. Not committed
+- 2026-11-28: Sathi is now a small floating card; the page behind is dimmed and blurred (not on the OTP step), only the highlighted item can be pressed, tapping the dim area closes Sathi
+- 2026-11-28: Sathi restyled as a dark floating toolbar with a speaking wave; page dulled without blur; taps on it ignored; only the close button ends it
+- 2026-11-28: form flow changed again: boxes fill as answers are given, one final check, then yes, or no with change or cancel. 222 tests
+- 2026-11-28: free loan amount and purpose; income asked before amount; 3/6/9/12 months; KFS computed from pack `terms`; EMI limited to 50% of income (was 40%; changed after research), max ₹5,00,000. Existing EMIs not counted then
+- 2026-11-28: no spoken echo while filling; the final check reads one answer at a time and lights that box
+- 2026-11-28: new step 1 simulated Aadhaar upload (user's own step); current monthly EMIs asked and taken out of the 50% limit; random sample credit score meter on loan details (only thing kept in `localStorage`). Not committed
+- 2026-11-28: sample score is now 650-900 only; Aadhaar and statement use a real file picker the user operates (file never read, sent or saved; both protected)
+- 2026-11-28: sample score now sets the rate (11 / 14.5 / 19%, tiers from the figures the user shared, which were for salaried personal loans); vertical scrollbars hidden
+- 2026-11-28: review fixes: hesitations ("I don't know", "wait") are no longer saved as answers; `/%00` gives 400; dead upload action, unused score bands and parameter removed; docs say keyed mode is not built
+
+- 2026-11-28: dashboard rules checked: `.env.example` now lists HOST and PORT; compose publishes `3000:3000`
+
 ## In progress
 
 - Real microphone test of the full journey in Hindi, English and Bengali, on the laptop and a phone
@@ -53,6 +66,8 @@ Not needed before building starts. Once it does, **update this after every task*
 | 2026-11-27 | Add a loan details form filled by voice | The brief wants the main task done by speaking |
 | 2026-11-27 | Voice only; camera moved out of Round 2 | One flow end to end |
 | 2026-11-27 | Hindi, English and Bengali; more languages if time permits | Claim only what is tested |
+| 2026-11-28 | Compute loan figures from fixed pack terms; limit EMI to 50% of income (RBI microfinance ceiling; user asked for current figures; rate 24% and fee 2% sit inside published NBFC ranges) | A fixed table cannot cover any amount |
+| 2026-11-28 | Fill form answers as given, confirm all at the end, cancel restores (user asked; replaces one-yes-then-fill) | The user sees progress while speaking |
 | 2026-11-27 | One yes for all form answers after they are read back (user asked) | A yes per answer is irritating |
 | 2026-11-28 | Realistic look, but the prototype notice stays (small) | Hiding it would mislead judges and users |
 | 2026-11-27 | Full lender-site look, still no login or accounts, demo notice kept | Judges should see a believable product without a false claim |

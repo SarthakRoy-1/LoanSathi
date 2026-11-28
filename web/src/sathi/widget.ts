@@ -1,4 +1,4 @@
-// The Sathi button and panel. It reads the host page only through `Host` and field ids.
+// The Sathi button, its floating voice toolbar and the dimmed layer behind it. It reads the host page only through `Host` and field ids.
 import './widget.css'
 import { LANGS } from '../journey.ts'
 import type { Lang, Pack, Screen } from '../journey.ts'
@@ -8,10 +8,12 @@ import { helpIntent, stepIntent } from './brain.ts'
 import type { Intent } from './brain.ts'
 import { perform } from './actions.ts'
 import { score } from './match.ts'
+import { isProtected } from './guard.ts'
 import { createSession } from './session.ts'
 import type { Context, Out } from './session.ts'
 import { normalize } from './text.ts'
 import { canListen, listen, speak, stopSpeaking } from './speech.ts'
+import { makeDraggable } from './fab.ts'
 
 export interface Host {
   pack: Pack
@@ -38,9 +40,14 @@ export function mountSathi(host: Host): { refresh(): void } {
 
   const fab = el('button', { type: 'button', id: 'sathi-button', className: 'sathi-fab' })
   const status = el('strong', { id: 'sathi-state' })
-  const close = el('button', { type: 'button', className: 'sathi-close' }, icon('close'))
+  const close = el('button', { type: 'button', className: 'sathi-round sathi-close' }, icon('close'))
   const name = el('span', { className: 'sathi-name' })
-  const languages = el('div', { className: 'sathi-languages' })
+  const languages = el('div', { id: 'sathi-languages', className: 'sathi-languages', hidden: true })
+  const translate = el('button', { type: 'button', className: 'sathi-round' }, icon('languages'))
+  translate.setAttribute('aria-controls', languages.id)
+  // Moving bars while Sathi talks.
+  const wave = el('span', { className: 'sathi-wave' }, ...Array.from({ length: 5 }, () => el('i')))
+  wave.setAttribute('aria-hidden', 'true')
   const heard = el('p', { className: 'sathi-heard' })
   const caption = el('p', { id: 'sathi-caption', className: 'sathi-caption' })
   caption.setAttribute('aria-live', 'polite')
@@ -49,18 +56,23 @@ export function mountSathi(host: Host): { refresh(): void } {
   const fallback = el('div', { id: 'sathi-fallback', className: 'sathi-fallback', hidden: true })
   const modes = el('div', { id: 'sathi-modes', className: 'sathi-choices', hidden: true })
   const confirm = el('div', { id: 'sathi-confirm', className: 'sathi-choices', hidden: true })
+  const edit = el('div', { id: 'sathi-edit', className: 'sathi-choices', hidden: true })
   const undoButton = el('button', { type: 'button', id: 'sathi-undo', className: 'sathi-small', hidden: true })
   const mic = el('button', { type: 'button', id: 'sathi-mic', className: 'sathi-mic' }, icon('mic'))
   const input = el('input', { type: 'text', id: 'sathi-input', autocomplete: 'off', maxLength: 200 })
-  const label = el('label', { htmlFor: 'sathi-input', className: 'sathi-note' })
   const send = el('button', { type: 'submit', className: 'sathi-send' }, icon('send'))
-  const form = el('form', {}, label, el('div', { className: 'sathi-row' }, input, send))
+  const form = el('form', {}, input, send)
   const privacy = el('p', { className: 'sathi-privacy' })
   const panel = el('section', { id: 'sathi-panel', className: 'sathi-panel', hidden: true },
-    el('div', { className: 'sathi-head' }, mic, el('div', { className: 'sathi-title' }, name, status), close),
-    languages, heard, caption, modes, confirm, undoButton, note, fallback, form, privacy)
+    el('div', { className: 'sathi-bubble' },
+      el('div', { className: 'sathi-head' }, el('div', { className: 'sathi-title' }, name, status), wave),
+      heard, caption, modes, confirm, edit, undoButton, note, fallback, privacy),
+    languages,
+    el('div', { className: 'sathi-bar' }, el('div', { className: 'sathi-field' }, form, mic), translate, close))
   panel.setAttribute('aria-label', 'Sathi')
-  document.body.append(panel, fab)
+  // Dims the page and takes stray taps, so nothing behind Sathi is pressed by accident.
+  const scrim = el('div', { id: 'sathi-scrim', className: 'sathi-scrim', hidden: true })
+  document.body.append(scrim, panel, fab)
 
   const onOtp = () => document.activeElement?.id === 'otp'
 
@@ -71,13 +83,35 @@ export function mountSathi(host: Host): { refresh(): void } {
     panel.dataset.state = next
   }
 
+  const block = (id: string) => {
+    const control = document.getElementById(id)
+    return control?.closest('.field') ?? control
+  }
+
+  /**
+   * Everything under the dimmed layer ignores taps. Lifted above it: only a step that is the user's to press,
+   * and on the OTP and upload screens the user's box and its button, so that step can be finished alone.
+   */
+  function allow() {
+    document.querySelectorAll('.sathi-yours').forEach((node) => node.classList.remove('sathi-yours'))
+    scrim.hidden = !open
+    if (!open) return
+    const fields = host.screen()?.fields ?? []
+    const pointed = document.querySelector('.sathi-highlight')
+    const alone = fields.some((f) => f.id === 'otp' || (f.type === 'upload' && isProtected(f)))
+    for (const field of fields) {
+      const target = block(field.id)
+      const mine = target === pointed && (session.mode === 'guide' || isProtected(field))
+      if (mine || (alone && field.type !== 'info')) target?.classList.add('sathi-yours')
+    }
+  }
+
   function clearHighlight() {
     document.querySelector('.sathi-highlight')?.classList.remove('sathi-highlight')
   }
 
   function highlight(id: string) {
-    const control = document.getElementById(id)
-    const target = control?.closest('.field') ?? control
+    const target = block(id)
     if (!target) return
     clearHighlight()
     target.classList.add('sathi-highlight')
@@ -114,7 +148,7 @@ export function mountSathi(host: Host): { refresh(): void } {
           return setState('ready')
         }
         // A pending question gets more chances, and says what it is waiting for.
-        if (session.waiting) note.textContent = t('sayYesNo')
+        if (session.asking === 'yesno') note.textContent = t('sayYesNo')
         if (++silences >= (session.waiting ? 8 : 4)) {
           micOn = false
           note.textContent = t('tapMic')
@@ -131,7 +165,8 @@ export function mountSathi(host: Host): { refresh(): void } {
   /** Shows the buttons that match where the conversation is. */
   function showChoices() {
     modes.hidden = session.mode !== null
-    confirm.hidden = !session.waiting
+    confirm.hidden = session.asking !== 'yesno'
+    edit.hidden = session.asking !== 'change'
     undoButton.hidden = !undo
   }
 
@@ -141,21 +176,31 @@ export function mountSathi(host: Host): { refresh(): void } {
     const mine = turn
     clearHighlight()
     if (out.highlight) highlight(out.highlight)
+    allow()
     if (out.failed) fallback.hidden = false
     showChoices()
     caption.textContent = out.say
     setState('speaking')
-    const spoken = await speak(out.say, host.lang())
+    let spoken = await speak(out.say, host.lang())
+    for (const part of out.readback ?? []) {
+      // Closing Sathi, pressing the mic or leaving the screen stops the reading.
+      if (mine !== turn) return
+      clearHighlight()
+      if (part.fieldId) highlight(part.fieldId)
+      allow()
+      caption.textContent = part.text
+      // The pause keeps each box visible on a device with no voice.
+      spoken = (await Promise.all([speak(part.text, host.lang()), new Promise((done) => setTimeout(done, 1200))]))[0]
+    }
     if (mine !== turn) return
     if (!spoken) note.textContent = t('noVoice')
     hear()
   }
 
-  async function respond(out: Out) {
+  function respond(out: Out) {
     if (!out.failed) fallback.hidden = true
     if (!out.acts) return void say(out)
     interrupt()
-    const mine = turn
     const screenId = host.screen()?.id
     const reversals: (() => void)[] = []
     undo = undefined
@@ -163,24 +208,17 @@ export function mountSathi(host: Host): { refresh(): void } {
     for (const act of out.acts) {
       const reverse = perform(act)
       if (reverse === null) return void say({ say: t('cancelled') })
-      if (reverse) {
+      // A cancel cannot be undone, so its steps are not remembered.
+      if (reverse && !act.restore) {
         reversals.push(reverse)
         // One undo takes back everything filled so far, newest first.
         undo = () => [...reversals].reverse().forEach((r) => r())
       }
-      if (!act.line) continue
-      highlight(act.fieldId)
-      caption.textContent = act.line
-      setState('speaking')
-      // The pause keeps each step visible on a device with no voice.
-      await Promise.all([speak(act.line, host.lang()), new Promise((done) => setTimeout(done, 700))])
-      // Closing the panel, pressing the mic or leaving the screen stops the filling.
-      if (mine !== turn || host.screen()?.id !== screenId) return
     }
     // A new screen announces itself through refresh().
     if (host.screen()?.id !== screenId) return showChoices()
     const next = session.prompt(context())
-    void say({ ...next, say: `${out.say} ${next.say}` })
+    void say({ ...next, say: `${out.say} ${next.say}`.trim() })
   }
 
   function handle(text: string) {
@@ -197,7 +235,8 @@ export function mountSathi(host: Host): { refresh(): void } {
     const reverse = undo
     undo = undefined
     reverse?.()
-    void say({ say: t('undone') })
+    const next = session.prompt(context())
+    void say({ ...next, say: `${t('undone')} ${next.say}` })
   }
 
   function relabel() {
@@ -206,13 +245,19 @@ export function mountSathi(host: Host): { refresh(): void } {
     close.setAttribute('aria-label', t('sathiClose'))
     mic.setAttribute('aria-label', t('mic'))
     mic.hidden = !canListen()
+    translate.setAttribute('aria-label', t('language'))
+    translate.setAttribute('aria-expanded', String(!languages.hidden))
     name.textContent = `${t('sathiName')} · ${t('sathiRole')}`
-    label.textContent = t('typeLabel')
+    input.placeholder = t('typeLabel')
+    input.setAttribute('aria-label', t('typeLabel'))
     send.setAttribute('aria-label', t('send'))
     languages.replaceChildren(...LANGS.map((code) => {
       const button = el('button', { type: 'button', textContent: host.pack.languages[code] })
       button.setAttribute('aria-pressed', String(code === host.lang()))
-      button.onclick = () => host.setLang(code)
+      button.onclick = () => {
+        languages.hidden = true
+        host.setLang(code)
+      }
       return button
     }))
     privacy.textContent = t('privacy')
@@ -231,6 +276,10 @@ export function mountSathi(host: Host): { refresh(): void } {
     confirm.replaceChildren(...buttons([
       ['yes', () => respond(session.answer(true, context()))],
       ['no', () => respond(session.answer(false, context()))],
+    ]))
+    edit.replaceChildren(...buttons([
+      ['changeButton', () => respond(session.change(context()))],
+      ['cancelButton', () => respond(session.cancel(context()))],
     ]))
     const help = (make: () => Out) => () => {
       fallback.hidden = true
@@ -259,17 +308,23 @@ export function mountSathi(host: Host): { refresh(): void } {
     fab.hidden = open
     document.body.classList.toggle('sathi-open', open)
     heard.textContent = caption.textContent = note.textContent = input.value = ''
-    fallback.hidden = true
+    fallback.hidden = languages.hidden = true
     state = 'ready'
     relabel()
-    if (!open) return clearHighlight()
+    if (!open) clearHighlight()
+    allow()
+    if (!open) return
     close.focus()
     if (!canListen()) note.textContent = t('micUnavailable')
     const out = session.enter(context())
     void say({ ...out, say: `${t('greeting')} ${out.say}` })
   }
 
-  fab.onclick = () => setOpen(true)
+  makeDraggable(fab, () => setOpen(true))
+  translate.onclick = () => {
+    languages.hidden = !languages.hidden
+    translate.setAttribute('aria-expanded', String(!languages.hidden))
+  }
   close.onclick = () => {
     setOpen(false)
     fab.focus()
@@ -288,6 +343,12 @@ export function mountSathi(host: Host): { refresh(): void } {
     input.value = ''
     if (text) handle(text)
   }
+
+  // After the user attaches their own document, Sathi moves on to what comes next.
+  document.addEventListener('change', (event) => {
+    if (!open || (event.target as HTMLInputElement).type !== 'file') return
+    void say(session.prompt(context()))
+  })
 
   // Never listen while the user is entering the OTP.
   document.addEventListener('focusin', () => {
@@ -308,6 +369,7 @@ export function mountSathi(host: Host): { refresh(): void } {
       if (key === shownFor) return
       shownFor = key
       relabel()
+      allow()
       if (!open) return
       heard.textContent = note.textContent = ''
       fallback.hidden = true

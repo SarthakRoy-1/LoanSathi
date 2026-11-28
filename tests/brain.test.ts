@@ -5,6 +5,8 @@ import type { Pack } from '../web/src/journey.ts'
 import { understand } from '../web/src/sathi/brain.ts'
 
 const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+// The fixed figures in these tests were worked out at 24% a year.
+pack.terms.interestRate = 24
 const ask = (screenId: string, text: string, lang: 'hi' | 'en' | 'bn' = 'en', values: Record<string, string> = {}) =>
   understand(pack, pack.screens.find((s) => s.id === screenId)!, lang, values, text)
 
