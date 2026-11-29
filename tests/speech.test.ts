@@ -122,6 +122,16 @@ describe('speak', () => {
     expect(spoken.pop()!.voice!.name).toBe('Online Bengali')
   })
 
+  it.each([
+    ['an Indian voice over a better-sounding foreign one', ['Google US English:en-US', 'Rishi:en-IN'], 'Rishi'],
+    ['a premium Indian voice over enhanced and basic ones', ['Rishi:en-IN', 'Veena (Enhanced):en-IN', 'Isha (Premium):en-IN'], 'Isha (Premium)'],
+    ['an enhanced Indian voice over the basic one', ['Rishi:en_IN', 'Veena (Enhanced):en_IN'], 'Veena (Enhanced)'],
+  ])('picks %s', async (_, list, expected) => {
+    voices = list.map((entry) => ({ name: entry.split(':')[0], lang: entry.split(':')[1] }))
+    await speak('hello', 'en')
+    expect(spoken.pop()!.voice!.name).toBe(expected)
+  })
+
   it('never reads Bengali in another language voice', async () => {
     voices = [english]
     expect(await speak('hello', 'bn')).toBe(false)

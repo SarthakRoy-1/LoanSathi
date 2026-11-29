@@ -100,9 +100,11 @@ function voicesFor(synth: SpeechSynthesis, lang: Lang): Promise<{ matches: Speec
   })
 }
 
-// Network and neural voices pronounce far better than the old built-in ones.
+// An Indian voice comes first, so no American or British accent wins on quality alone. Among those, downloaded
+// "premium" and "enhanced" voices (iPhone) and network or neural ones sound far better than the old built-in ones.
 const quality = (voice: SpeechSynthesisVoice, lang: Lang) =>
-  (/natural|neural|online|google/i.test(voice.name) ? 2 : 0) + (voice.lang.replace('_', '-') === LOCALES[lang] ? 1 : 0)
+  (voice.lang.replace('_', '-') === LOCALES[lang] ? 4 : 0)
+  + (/premium/i.test(voice.name) ? 3 : /enhanced|natural|neural|online|google/i.test(voice.name) ? 2 : 0)
 
 let latest = 0 // Changes when speech is replaced or stopped, so a late one stays silent.
 
