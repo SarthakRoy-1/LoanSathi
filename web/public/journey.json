@@ -1201,6 +1201,16 @@
       "hi": "साथी खोलें",
       "en": "Open Sathi",
       "bn": "সাথী খুলুন"
+    },
+    "scoreCalculating": {
+      "hi": "आपका क्रेडिट स्कोर निकाला जा रहा है…",
+      "en": "Calculating your credit score…",
+      "bn": "আপনার ক্রেডিট স্কোর হিসাব করা হচ্ছে…"
+    },
+    "offerReady": {
+      "hi": "आपके नमूना क्रेडिट स्कोर के हिसाब से ब्याज {rate}% सालाना है, और {months} महीनों तक हर महीने की किस्त {emi} रुपये होगी।",
+      "en": "Based on your sample credit score, the interest is {rate}% a year, and your instalment is {emi} rupees a month for {months} months.",
+      "bn": "আপনার নমুনা ক্রেডিট স্কোর অনুযায়ী বছরে সুদ {rate}%, আর {months} মাস ধরে মাসিক কিস্তি {emi} টাকা।"
     }
   },
   "screens": [

@@ -80,7 +80,7 @@ Camera (point at a KFS and hear it explained), remaining scheduled languages and
 
 **Loan numbers:** any amount from ₹1,000 to ₹5,00,000 over 3, 6, 9 or 12 months, with an EMI of at most 50% of monthly income (the RBI microfinance repayment ceiling), counting the EMIs already paid: new EMI <= 50% of income minus current EMIs. The lender's fixed formula in the app works out the KFS from the pack's terms; no AI model produces a figure.
 
-**Sample credit score:** one random score from 650 to 900 (shown on a 300 to 900 scale) per browser, shown as a meter with a note that it is not from CIBIL or any bureau. It sets the interest rate (11% from 750, 14.5% from 680, 19% below), and Sathi gives no advice on it.
+**Sample credit score:** one random score from 650 to 900 (shown on a 300 to 900 scale) per browser, shown after the loan details step as a meter with the rate and instalment, and a note that it is not from CIBIL or any bureau. The meter animates once, for about 2 seconds, as a "calculating" step. It sets the interest rate (11% from 750, 14.5% from 680, 19% below), and Sathi gives no advice on it.
 
 **Keyless limit:** browser speech cannot reliably detect the language by itself, so keyless mode has a Hindi/English/Bengali switch. Automatic detection belongs to keyed mode.
 

@@ -28,6 +28,8 @@ let lang: Lang = 'en'
 let pack: Pack
 let account: Account
 let sathi: ReturnType<typeof mountSathi> | undefined
+/** The sample score's meter animates once per application. */
+let scoreShown = false
 
 const t = (key: string) => pack.ui[key][lang]
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
@@ -66,7 +68,8 @@ function showSummary() {
 function go(next: number) {
   step = next
   render()
-  app.querySelector('h1')?.focus()
+  window.scrollTo(0, 0)
+  app.querySelector('h1')?.focus({ preventScroll: true })
 }
 
 function submit() {
@@ -221,6 +224,7 @@ function render() {
   if (!screen) {
     const again = el('button', { type: 'button', className: 'button', textContent: t('restart') })
     again.onclick = () => {
+      scoreShown = false
       values = {}
       fileNames = {}
       go(0)
@@ -245,10 +249,14 @@ function render() {
     // After the page, because some pages put the title in the header.
     header.replaceChildren(bankHeader(page))
   } else {
-    // The last screen has the full table, so the short summary would only repeat it.
-    const summary = screen.id === 'kfs' ? [] : [el('div', { id: 'summary-slot' })]
-    const meter = screen.id === 'loan' ? [scoreCard(pack, lang, score)] : []
-    app.replaceChildren(el('div', { className: 'page' }, progress(pack, lang, step), el('div', { className: 'card' }, heading, intro, form), ...summary, ...meter, safetyCard(pack, lang)))
+    // No figures while the details are being filled in; the last screen has the full table.
+    const summary = screen.id === 'loan' || screen.id === 'kfs' ? [] : [el('div', { id: 'summary-slot' })]
+    // The step after the loan details opens with the result: the score, the rate it earns and the instalment.
+    const animate = screen.id === 'ekyc' && !scoreShown
+    if (animate) scoreShown = true
+    const result = screen.id === 'ekyc' ? [scoreCard(pack, lang, score, animate), ...summary] : []
+    const main = el('div', { className: 'card' }, heading, intro, form)
+    app.replaceChildren(el('div', { className: 'page' }, progress(pack, lang, step), ...result, main, ...(result.length ? [] : summary), safetyCard(pack, lang)))
     showSummary()
     showLimit()
   }

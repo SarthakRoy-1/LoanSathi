@@ -54,9 +54,10 @@ export function progress(pack: Pack, lang: Lang, step: number): HTMLElement {
 }
 
 /** A half-circle meter for the sample credit score. The number and band are text; the drawing is decoration. */
-export function scoreCard(pack: Pack, lang: Lang, score: number): HTMLElement {
+export function scoreCard(pack: Pack, lang: Lang, score: number, animate = false): HTMLElement {
   const t = (key: string) => pack.ui[key][lang]
   const band = scoreBand(score)
+  const percent = ((score - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)) * 100
   const arc = (className: string, filled: number) => {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
     // pathLength makes the dash length a percentage of the arc.
@@ -67,15 +68,52 @@ export function scoreCard(pack: Pack, lang: Lang, score: number): HTMLElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('viewBox', '0 0 200 112')
   svg.setAttribute('aria-hidden', 'true')
-  svg.append(arc('track', 100), arc('level', ((score - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)) * 100))
+  const level = arc('level', percent)
+  svg.append(arc('track', 100), level)
+  const number = el('strong', { textContent: String(score) })
+  const bandText = el('span', { textContent: t(band) })
+  const rate = terms([[t('yourRate'), `${pack.terms.interestRate}%`]])
   const box = card(t('scoreTitle'),
-    el('div', { className: 'meter' }, svg,
-      el('p', {}, el('strong', { textContent: String(score) }), el('span', { textContent: t(band) })),
-      el('small', { textContent: t('scoreRange') })),
-    terms([[t('yourRate'), `${pack.terms.interestRate}%`]]),
+    el('div', { className: 'meter' }, svg, el('p', {}, number, bandText), el('small', { textContent: t('scoreRange') })),
+    rate,
     el('p', { className: 'hint', textContent: t('scoreNote') }))
   box.classList.add('score', band)
+  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // While counting, the number is hidden from screen readers and the final value is read once at the end.
+    const calc = el('p', { className: 'hint', textContent: t('scoreCalculating') })
+    const readable = el('span', { className: 'sr-only', textContent: String(score) })
+    number.setAttribute('aria-hidden', 'true')
+    number.textContent = String(SCORE_MIN)
+    level.setAttribute('stroke-dasharray', '0 100')
+    bandText.hidden = true
+    rate.hidden = true
+    number.after(readable)
+    box.querySelector('.meter')!.after(calc)
+    countUp(2000, (p) => {
+      level.setAttribute('stroke-dasharray', `${percent * p} 100`)
+      number.textContent = String(Math.round(SCORE_MIN + (score - SCORE_MIN) * p))
+    }, () => {
+      number.textContent = String(score)
+      number.removeAttribute('aria-hidden')
+      readable.remove()
+      calc.remove()
+      bandText.hidden = false
+      rate.hidden = false
+    })
+  }
   return box
+}
+
+/** Runs draw from 0 to 1 over the time given, easing out, then calls done. */
+function countUp(ms: number, draw: (p: number) => void, done: () => void) {
+  const start = performance.now()
+  const frame = (now: number) => {
+    const p = Math.min((now - start) / ms, 1)
+    draw(1 - (1 - p) ** 3)
+    if (p < 1) requestAnimationFrame(frame)
+    else done()
+  }
+  requestAnimationFrame(frame)
 }
 
 /** The chosen offer, or null until both the amount and the months are picked. */

@@ -235,7 +235,13 @@ export function createSession(pack: Pack) {
       checking = true
       return { say: `${readTerms(ctx)} ${t('checkEmi', ctx)}` }
     }
-    return after(ctx.screen.explain[ctx.lang], prompt(ctx))
+    const out = after(ctx.screen.explain[ctx.lang], prompt(ctx))
+    const offer = ctx.screen.id === 'ekyc' && findOffer(pack, ctx.values.loan_amount, ctx.values.tenure)
+    if (!offer) return out
+    const { interestRate, emi } = offer.kfs
+    const words = { rate: String(interestRate), emi: toWords(emi, ctx.lang), months: toWords(offer.tenureMonths, ctx.lang) }
+    // Nothing is highlighted, so the page stays on the figures being read out.
+    return after(t('offerReady', ctx, words), { ...out, highlight: undefined })
   }
 
   function choose(next: Exclude<Mode, null>, ctx: Context): Out {

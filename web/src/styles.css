@@ -1,4 +1,13 @@
 /* Tokens from Design.md. One phone layout everywhere; a wide screen shows it as a centred column. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 :root {
   --color-primary: #0f766e;
   --color-primary-dark: #99f6e4;

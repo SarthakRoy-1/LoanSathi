@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Lang, Pack } from '../web/src/journey.ts'
+import { findOffer } from '../web/src/journey.ts'
 import { createSession } from '../web/src/sathi/session.ts'
 import type { Out } from '../web/src/sathi/session.ts'
 
@@ -293,5 +294,17 @@ describe('key fact statement', () => {
     const { session, ctx, say } = start('kfs', 'en', { ...values })
     session.choose('guide', ctx)
     expect(say('two thousand').say).toContain('one thousand eight hundred ninety-one')
+  })
+})
+
+describe('the offer after the loan details', () => {
+  it.each(['hi', 'en', 'bn'] as const)('is said on the next step in %s', (lang) => {
+    const session = createSession(pack)
+    const screen = pack.screens.find((s) => s.id === 'ekyc')!
+    const ctx = { screen, lang, values: { loan_amount: '20000', tenure: '6' } }
+    const said = session.choose('guide', ctx).say
+    expect(said).toContain(`${findOffer(pack, '20000', '6')!.kfs.interestRate}%`)
+    expect(said).not.toContain('{')
+    expect(session.enter({ ...ctx, values: {} }).say).not.toContain('%')
   })
 })

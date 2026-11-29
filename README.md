@@ -65,7 +65,7 @@ This version uses fixed rules, not an AI model, so it is predictable and free to
 - Sathi never chooses or attaches a file, enters an OTP or PIN, ticks consent, approves auto-debit or e-signs.
 - No button is pressed without a yes. Form answers are filled and shown as you give them, read back box by box at the end, and removed if you cancel. Silence or an unclear reply presses nothing.
 - No AI model invents a loan figure. A fixed formula uses the terms in `journey.json`: a yearly rate set by the sample credit score (11% from 750, 14.5% from 680, 19% below) on the reducing balance, a 2% fee plus 18% GST, and an instalment of at most 50% of monthly income, up to ₹5,00,000. The 50% follows the RBI ceiling on repayments for microfinance households; the EMIs you already pay are asked for and come out of that 50%.
-- The credit score meter on the loan details screen is a random **sample** between 650 and 900, not fetched from CIBIL or any bureau. It is made once per browser, kept in `localStorage` (the only thing stored), and sets the interest rate, which changes the instalment, the total and the loan limit.
+- After the loan details step, the next screen shows a credit score meter with the rate, instalment and total, and Sathi says the rate and instalment. The score is a random **sample** between 650 and 900, not fetched from CIBIL or any bureau. It is made once per browser, kept in `localStorage` (the only thing stored), and sets the interest rate, which changes the instalment, the total and the loan limit.
 
 ## Tested, and not yet
 

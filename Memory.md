@@ -62,6 +62,8 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: speaking colour red; walkthrough with arrows; "no changes" no longer re-reads everything; minimized Sathi keeps running with a wave
 - 2026-11-29: `plain.ts` cleans hesitant speech in three languages (fillers, stutters, "no no" corrections, key part of long answers); two possible amounts are asked again. Tested with typed text, not real voices
 
+- 2026-11-29: score meter, rate and instalment now appear after the loan details step (shown and spoken on e-KYC), not while the form is filled
+
 ## In progress
 
 - Real microphone test of the full journey in Hindi, English and Bengali, on the laptop and a phone
@@ -83,6 +85,7 @@ Not needed before building starts. Once it does, **update this after every task*
 | 2026-11-27 | One yes for all form answers after they are read back (user asked) | A yes per answer is irritating |
 | 2026-11-28 | Realistic look, but the prototype notice stays (small) | Hiding it would mislead judges and users |
 | 2026-11-27 | Full lender-site look, still no login or accounts, demo notice kept | Judges should see a believable product without a false claim |
+| 2026-11-29 | Sample score meter animates once per application (about 2 s), skipped for reduced motion | User asked |
 
 ## Known problems
 
