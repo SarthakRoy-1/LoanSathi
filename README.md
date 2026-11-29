@@ -31,6 +31,8 @@ The home page is a sample bank app (account, loans, cards, deposits, score, help
 
 ## Try this
 
+When the app opens, choose a language; a short walkthrough follows. Icons are Phosphor (duotone) and the 3D pictures are Microsoft Fluent Emoji, both MIT licensed.
+
 1. Tap **Sathi**, choose **Do it for me**, and say **yes** to start.
 2. **Aadhaar upload:** press **Upload Aadhaar** yourself and pick any sample photo or PDF. It is not read, sent or saved; never use a real Aadhaar. Sathi then offers Continue.
 3. **Loan details:** say "My name is Sunita and I need 20,000 rupees for a sewing machine", then answer the other questions. "None" means no current EMIs. Each box fills as you speak.

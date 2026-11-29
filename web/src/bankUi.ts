@@ -60,10 +60,18 @@ export const menu = (entries: [IconName, string, string][]) =>
     return el('li', {}, link)
   }))
 
+/** A 3D picture (Microsoft Fluent Emoji, MIT licence) for an icon that has one. Decorative only. */
+const PICTURES: Partial<Record<IconName, string>> = {
+  card: 'card', wallet: 'money', percent: 'coin', gauge: 'chart', shield: 'shield', receipt: 'receipt', bell: 'bell', bank: 'bank',
+}
+export const picture = (glyph: IconName, size = 64): Element => PICTURES[glyph]
+  ? el('img', { src: `/3d/${PICTURES[glyph]}.png`, alt: '', width: size, height: size, className: 'art' })
+  : icon(glyph)
+
 /** The bank's own offer: a coloured top with the words, and a pale strip with the action. */
 export const tile = (colour: 'gold' | 'violet' | 'sky' | 'rose', glyph: IconName, title: string, text: string, action: string, href: string) =>
   el('a', { href, className: `tile tile-${colour}` },
-    el('span', { className: 'tile-top' }, el('span', {}, el('strong', { textContent: title }), el('small', { textContent: text })), icon(glyph)),
+    el('span', { className: 'tile-top' }, el('span', {}, el('strong', { textContent: title }), el('small', { textContent: text })), picture(glyph)),
     el('span', { className: 'tile-go' }, el('span', { textContent: action }), icon('chevron')))
 
 /** A row that swipes sideways, with dots showing which item is in view. */
@@ -89,7 +97,7 @@ export function innerTabs(tab: Tab, current: string, entries: [string, string][]
 }
 
 export const empty = (glyph: IconName, title: string, text = '') =>
-  el('div', { className: 'empty' }, el('span', { className: 'face' }, icon(glyph)), el('strong', { textContent: title }), el('p', { textContent: text }))
+  el('div', { className: 'empty' }, picture(glyph, 112), el('strong', { textContent: title }), el('p', { textContent: text }))
 
 export function activity({ lang, account }: BankPage, entries = account.entries): HTMLElement {
   return el('ul', { className: 'activity' }, ...entries.map((entry) => el('li', {},

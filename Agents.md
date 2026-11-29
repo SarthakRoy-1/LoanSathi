@@ -25,7 +25,7 @@ After each task, update Memory.md.
 | `@anthropic-ai/sdk` | Claude calls, server side only |
 | Web Speech API | Keyless speech |
 | Vitest | Tests |
-| Inline Lucide SVGs | Icons |
+| Inline Phosphor duotone SVGs, Microsoft Fluent 3D pictures (both MIT, files in the repo) | Icons and pictures |
 
 Pin exact versions and commit the lockfile. Ask before adding any other dependency.
 

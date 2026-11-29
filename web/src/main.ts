@@ -2,8 +2,8 @@ import './styles.css'
 import { fieldError, findOffer, KFS_KEYS, limitMonths, limitText, loanLimit, maxLoan, rateFor, validatePack } from './journey.ts'
 import type { Field, Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
-import { icon } from './icons.ts'
 import { mountSathi } from './sathi/widget.ts'
+import { welcome } from './welcome.ts'
 import { loanSummary, progress, safetyCard, scoreCard, siteFooter, topBar } from './site.ts'
 import { bankHeader, bankPage, tabFrom, TAB_TITLES } from './bank.ts'
 import type { BankPage } from './bank.ts'
@@ -225,7 +225,7 @@ function render() {
       fileNames = {}
       go(0)
     }
-    app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, icon('check'), heading, el('p', { textContent: t('doneText') }), again)))
+    app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, el('img', { src: '/3d/party.png', alt: '', width: 120, height: 120 }), heading, el('p', { textContent: t('doneText') }), again)))
     sathi?.refresh()
     return
   }
@@ -282,6 +282,7 @@ try {
   }
   sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values })
   sathi.refresh()
+  welcome(pack, setLang)
 } catch (error) {
   console.error(error)
   app.replaceChildren(el('p', { className: 'error page', textContent: 'The loan journey could not be loaded. Please reload the page.' }))

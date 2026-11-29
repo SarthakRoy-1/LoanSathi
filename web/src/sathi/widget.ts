@@ -10,7 +10,7 @@ import { perform } from './actions.ts'
 import { score } from './match.ts'
 import { isProtected } from './guard.ts'
 import { createSession } from './session.ts'
-import type { Context, Out } from './session.ts'
+import type { Act, Context, Out } from './session.ts'
 import { normalize } from './text.ts'
 import { canListen, listen, speak, stopSpeaking } from './speech.ts'
 import { makeDraggable } from './fab.ts'
@@ -37,6 +37,9 @@ export function mountSathi(host: Host): { refresh(): void } {
   let undoScreen: string | undefined
   const session = createSession(host.pack)
   let silences = 0
+  /** The last thing asked, so it can be asked again. */
+  let asked: Out = { say: '' }
+  let minimized = false
   let shownFor = ''
   let cancelListening = () => {}
 
@@ -47,9 +50,13 @@ export function mountSathi(host: Host): { refresh(): void } {
   const languages = el('div', { id: 'sathi-languages', className: 'sathi-languages', hidden: true })
   const translate = el('button', { type: 'button', className: 'sathi-round' }, icon('languages'))
   translate.setAttribute('aria-controls', languages.id)
-  // Moving bars while Sathi talks.
-  const wave = el('span', { className: 'sathi-wave' }, ...Array.from({ length: 5 }, () => el('i')))
-  wave.setAttribute('aria-hidden', 'true')
+  /** Moving bars: red while Sathi talks, green while it listens. */
+  const bars = () => {
+    const node = el('span', { className: 'sathi-wave' }, ...Array.from({ length: 5 }, () => el('i')))
+    node.setAttribute('aria-hidden', 'true')
+    return node
+  }
+  const wave = bars()
   const heard = el('p', { className: 'sathi-heard' })
   const caption = el('p', { id: 'sathi-caption', className: 'sathi-caption' })
   caption.setAttribute('aria-live', 'polite')
@@ -60,6 +67,10 @@ export function mountSathi(host: Host): { refresh(): void } {
   const confirm = el('div', { id: 'sathi-confirm', className: 'sathi-choices', hidden: true })
   const edit = el('div', { id: 'sathi-edit', className: 'sathi-choices', hidden: true })
   const undoButton = el('button', { type: 'button', id: 'sathi-undo', className: 'sathi-small', hidden: true })
+  /** What Sathi has done, step by step, newest last. */
+  const trail = el('ol', { className: 'sathi-trail', hidden: true })
+  const shrink = el('button', { type: 'button', className: 'sathi-shrink' }, icon('minus'))
+  const pill = el('button', { type: 'button', id: 'sathi-pill', className: 'sathi-pill', hidden: true })
   const mic = el('button', { type: 'button', id: 'sathi-mic', className: 'sathi-mic' }, icon('mic'))
   const input = el('input', { type: 'text', id: 'sathi-input', autocomplete: 'off', maxLength: 200 })
   const send = el('button', { type: 'submit', className: 'sathi-send' }, icon('send'))
@@ -67,14 +78,14 @@ export function mountSathi(host: Host): { refresh(): void } {
   const privacy = el('p', { className: 'sathi-privacy' })
   const panel = el('section', { id: 'sathi-panel', className: 'sathi-panel', hidden: true },
     el('div', { className: 'sathi-bubble' },
-      el('div', { className: 'sathi-head' }, el('div', { className: 'sathi-title' }, name, status), wave),
-      heard, caption, modes, confirm, edit, undoButton, note, fallback, privacy),
+      el('div', { className: 'sathi-head' }, el('div', { className: 'sathi-title' }, name, status), wave, shrink),
+      trail, heard, caption, modes, confirm, edit, undoButton, note, fallback, privacy),
     languages,
     el('div', { className: 'sathi-bar' }, el('div', { className: 'sathi-field' }, form, mic), translate, close))
   panel.setAttribute('aria-label', 'Sathi')
   // Dims the page and takes stray taps, so nothing behind Sathi is pressed by accident.
   const scrim = el('div', { id: 'sathi-scrim', className: 'sathi-scrim', hidden: true })
-  document.body.append(scrim, panel, fab)
+  document.body.append(scrim, panel, pill, fab)
 
   const onOtp = () => document.activeElement?.id === 'otp'
 
@@ -82,7 +93,7 @@ export function mountSathi(host: Host): { refresh(): void } {
     state = next
     status.textContent = t(next)
     mic.setAttribute('aria-pressed', String(micOn))
-    panel.dataset.state = next
+    panel.dataset.state = pill.dataset.state = next
   }
 
   const block = (id: string) => {
@@ -96,8 +107,9 @@ export function mountSathi(host: Host): { refresh(): void } {
    */
   function allow() {
     document.querySelectorAll('.sathi-yours').forEach((node) => node.classList.remove('sathi-yours'))
-    scrim.hidden = !open
-    if (!open) return
+    // While Sathi is folded away the page is the user's to use; buttons still need a spoken yes.
+    scrim.hidden = !open || minimized
+    if (scrim.hidden) return
     const fields = host.screen()?.fields ?? []
     const pointed = document.querySelector('.sathi-highlight')
     const alone = fields.some((f) => f.id === 'otp' || (f.type === 'upload' && isProtected(f)))
@@ -149,13 +161,15 @@ export function mountSathi(host: Host): { refresh(): void } {
           note.textContent = t(error === 'not-allowed' ? 'micDenied' : 'micUnavailable')
           return setState('ready')
         }
-        // A pending question gets more chances, and says what it is waiting for.
+        // Nothing was heard: wait a little, then ask again, and after that leave it to the buttons.
         if (session.asking === 'yesno') note.textContent = t('sayYesNo')
-        if (++silences >= (session.waiting ? 8 : 4)) {
+        if (++silences >= 6) {
           micOn = false
           note.textContent = t('tapMic')
+          fallback.hidden = session.waiting
           return setState('ready')
         }
+        if (silences % 2 === 0 && asked.say) return void say({ say: `${t('didNotHear')} ${asked.say}`, highlight: asked.highlight }, true)
         setTimeout(() => mine === turn && hear(), 150)
       },
       () => mine === turn && setState('listening'),
@@ -172,10 +186,11 @@ export function mountSathi(host: Host): { refresh(): void } {
     undoButton.hidden = !undo
   }
 
-  async function say(out: Out) {
+  async function say(out: Out, again = false) {
     // The mic is off while Sathi speaks, so it never hears itself.
     interrupt()
     const mine = turn
+    if (!again) asked = { say: out.readback?.at(-1)?.text ?? out.say, highlight: out.readback ? undefined : out.highlight }
     clearHighlight()
     if (out.highlight) highlight(out.highlight)
     allow()
@@ -210,6 +225,7 @@ export function mountSathi(host: Host): { refresh(): void } {
     for (const act of out.acts) {
       const reverse = perform(act)
       if (reverse === null) return void say({ say: t('cancelled') })
+      log(act)
       // A cancel cannot be undone, so its steps are not remembered.
       if (reverse && !act.restore) {
         reversals.push(reverse)
@@ -221,6 +237,28 @@ export function mountSathi(host: Host): { refresh(): void } {
     if (host.screen()?.id !== screenId) return showChoices()
     const next = session.prompt(context())
     void say({ ...next, say: `${out.say} ${next.say}`.trim() })
+  }
+
+  /** Adds one finished action to the list in the window. */
+  function log(act: Act) {
+    const field = host.screen()?.fields.find((f) => f.id === act.fieldId)
+      ?? host.pack.screens.flatMap((s) => s.fields).find((f) => f.id === act.fieldId)
+    if (!field) return
+    const verb = act.restore ? 'trailRestored' : act.action === 'next' ? 'trailPressed' : 'trailFilled'
+    trail.append(el('li', {}, icon('check'), el('span', { textContent: t(verb).replace('{field}', () => field.label[host.lang()]) })))
+    while (trail.children.length > 3) trail.firstElementChild!.remove()
+    trail.hidden = false
+  }
+
+  /** Folds Sathi into a small pill, or opens it again. The conversation carries on either way. */
+  function setMinimized(next: boolean) {
+    minimized = next
+    panel.hidden = next
+    pill.hidden = !next
+    document.body.classList.toggle('sathi-open', !next)
+    allow()
+    if (next) pill.focus()
+    else shrink.focus()
   }
 
   function handle(text: string) {
@@ -263,6 +301,9 @@ export function mountSathi(host: Host): { refresh(): void } {
       return button
     }))
     privacy.textContent = t('privacy')
+    shrink.setAttribute('aria-label', t('minimize'))
+    pill.replaceChildren(icon('mic'), bars(), el('span', { textContent: t('sathiName') }))
+    pill.setAttribute('aria-label', t('expand'))
     undoButton.textContent = t('undo')
     const buttons = (list: [string, () => void][]) =>
       list.map(([key, run]) => {
@@ -303,6 +344,10 @@ export function mountSathi(host: Host): { refresh(): void } {
   function setOpen(next: boolean) {
     if (next) host.showHome()
     interrupt()
+    minimized = false
+    pill.hidden = true
+    trail.replaceChildren()
+    trail.hidden = true
     open = next
     micOn = next && canListen()
     silences = 0
@@ -324,6 +369,8 @@ export function mountSathi(host: Host): { refresh(): void } {
   }
 
   makeDraggable(fab, () => setOpen(true))
+  shrink.onclick = () => setMinimized(true)
+  pill.onclick = () => setMinimized(false)
   translate.onclick = () => {
     languages.hidden = !languages.hidden
     translate.setAttribute('aria-expanded', String(!languages.hidden))

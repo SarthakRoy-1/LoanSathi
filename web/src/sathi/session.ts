@@ -54,6 +54,13 @@ export function createSession(pack: Pack) {
   let stage: Stage = null
   /** True after the form is cancelled, until the user starts again. */
   let stopped = false
+  /** True once the whole form has been read back; later checks read only what was changed. */
+  let reviewed = false
+  const edited = new Set<string>()
+  const forgetCheck = () => {
+    reviewed = false
+    edited.clear()
+  }
   let expected: string | undefined
   let checking = false
   let misses = 0
@@ -75,8 +82,13 @@ export function createSession(pack: Pack) {
     return { say: t('confirmPress', ctx, { field: verdict.field.label[ctx.lang] }), highlight: verdict.field.id }
   }
 
-  const line = (field: Field, value: string, ctx: Context) => `${field.label[ctx.lang]}: ${shown(field, value, ctx)}`
   const stop = (ctx: Context) => (ctx.lang === 'en' ? '.' : '।')
+  /** An answer said back as a sentence. */
+  const line = (field: Field, value: string, ctx: Context) =>
+    field.said?.[ctx.lang].replace('{value}', () => shown(field, value, ctx))
+      ?? `${field.label[ctx.lang]}: ${shown(field, value, ctx)}${stop(ctx)}`
+  /** The question for a box, put the way a person would ask it. */
+  const question = (field: Field, ctx: Context) => field.ask?.[ctx.lang] ?? t('ask', ctx, { field: field.label[ctx.lang] })
 
   const refusal = (limit: Limit, ctx: Context) =>
     limitText(pack, limit, ctx.lang, (amount) => `${toWords(amount, ctx.lang)} ${t('rupees', ctx)}`)
@@ -100,6 +112,7 @@ export function createSession(pack: Pack) {
       return after(refusal(limit, ctx), asked)
     }
     for (const act of acts) filled[act.fieldId] ??= ctx.values[act.fieldId] ?? ''
+    if (reviewed) for (const act of acts) edited.add(act.fieldId)
     filledScreen = ctx.screen!.id
     pending = null
     stage = null
@@ -108,14 +121,19 @@ export function createSession(pack: Pack) {
     return { say: refused ? refusal(limit, ctx) : '', highlight: acts[0].fieldId, acts }
   }
 
-  /** Reads every filled answer back and asks whether the form is right. */
+  /** Reads the answers back and asks whether they are right: all of them first, afterwards only the changed ones. */
   function review(ctx: Context): Out {
-    const items = ctx.screen!.fields.filter((f) => f.id in filled && ctx.values[f.id])
     stage = 'review'
     pending = null
     expected = undefined
-    const answers = items.map((f) => ({ fieldId: f.id, text: line(f, ctx.values[f.id], ctx) + stop(ctx) }))
-    return { say: t('reviewIntro', ctx), readback: [...answers, { text: t('reviewConfirm', ctx) }] }
+    // Already read and nothing changed since: only the question is put again.
+    if (reviewed && !edited.size) return { say: t('reviewConfirm', ctx) }
+    const changed = reviewed
+    const items = ctx.screen!.fields.filter((f) => f.id in filled && ctx.values[f.id] && (!changed || edited.has(f.id)))
+    reviewed = true
+    edited.clear()
+    const answers = items.map((f) => ({ fieldId: f.id, text: line(f, ctx.values[f.id], ctx) }))
+    return { say: t(changed ? 'changedIntro' : 'reviewIntro', ctx), readback: [...answers, { text: t(changed ? 'changedConfirm' : 'reviewConfirm', ctx) }] }
   }
 
   function askChange(ctx: Context): Out {
@@ -133,8 +151,7 @@ export function createSession(pack: Pack) {
     stage = null
     pending = null
     expected = field.id
-    const choices = field.options ? ` ${field.options.map((o) => o.label[ctx.lang]).join(', ')}` : ''
-    return { say: t('newValue', ctx, { field: field.label[ctx.lang] }) + choices, highlight: field.id }
+    return { say: `${t('sure', ctx)} ${question(field, ctx)}`, highlight: field.id }
   }
 
   /** Puts back every box filled since the last confirmation. Nothing is pressed. */
@@ -143,6 +160,7 @@ export function createSession(pack: Pack) {
       ? Object.entries(filled).map(([fieldId, value]) => ({ fieldId, action: 'fill', value, restore: true }))
       : []
     filled = {}
+    forgetCheck()
     pending = null
     stage = null
     expected = undefined
@@ -152,6 +170,7 @@ export function createSession(pack: Pack) {
 
   /** The user says the form is right. */
   function confirmForm(ctx: Context): Out {
+    forgetCheck()
     filled = {}
     stage = null
     expected = undefined
@@ -183,8 +202,7 @@ export function createSession(pack: Pack) {
     if (isProtected(field)) return { say: `${t('yourStep', ctx)} ${field.explain[ctx.lang]}`, highlight }
     if (field.type === 'button') return propose({ fieldId: field.id, action: 'next' }, ctx)!
     expected = field.id
-    const choices = field.options ? ` ${field.options.map((o) => o.label[ctx.lang]).join(', ')}` : ''
-    return { say: t('ask', ctx, { field: field.label[ctx.lang] }) + choices, highlight }
+    return { say: question(field, ctx), highlight }
   }
 
   const after = (lead: string, out: Out): Out => ({ ...out, say: `${lead} ${out.say}` })
@@ -207,7 +225,8 @@ export function createSession(pack: Pack) {
     expected = undefined
     checking = false
     misses = 0
-    // A check in progress survives a language change, but never moves to another screen.
+    // A check in progress survives a language change, and is read in full again; it never moves to another screen.
+    forgetCheck()
     if (filledScreen !== ctx.screen?.id) filled = {}
     if (!ctx.screen) return { say: t('doneText', ctx) }
     if (!mode) return { say: t('modeQuestion', ctx) }
@@ -220,7 +239,10 @@ export function createSession(pack: Pack) {
 
   function choose(next: Exclude<Mode, null>, ctx: Context): Out {
     mode = next
-    if (next === 'guide') filled = {}
+    if (next === 'guide') {
+      filled = {}
+      forgetCheck()
+    }
     const out = enter(ctx)
     return after(t(next === 'do' ? 'modeDo' : 'modeGuide', ctx), out)
   }
@@ -294,7 +316,7 @@ export function createSession(pack: Pack) {
       if (stopped || Object.keys(filled).length) return prompt(ctx)
     }
 
-    const question = /\?\s*$/.test(text) || score(said, pack.commands.question) > 0
+    const isQuestion = /\?\s*$/.test(text) || score(said, pack.commands.question) > 0
     if (checking) {
       const amount = parseAmount(text)
       if (amount !== null) {
@@ -306,7 +328,7 @@ export function createSession(pack: Pack) {
     }
 
     const command = score(said, pack.commands.help) || score(said, pack.commands.fees) || score(said, pack.commands.step)
-    if (!question && !command) {
+    if (!isQuestion && !command) {
       const changes = heard(expected)
       if (changes.length) {
         misses = 0
@@ -319,10 +341,15 @@ export function createSession(pack: Pack) {
     }
 
     const intent = understand(pack, screen, ctx.lang, ctx.values, text)
-    if (!intent) return { say: t(++misses < 2 ? 'repeat' : 'noMatch', ctx), failed: misses >= 2 }
+    if (!intent) {
+      // Not taken: the question being asked is put again.
+      const open = screen.fields.find((f) => f.id === expected)
+      const sorry = t(++misses < 2 ? 'repeat' : 'noMatch', ctx)
+      return { say: open && mode === 'do' ? `${sorry} ${question(open, ctx)}` : sorry, highlight: open?.id, failed: misses >= 2 }
+    }
     misses = 0
     const field = screen.fields.find((f) => f.id === intent.fieldId)
-    if (field && !question && !command && mode === 'do') {
+    if (field && !isQuestion && !command && mode === 'do') {
       if (isProtected(field)) return { say: `${t('yourStep', ctx)} ${field.explain[ctx.lang]}`, highlight: field.id }
       if (field.type === 'button' && !Object.keys(filled).length) return propose({ fieldId: field.id, action: 'next' }, ctx)!
       return prompt(ctx)

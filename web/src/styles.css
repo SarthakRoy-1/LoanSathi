@@ -27,6 +27,8 @@
   --color-sathi-text: #f3f4f6;
   --color-sathi-muted: #b6bdc6;
   --color-sathi-accent: #5eead4;
+  --color-listening: #4ade80;
+  --color-speaking: #f87171;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -1479,4 +1481,143 @@ button.link {
 .who,
 .bar {
   gap: var(--space-2);
+}
+
+/* Phosphor icons are filled shapes; the 3D pictures keep their own colours. */
+.art {
+  flex: none;
+}
+
+.empty > .art,
+.finished > img {
+  margin: 0 auto;
+}
+
+/* Greeting. */
+.welcome {
+  width: calc(100% - 2 * var(--space-4));
+  max-width: calc(var(--app-width) - 2 * var(--space-4));
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: 28px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.welcome::backdrop {
+  background: rgb(4 6 13 / 0.85);
+}
+
+.welcome img {
+  display: block;
+  margin: 0 auto var(--space-3);
+}
+
+.welcome p {
+  margin: 0 0 var(--space-2);
+}
+
+.welcome .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.welcome .count {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.welcome .link {
+  margin-bottom: 0;
+}
+
+/* Walkthrough: the page is dimmed except for a ring around the thing the arrow points at. */
+.tour {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  overflow: hidden;
+}
+
+.tour::backdrop {
+  background: transparent;
+}
+
+.tour-ring {
+  position: fixed;
+  border: 3px solid var(--color-highlight);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 200vmax rgb(4 6 13 / 0.78);
+  pointer-events: none;
+}
+
+.tour-arrow {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--color-highlight);
+  animation: tour-bob 1s ease-in-out infinite alternate;
+}
+
+.tour-arrow .icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* The arrow icon points left; it is turned to point at the target. */
+.tour-arrow.down .icon {
+  transform: rotate(-90deg);
+}
+
+.tour-arrow.up .icon {
+  transform: rotate(90deg);
+}
+
+@keyframes tour-bob {
+  to {
+    translate: 0 8px;
+  }
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 1;
+  left: max(var(--space-4), calc((100vw - var(--app-width)) / 2 + var(--space-4)));
+  right: max(var(--space-4), calc((100vw - var(--app-width)) / 2 + var(--space-4)));
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.tour-card p {
+  margin: 0 0 var(--space-2);
+}
+
+.tour-card .count {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.tour-card .link {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-arrow {
+    animation: none;
+  }
 }

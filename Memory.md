@@ -58,6 +58,8 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: renamed to Kiranpath Bank (new logo; one web search found no bank of that name); screens restyled after the user reference photos: offer tiles, carousels with dots, titled headers, logout dialog, bill grid, recurring deposit, card tabs and switches, profile tabs, grouped settings, three-part loan step bar. No mobile, card-digit or PIN fields; no real data from the photos
 - 2026-11-29: added `vercel.json` for a hosted copy (live link, optional bonus)
 - 2026-11-29: live at https://loan-sathi-six.vercel.app (Vercel, deploys from `main`); real-phone voice test still pending
+- 2026-11-29: language greeting and walkthrough; natural questions; repeats a question not heard; only changed answers re-confirmed; minimize; listening and speaking colours; live list of done actions; Phosphor duotone icons and Fluent 3D pictures
+- 2026-11-29: speaking colour red; walkthrough with arrows; "no changes" no longer re-reads everything; minimized Sathi keeps running with a wave
 
 ## In progress
 

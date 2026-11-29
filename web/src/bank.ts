@@ -2,7 +2,7 @@
 // All account details are made-up samples from the pack. No money exists and nothing is sent anywhere.
 import { accounts, bills, cards, deposits, pay } from './bankMoney.ts'
 import { alerts, help, profile, search, settings } from './bankMore.ts'
-import { activity, button, carousel, more, shortcut, TAB_TITLES, tile, words } from './bankUi.ts'
+import { activity, button, carousel, more, picture, shortcut, TAB_TITLES, tile, words } from './bankUi.ts'
 import type { BankPage, Tab } from './bankUi.ts'
 import { findOffer } from './journey.ts'
 import { el } from './dom.ts'
@@ -121,7 +121,7 @@ function home(page: BankPage): HTMLElement[] {
     el('img', { src: '/shop.svg', alt: '', width: 96, height: 53 }))
   sathi.onclick = page.askSathi
   const advert = (style: string, glyph: IconName, title: string, text: string, href: string) =>
-    el('a', { href, className: `ad ${style}` }, el('span', {}, el('strong', { textContent: t(title) }), el('small', { textContent: t(text) })), icon(glyph))
+    el('a', { href, className: `ad ${style}` }, el('span', {}, el('strong', { textContent: t(title) }), el('small', { textContent: t(text) })), picture(glyph))
   const ads = carousel([sathi, advert('ad-violet', 'card', 'adCardTitle', 'adCardText', '#cards'),
     advert('ad-green', 'wallet', 'adDepositTitle', 'adDepositText', '#deposits'), advert('ad-rose', 'shield', 'adSafetyTitle', 'adSafetyText', '#help/safety')])
 

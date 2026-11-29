@@ -73,7 +73,7 @@ describe('do it for me', () => {
     // One part for each box, in order and with that box lit, then the question.
     expect(review.readback!.map((p) => p.fieldId)).toEqual([...ANSWERS[lang].map(([id]) => id), undefined])
     for (const [i, [id]] of ANSWERS[lang].entries())
-      expect(review.readback![i].text).toContain(ctx.screen.fields.find((f) => f.id === id)!.label[lang])
+      expect(review.readback![i].text.startsWith(ctx.screen.fields.find((f) => f.id === id)!.said![lang].split('{value}')[0])).toBe(true)
     expect(review.readback!.at(-1)!.text).toBe(pack.ui.reviewConfirm[lang])
     expect(session.asking).toBe('yesno')
     expect(say(YES[lang])).toMatchObject({ say: pack.ui.confirmed[lang], acts: [] })
@@ -103,7 +103,7 @@ describe('do it for me', () => {
     expect(say(field)).toMatchObject({ highlight: 'monthly_income' })
     expect(say(amount).acts).toMatchObject([{ fieldId: 'monthly_income', value: '20000' }])
     expect(values.monthly_income).toBe('20000')
-    expect(session.prompt(ctx).readback!.at(-1)!.text).toBe(pack.ui.reviewConfirm[lang])
+    expect(session.prompt(ctx).readback!.at(-1)!.text).toBe(pack.ui.changedConfirm[lang])
     expect(say(YES[lang]).say).toBe(pack.ui.confirmed[lang])
   })
 
@@ -136,6 +136,23 @@ describe('do it for me', () => {
     expect(session.asking).toBeNull()
   })
 
+  it('after an edit, reads back only the changed answer and asks again', () => {
+    const { session, ctx, say } = answerAll()
+    say('no my income is 20000')
+    const again = session.prompt(ctx)
+    expect(again.say).toBe(pack.ui.changedIntro.en)
+    expect(again.readback!.map((p) => p.fieldId)).toEqual(['monthly_income', undefined])
+    expect(again.readback!.at(-1)!.text).toBe(pack.ui.changedConfirm.en)
+    expect(say('yes').say).toBe(pack.ui.confirmed.en)
+  })
+
+  it('puts the question again when the answer was not taken', () => {
+    const { session, ctx, say } = start('loan')
+    session.choose('do', ctx)
+    say('x'.repeat(200))
+    expect(say('x'.repeat(200)).say).toContain(ctx.screen.fields.find((f) => f.id === 'name')!.ask!.en)
+  })
+
   it('takes a correction said in one go', () => {
     const { say, values } = answerAll()
     expect(say('no my income is 20000').acts).toMatchObject([{ fieldId: 'monthly_income' }])
@@ -145,7 +162,9 @@ describe('do it for me', () => {
   it('goes back to the check after "no changes"', () => {
     const { say } = answerAll()
     say('no')
-    expect(say('no').readback!.at(-1)!.text).toBe(pack.ui.reviewConfirm.en)
+    const back = say('no')
+    expect(back.say).toBe(pack.ui.reviewConfirm.en)
+    expect(back.readback).toBeUndefined()
   })
 
   it.each([

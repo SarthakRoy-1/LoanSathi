@@ -397,3 +397,132 @@ body:not(.sathi-open) .site-footer {
 .sathi-field input::placeholder {
   font-size: 0.875rem;
 }
+
+/* Listening is green and speaking is red, on the edge, the label and the moving bars. */
+.sathi-panel[data-state='listening'] {
+  --color-state: var(--color-listening);
+}
+
+.sathi-panel[data-state='speaking'] {
+  --color-state: var(--color-speaking);
+}
+
+.sathi-bubble {
+  border-top: 3px solid var(--color-state, var(--color-sathi-accent));
+}
+
+.sathi-title strong {
+  color: var(--color-state, var(--color-sathi-accent));
+}
+
+.sathi-panel[data-state='listening'] .sathi-wave {
+  display: flex;
+}
+
+.sathi-wave i {
+  background: var(--color-state, var(--color-sathi-accent));
+}
+
+.sathi-panel[data-state='listening'] .sathi-mic {
+  background: var(--color-listening);
+  color: var(--color-sathi);
+  animation-name: sathi-listen;
+}
+
+@keyframes sathi-listen {
+  from {
+    box-shadow: 0 0 0 0 rgb(74 222 128 / 0.7);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px rgb(74 222 128 / 0);
+  }
+}
+
+.sathi-shrink {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-sathi-field);
+  color: var(--color-sathi-text);
+  cursor: pointer;
+}
+
+.sathi-pill {
+  position: fixed;
+  right: max(var(--space-4), calc((100vw - var(--app-width)) / 2 + var(--space-4)));
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--color-state, var(--color-sathi-accent));
+  border-radius: var(--radius-full);
+  background: var(--color-sathi);
+  color: var(--color-sathi-text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sathi-pill[data-state='listening'] {
+  --color-state: var(--color-listening);
+}
+
+.sathi-pill[data-state='speaking'] {
+  --color-state: var(--color-speaking);
+}
+
+/* The wave takes the microphone's place while Sathi is talking or listening. */
+.sathi-pill[data-state='listening'] .sathi-wave,
+.sathi-pill[data-state='speaking'] .sathi-wave {
+  display: flex;
+}
+
+.sathi-pill[data-state='listening'] .icon,
+.sathi-pill[data-state='speaking'] .icon {
+  display: none;
+}
+
+/* The running list of what Sathi has just done. */
+.sathi-trail {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-sathi-field);
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.sathi-trail li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  animation: sathi-step 0.4s ease-out;
+}
+
+.sathi-trail .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-listening);
+}
+
+@keyframes sathi-step {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sathi-trail li {
+    animation: none;
+  }
+}

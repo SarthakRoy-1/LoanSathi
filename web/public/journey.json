@@ -238,9 +238,9 @@
       "bn": "বলুন: {field}।"
     },
     "confirmPress": {
-      "hi": "क्या मैं \"{field}\" दबाऊँ? हाँ या नहीं बोलें।",
-      "en": "Shall I press \"{field}\"? Say yes or no.",
-      "bn": "আমি কি \"{field}\" চাপব? হ্যাঁ বা না বলুন।"
+      "hi": "क्या मैं आगे बढ़कर \"{field}\" दबा दूँ?",
+      "en": "Shall I go ahead and press \"{field}\"?",
+      "bn": "আমি কি \"{field}\" চেপে দেব?"
     },
     "yes": {
       "hi": "हाँ",
@@ -388,14 +388,14 @@
       "bn": "লোনের বিকল্প ও খরচ"
     },
     "reviewIntro": {
-      "hi": "आपके जवाब ये हैं।",
-      "en": "Here are your answers.",
-      "bn": "আপনার উত্তরগুলি হল।"
+      "hi": "मैंने यह लिखा है।",
+      "en": "Here is what I have.",
+      "bn": "আমি এগুলি লিখেছি।"
     },
     "reviewConfirm": {
-      "hi": "क्या सब सही है? हाँ या नहीं बोलें।",
-      "en": "Is everything correct? Say yes or no.",
-      "bn": "সব কি ঠিক আছে? হ্যাঁ বা না বলুন।"
+      "hi": "क्या सब सही है?",
+      "en": "Is everything correct?",
+      "bn": "সব কি ঠিক আছে?"
     },
     "whichChange": {
       "hi": "कौन-सा जवाब बदलना है?",
@@ -428,14 +428,9 @@
       "bn": "কীভাবে কাজ করে"
     },
     "changeOrCancel": {
-      "hi": "क्या आप कुछ बदलना चाहते हैं, या फ़ॉर्म रद्द करना है? \"बदलना\" या \"रद्द\" बोलें।",
-      "en": "Do you want to change something, or cancel the form? Say \"change\" or \"cancel\".",
-      "bn": "আপনি কি কিছু বদলাতে চান, নাকি ফর্ম বাতিল করবেন? \"বদল\" বা \"বাতিল\" বলুন।"
-    },
-    "newValue": {
-      "hi": "\"{field}\" का नया जवाब क्या है?",
-      "en": "What should the new answer for \"{field}\" be?",
-      "bn": "\"{field}\"-এর নতুন উত্তর কী?"
+      "hi": "कोई बात नहीं। क्या आप कुछ बदलना चाहेंगे, या पूरा फ़ॉर्म रद्द करना है?",
+      "en": "No problem. Would you like to change something, or cancel the whole form?",
+      "bn": "সমস্যা নেই। কিছু বদলাবেন, নাকি পুরো ফর্ম বাতিল করবেন?"
     },
     "confirmed": {
       "hi": "ठीक है, आपके जवाब पक्के हो गए।",
@@ -1106,6 +1101,106 @@
       "hi": "क्रेडिट स्कोर (नमूना) के अनुसार सालाना ब्याज {low}% से {high}%। {short} से {long} महीनों में चुकाएँ। यह प्रोटोटाइप है: कोई लोन नहीं मिलता।",
       "en": "Sample yearly interest from {low}% to {high}%, set by the sample credit score. Repay over {short} to {long} months. A prototype: no loan is given.",
       "bn": "নমুনা ক্রেডিট স্কোর অনুযায়ী বার্ষিক সুদ {low}% থেকে {high}%। {short} থেকে {long} মাসে শোধ করুন। এটি প্রোটোটাইপ: কোনো লোন দেওয়া হয় না।"
+    },
+    "sure": {
+      "hi": "ज़रूर।",
+      "en": "Sure.",
+      "bn": "অবশ্যই।"
+    },
+    "changedIntro": {
+      "hi": "मैंने बदलाव कर दिया है।",
+      "en": "I have made the change.",
+      "bn": "আমি বদলে দিয়েছি।"
+    },
+    "changedConfirm": {
+      "hi": "क्या अब यह सही है?",
+      "en": "Is it correct now?",
+      "bn": "এখন কি ঠিক আছে?"
+    },
+    "didNotHear": {
+      "hi": "मुझे सुनाई नहीं दिया।",
+      "en": "I did not catch that.",
+      "bn": "আমি শুনতে পাইনি।"
+    },
+    "minimize": {
+      "hi": "छोटा करें",
+      "en": "Minimize",
+      "bn": "ছোট করুন"
+    },
+    "trailFilled": {
+      "hi": "भरा: {field}",
+      "en": "Filled: {field}",
+      "bn": "লেখা হল: {field}"
+    },
+    "trailPressed": {
+      "hi": "दबाया: {field}",
+      "en": "Pressed: {field}",
+      "bn": "চাপা হল: {field}"
+    },
+    "trailRestored": {
+      "hi": "वापस किया: {field}",
+      "en": "Restored: {field}",
+      "bn": "আগের মতো: {field}"
+    },
+    "welcomeAsk": {
+      "hi": "नमस्ते। आप कौन-सी भाषा पसंद करेंगे?",
+      "en": "Welcome. Which language do you prefer?",
+      "bn": "স্বাগতম। আপনি কোন ভাষা পছন্দ করবেন?"
+    },
+    "welcomeSpoken": {
+      "hi": "Kiranpath Bank में आपका स्वागत है। मैं साथी हूँ, और बोलकर लोन के आवेदन में आपकी मदद कर सकती हूँ।",
+      "en": "Welcome to Kiranpath Bank. I am Sathi, and I can help you apply for a loan by speaking.",
+      "bn": "Kiranpath Bank-এ আপনাকে স্বাগতম। আমি সাথী, কথা বলেই লোনের আবেদনে আপনাকে সাহায্য করতে পারি।"
+    },
+    "tourStartTitle": {
+      "hi": "साथी से मिलिए",
+      "en": "Meet Sathi",
+      "bn": "সাথীর সঙ্গে পরিচয়"
+    },
+    "tourStartText": {
+      "hi": "यह साथी है। इसे दबाएँ और आम तरीक़े से बोलें। आप इसे खिसका या छोटा कर सकते हैं।",
+      "en": "This is Sathi. Tap it and just talk, the way you normally would. You can drag it or minimize it.",
+      "bn": "এটি সাথী। চাপুন আর স্বাভাবিকভাবে কথা বলুন। এটি সরাতে বা ছোট করতে পারেন।"
+    },
+    "tourFillTitle": {
+      "hi": "लोन शुरू करें",
+      "en": "Start your loan",
+      "bn": "লোন শুরু করুন"
+    },
+    "tourFillText": {
+      "hi": "लोन यहाँ से शुरू होता है। आपका हर जवाब भरता जाता है, और आख़िर में आप जाँचते हैं।",
+      "en": "The loan begins here. Each answer you speak fills in, and you check them at the end.",
+      "bn": "লোন এখান থেকে শুরু। আপনার প্রতিটি উত্তর লেখা হয়, আর শেষে আপনি মিলিয়ে নেন।"
+    },
+    "tourSafeTitle": {
+      "hi": "नियंत्रण आपके हाथ में",
+      "en": "You stay in control",
+      "bn": "নিয়ন্ত্রণ আপনার হাতে"
+    },
+    "tourSafeText": {
+      "hi": "मदद के लिए यहाँ संपर्क करें। साथी कुछ भी दबाने से पहले पूछती है; OTP, फ़ाइल, सहमति और ई-साइन आप करते हैं।",
+      "en": "Reach us here for help. Sathi asks before pressing anything; OTP, files, consent and e-sign are yours.",
+      "bn": "সাহায্যের জন্য এখানে যোগাযোগ করুন। সাথী চাপার আগে জিজ্ঞাসা করে; OTP, ফাইল, সম্মতি ও ই-সই আপনার।"
+    },
+    "tourNext": {
+      "hi": "आगे",
+      "en": "Next",
+      "bn": "পরবর্তী"
+    },
+    "tourDone": {
+      "hi": "शुरू करें",
+      "en": "Start",
+      "bn": "শুরু করুন"
+    },
+    "tourSkip": {
+      "hi": "छोड़ें",
+      "en": "Skip",
+      "bn": "বাদ দিন"
+    },
+    "expand": {
+      "hi": "साथी खोलें",
+      "en": "Open Sathi",
+      "bn": "সাথী খুলুন"
     }
   },
   "screens": [
@@ -1297,6 +1392,16 @@
               "আমার নাম",
               "নাম"
             ]
+          },
+          "ask": {
+            "hi": "सबसे पहले, आपका नाम क्या है?",
+            "en": "First, what is your name?",
+            "bn": "প্রথমে বলুন, আপনার নাম কী?"
+          },
+          "said": {
+            "hi": "आपका नाम {value} है।",
+            "en": "Your name is {value}.",
+            "bn": "আপনার নাম {value}।"
           }
         },
         {
@@ -1355,6 +1460,16 @@
               "আমার দোকান",
               "আমার কাজ"
             ]
+          },
+          "ask": {
+            "hi": "आप क्या काम या दुकान करते हैं?",
+            "en": "What work or shop do you have?",
+            "bn": "আপনি কী কাজ বা দোকান করেন?"
+          },
+          "said": {
+            "hi": "आपका काम {value} है।",
+            "en": "Your business is {value}.",
+            "bn": "আপনার ব্যবসা {value}।"
           }
         },
         {
@@ -1395,6 +1510,16 @@
               "আয়",
               "রোজগার"
             ]
+          },
+          "ask": {
+            "hi": "आप महीने में लगभग कितना कमाते हैं?",
+            "en": "About how much do you earn in a month?",
+            "bn": "মাসে আপনি আনুমানিক কত আয় করেন?"
+          },
+          "said": {
+            "hi": "आप महीने में {value} कमाते हैं।",
+            "en": "You earn {value} a month.",
+            "bn": "আপনি মাসে {value} আয় করেন।"
           }
         },
         {
@@ -1531,6 +1656,16 @@
               "কোন কিস্তি নেই",
               "emi নেই"
             ]
+          },
+          "ask": {
+            "hi": "क्या आप अभी किसी लोन की किस्त भरते हैं? हर महीने की रकम बताइए, या कहिए कोई नहीं।",
+            "en": "Are you paying any loan instalment now? Tell me how much each month, or say none.",
+            "bn": "আপনি কি এখন কোনো লোনের কিস্তি দেন? মাসে কত বলুন, না থাকলে বলুন কিছু নেই।"
+          },
+          "said": {
+            "hi": "आपकी मौजूदा किस्त महीने की {value} है।",
+            "en": "Your current instalments are {value} a month.",
+            "bn": "আপনার বর্তমান কিস্তি মাসে {value}।"
           }
         },
         {
@@ -1577,7 +1712,17 @@
             ]
           },
           "min": 100,
-          "max": 1000000000
+          "max": 1000000000,
+          "ask": {
+            "hi": "आप कितना लोन लेना चाहेंगे?",
+            "en": "How much money would you like to borrow?",
+            "bn": "আপনি কত টাকা লোন নিতে চান?"
+          },
+          "said": {
+            "hi": "आप {value} का लोन लेना चाहते हैं।",
+            "en": "You would like to borrow {value}.",
+            "bn": "আপনি {value} লোন নিতে চান।"
+          }
         },
         {
           "id": "purpose",
@@ -1630,6 +1775,16 @@
               "উদ্দেশ্য হলো",
               "উদ্দেশ্য"
             ]
+          },
+          "ask": {
+            "hi": "यह पैसा किस काम में लगाएँगे?",
+            "en": "What will you use the money for?",
+            "bn": "এই টাকা কোন কাজে লাগাবেন?"
+          },
+          "said": {
+            "hi": "पैसा इस काम के लिए है: {value}।",
+            "en": "The money is for {value}.",
+            "bn": "টাকাটি লাগবে এই কাজে: {value}।"
           }
         },
         {
@@ -1748,6 +1903,16 @@
               "মাস",
               "মেয়াদ"
             ]
+          },
+          "ask": {
+            "hi": "और इसे कितने समय में चुकाना चाहेंगे? तीन, छह, नौ या बारह महीने ले सकते हैं।",
+            "en": "And over how long would you like to repay it? You can take three, six, nine or twelve months.",
+            "bn": "আর কত সময়ে শোধ করতে চান? তিন, ছয়, নয় বা বারো মাস নিতে পারেন।"
+          },
+          "said": {
+            "hi": "आप इसे {value} में चुकाएँगे।",
+            "en": "You will repay it over {value}.",
+            "bn": "আপনি এটি {value}-এ শোধ করবেন।"
           }
         },
         {

@@ -61,7 +61,7 @@ describe('one statement, several details', () => {
     say('no')
     session.prompt(ctx)
     say('one year')
-    expect(session.prompt(ctx).readback![0]).toEqual({ fieldId: 'name', text: 'Your name: Sathi.' })
+    expect(session.prompt(ctx).readback![0]).toEqual({ fieldId: 'name', text: 'Your name is Sathi.' })
     expect(say('yes').say).toBe(pack.ui.confirmed.en)
   })
 })

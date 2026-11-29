@@ -19,6 +19,9 @@ export interface Field {
   actions: (typeof ACTIONS)[number][]
   label: Text
   explain: Text
+  /** The question Sathi asks for this box, and how it says the answer back. */
+  ask?: Text
+  said?: Text
   options?: { value: string; label: Text; phrases?: Phrases }[]
   /** Words that come just before a spoken value, e.g. "my name is". */
   capture?: Phrases
