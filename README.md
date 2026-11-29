@@ -16,7 +16,7 @@ Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 
 ## Live copy
 
-**https://loan-sathi-six.vercel.app** (open in Chrome; no login or keys).
+**https://loan-sathi-prototype.vercel.app** (open in Chrome; no login or keys).
 
 `vercel.json` builds the same app as static files on Vercel with the same security headers. The Docker setup above stays the reference.
 

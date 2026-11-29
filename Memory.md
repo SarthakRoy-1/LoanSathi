@@ -70,6 +70,8 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: the language is asked on every load; the walkthrough only until finished or skipped once on that browser
 - 2026-11-29: Google Safe Browsing flagged the live site. Added a "Prototype" label to every page; document uploads and OTP typing replaced by sample buttons only the user presses. Fixed: Approve stayed blocked after the consent tick, and a pointed-at button could not be tapped with Sathi minimized
 
+- 2026-11-29: added the address loan-sathi-prototype.vercel.app (same project) after the cleanup; it loaded in Chrome without a warning. The old address was flagged by Google
+
 ## In progress
 
 - Real microphone test of the full journey in Hindi, English and Bengali, on the laptop and a phone
