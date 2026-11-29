@@ -39,7 +39,7 @@ describe('guard', () => {
 })
 
 describe('parseReply', () => {
-  it.each(['yes', 'Yes.', 'yes please', 'हाँ', 'हां जी', 'जी हाँ।', 'haan ji', 'হ্যাঁ', 'হ্যা', 'জি হ্যাঁ', 'Yes. Yes. Yes.', 'हाँ हाँ', 'হ্যাঁ হ্যাঁ', 'यस', 'ইয়েস', 'Yeah.', 'yep', 'yup', 'ya ya', 'yes sir', 'okay yes', 'yes okay sure', 'sure, yes please', 'Yes, do it.', 'yes please fill it', 'yes correct thank you', 'haan yes', 'कर दो', 'করে দিন'])('yes: %s', (text) => {
+  it.each(['yes', 'Yes.', 'yes please', 'हाँ', 'हां जी', 'जी हाँ।', 'haan ji', 'হ্যাঁ', 'হ্যা', 'জি হ্যাঁ', 'Yes. Yes. Yes.', 'हाँ हाँ', 'হ্যাঁ হ্যাঁ', 'यस', 'ইয়েস', 'Yeah.', 'yep', 'yup', 'ya ya', 'yes sir', 'okay yes', 'yes okay sure', 'sure, yes please', 'Yes, do it.', 'yes please fill it', 'yes correct thank you', 'haan yes', 'ok', 'Okay.', 'sure', 'ok sir', 'do it', 'go ahead', 'please go ahead', 'ठीक है', 'जी ठीक है', 'ওকে', 'ঠিক আছে', 'कर दो', 'করে দিন'])('yes: %s', (text) => {
     expect(parseReply(text)).toBe('yes')
   })
 
@@ -47,7 +47,7 @@ describe('parseReply', () => {
     expect(parseReply(text)).toBe('no')
   })
 
-  it.each(['', '   ', 'ok', 'hmm', 'what', 'yesterday', 'sure', 'do it', 'go ahead', 'yes but change it', 'yes what', 'yes fifty thousand', 'maybe yes', 'हाँ लेकिन रकम बदलो', 'কী'])(
+  it.each(['', '   ', 'hmm', 'what', 'yesterday', 'is it ok', 'sure?', 'correct it', 'ठीक करो', 'ঠিক করুন', 'अच्छा', 'আচ্ছা', 'जी', 'ok but change it', 'yes but change it', 'yes what', 'yes fifty thousand', 'maybe yes', 'हाँ लेकिन रकम बदलो', 'কী'])(
     'unclear: "%s"',
     (text) => {
       expect(parseReply(text)).toBe('unclear')
@@ -88,8 +88,9 @@ describe('parseReply combinations', () => {
         for (const text of [n, `${n} ${n}`, ...yes.flatMap((y) => [`${y} ${n}`, `${n} ${y}`]), ...polite.map((p) => `${p} ${n}`)])
           expect([text, parseReply(text)]).toEqual([text, 'no'])
     })
-    it(`${lang}: polite words alone do not change anything`, () => {
-      for (const p of polite.filter((p) => !p.startsWith('कर ') && !p.startsWith('করে'))) expect([p, parseReply(p)]).toEqual([p, 'unclear'])
+    it(`${lang}: politeness alone is not a yes, an agreeing phrase is`, () => {
+      const only = ['please', 'sir', 'जी', 'प्लीज़', 'জি', 'প্লিজ']
+      for (const p of polite) expect([p, parseReply(p)]).toEqual([p, only.includes(p) ? 'unclear' : 'yes'])
     })
   }
 })

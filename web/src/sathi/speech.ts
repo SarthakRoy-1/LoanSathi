@@ -78,21 +78,31 @@ export function listen(lang: Lang, onText: (text: string) => void, onEnd: (error
   }
 }
 
+// Asking for the list early makes the browser load it before the first thing is spoken.
+globalThis.speechSynthesis?.getVoices()
+
+type Found = { matches: SpeechSynthesisVoice[]; any: boolean }
+
+/** Languages this device showed no voice for after a wait; they are not waited for again. */
+const gaveUp = new Set<Lang>()
+
 /**
  * The voices for a language. Browsers add voices late, online ones last, and speaking early uses the wrong accent,
  * so this waits a moment until a matching one appears.
  */
-function voicesFor(synth: SpeechSynthesis, lang: Lang): Promise<{ matches: SpeechSynthesisVoice[]; any: boolean }> {
+function voicesFor(synth: SpeechSynthesis, lang: Lang): Found | Promise<Found> {
   const look = () => {
     const all = synth.getVoices()
     return { matches: all.filter((v) => v.lang.toLowerCase().startsWith(lang)), any: all.length > 0 }
   }
-  if (look().matches.length) return Promise.resolve(look())
+  if (look().matches.length || gaveUp.has(lang)) return look()
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer)
       synth.removeEventListener('voiceschanged', changed)
-      resolve(look())
+      const found = look()
+      if (!found.matches.length) gaveUp.add(lang)
+      resolve(found)
     }
     const changed = () => look().matches.length && done()
     const timer = setTimeout(done, 1500)
@@ -114,8 +124,11 @@ export async function speak(text: string, lang: Lang): Promise<boolean> {
   if (!synth) return false
   synth.cancel()
   const mine = ++latest
-  const { matches, any } = await voicesFor(synth, lang)
+  let found = voicesFor(synth, lang)
+  // Waited for only when needed: iPhones may stay silent unless speech starts inside the tap itself.
+  if (found instanceof Promise) found = await found
   if (mine !== latest) return true
+  const { matches, any } = found
   const [voice] = matches.sort((a, b) => quality(b, lang) - quality(a, lang))
   if (any && !voice) return false
 

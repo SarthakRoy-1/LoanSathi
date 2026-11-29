@@ -83,7 +83,7 @@ describe('do it for me', () => {
     expect(say(YES[lang]).acts).toMatchObject([{ fieldId: 'loan_next', action: 'next' }])
   })
 
-  it.each(['no', 'hmm', 'maybe', 'ok'])('does not confirm after "%s", and asks change or cancel', (reply) => {
+  it.each(['no', 'hmm', 'maybe', 'अच्छा'])('does not confirm after "%s", and asks change or cancel', (reply) => {
     const { session, say, values } = answerAll()
     const before = { ...values }
     const out = say(reply)

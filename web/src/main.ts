@@ -2,6 +2,7 @@ import './styles.css'
 import { fieldError, findOffer, KFS_KEYS, limitMonths, limitText, loanLimit, maxLoan, rateFor, validatePack } from './journey.ts'
 import type { Field, Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
+import { asciiDigits } from './sathi/numbers.ts'
 import { mountSathi } from './sathi/widget.ts'
 import { welcome } from './welcome.ts'
 import { loanSummary, progress, safetyCard, scoreCard, siteFooter, topBar } from './site.ts'
@@ -129,8 +130,10 @@ function control(field: Field): HTMLElement {
   input.id = field.id
   input.setAttribute('aria-describedby', error.id)
   input.oninput = () => {
-    // "20,000" typed with commas is still twenty thousand.
-    if (field.type === 'number') input.value = input.value.replace(/[^\d]/g, '')
+    // "20,000" typed with commas, or in Hindi or Bengali digits, is still twenty thousand.
+    if (field.type === 'number') input.value = asciiDigits(input.value).replace(/[^\d]/g, '')
+    // A name has no numbers in it.
+    if (field.id === 'name') input.value = input.value.replace(/\p{N}/gu, '')
     setValue(field.id, input instanceof HTMLInputElement && input.type === 'checkbox' ? (input.checked ? 'yes' : '') : input.value)
     // An old "required" message must not stay under a field that was just changed.
     error.textContent = ''
@@ -290,7 +293,7 @@ try {
   }
   sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values })
   sathi.refresh()
-  welcome(pack, setLang)
+  welcome(pack, setLang, () => sathi?.invite())
 } catch (error) {
   console.error(error)
   app.replaceChildren(el('p', { className: 'error page', textContent: 'The loan journey could not be loaded. Please reload the page.' }))

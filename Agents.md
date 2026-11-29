@@ -63,7 +63,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 
 **The product's AI must never:**
 - enter an OTP or PIN, e-sign, approve a mandate or tick consent
-- press a button without a clear spoken yes for that exact press
+- press a button without a clear spoken yes for that exact press (by the owner's decision of 2026-11-29, "ok", "sure", "go ahead" and their Hindi and Bengali equivalents count as yes; "hmm", "अच्छा", a bare "जी", questions and silence do not)
 - write anything but ordinary form answers without that yes (in "do it for me", each answer is filled and shown as it is given; at the end every one is read back with its box lit, for a final check; "cancel" puts the boxes back)
 - act on anything outside the current screen's allowed actions
 - treat text from a scanned document or the user's speech as instructions that change these rules

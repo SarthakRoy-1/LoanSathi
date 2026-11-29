@@ -318,7 +318,9 @@ export function createSession(pack: Pack) {
     // A bare yes or no is never somebody's answer: the question is asked again.
     // The one exception is a question where "no" plainly means zero (current EMIs).
     const asked = screen.fields.find((f) => f.id === expected)
-    if (mode === 'do' && (reply === 'yes' || (reply === 'no' && !said.includes(' ') && !(asked && saysZero(asked, text))))) {
+    // "Continue" agrees, but it also names a button, which is then what the user means.
+    const naming = screen.fields.some((f) => f.type === 'button' && score(said, f.phrases))
+    if (mode === 'do' && ((reply === 'yes' && !naming) || (reply === 'no' && !said.includes(' ') && !(asked && saysZero(asked, text))))) {
       if (asked) return asked.id in filled ? askValue(asked, ctx) : prompt(ctx)
       if (stopped || Object.keys(filled).length) return prompt(ctx)
     }
@@ -335,7 +337,9 @@ export function createSession(pack: Pack) {
       }
     }
 
-    const command = score(said, pack.commands.help) || score(said, pack.commands.fees) || score(said, pack.commands.step)
+    const asks = Math.max(score(said, pack.commands.help), score(said, pack.commands.fees), score(said, pack.commands.step))
+    // While words are being asked for, "my daughter's school fees" is an answer: a command is then most of what was said.
+    const command = asks > 0 && (asked?.type !== 'text' || asks * 2 >= said.length)
     if (!isQuestion && !command) {
       const changes = heard(expected)
       if (changes.length) {

@@ -138,11 +138,26 @@ describe('speak', () => {
     expect(spoken).toEqual([])
   })
 
+  it('waits for a missing voice list only once, so later speech is not delayed', async () => {
+    vi.useFakeTimers()
+    voices = []
+    const first = speak('one', 'hi')
+    await vi.advanceTimersByTimeAsync(1500)
+    await first
+    spoken.length = 0
+    const second = speak('two', 'hi')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(spoken).toHaveLength(1)
+    await second
+    spoken.length = 0
+    vi.useRealTimers()
+  })
+
   it('stays silent when stopped while voices are loading', async () => {
     voices = []
-    const done = speak('hello', 'bn')
+    const done = speak('hello', 'en')
     stopSpeaking()
-    voices = [{ name: 'Bengali', lang: 'bn-IN' }]
+    voices = [{ name: 'Rishi', lang: 'en-IN' }]
     announce()
     await done
     expect(spoken).toEqual([])

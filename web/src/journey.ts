@@ -244,6 +244,6 @@ export function fieldError(field: Field, value: string): 'required' | 'invalid' 
     const n = Number(v)
     return Number.isInteger(n) && n >= (field.min ?? 0) && n <= (field.max ?? Infinity) ? null : 'invalid'
   }
-  if (field.pattern && !new RegExp(`^(?:${field.pattern})$`).test(v)) return 'invalid'
+  if (field.pattern && !new RegExp(`^(?:${field.pattern})$`, 'u').test(v)) return 'invalid'
   return v.length > 80 ? 'invalid' : null
 }

@@ -64,6 +64,10 @@ Not needed before building starts. Once it does, **update this after every task*
 
 - 2026-11-29: score meter, rate and instalment now appear after the loan details step (shown and spoken on e-KYC), not while the form is filled
 
+- 2026-11-29: walkthrough card stays on short screens in all languages and says when the device has no voice; voice list loads early and a missing voice is waited for once. Voice not yet checked on a phone
+
+- 2026-11-29: "Tap here to start" arrow after the walkthrough; Sathi waits on upload screens; mic off/on and close/reopen carry on where it stopped; more yes/no and command phrases (bare "ok" or "sure" still not a yes); text boxes take words and number boxes numbers; stronger speech clean-up. Typed and simulated speech only
+
 ## In progress
 
 - Real microphone test of the full journey in Hindi, English and Bengali, on the laptop and a phone
@@ -86,6 +90,7 @@ Not needed before building starts. Once it does, **update this after every task*
 | 2026-11-28 | Realistic look, but the prototype notice stays (small) | Hiding it would mislead judges and users |
 | 2026-11-27 | Full lender-site look, still no login or accounts, demo notice kept | Judges should see a believable product without a false claim |
 | 2026-11-29 | Sample score meter animates once per application (about 2 s), skipped for reduced motion | User asked |
+| 2026-11-29 | "ok", "sure", "go ahead", "ठीक है", "ঠিক আছে" and similar count as yes (user asked; loosens the earlier rule). A no word anywhere still wins; questions, hesitations and silence are not yes | Users answer this way |
 
 ## Known problems
 

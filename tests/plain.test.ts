@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Lang, Pack } from '../web/src/journey.ts'
+import { fieldError } from '../web/src/journey.ts'
 import { plain } from '../web/src/sathi/plain.ts'
 import { createSession } from '../web/src/sathi/session.ts'
 
@@ -37,6 +38,26 @@ describe('the way people really talk', () => {
     ['bn', 'name', 'আচ্ছা আমার নাম হচ্ছে সুনীতা', 'সুনীতা'],
     ['bn', 'monthly_income', 'ওই মাসে মোটামুটি পনেরো হাজার মতো হয়', '15000'],
     ['bn', 'loan_amount', 'আমার আসলে বিশ হাজার টাকার মতো লাগবে', '20000'],
+    ['en', 'name', 'I am I am ta-ta-Tara', 'Tara'],
+    ['en', 'name', 'Sunita, no no, Anita', 'Anita'],
+    ['en', 'name', 'hello sir myself Ramesh Kumar', 'Ramesh Kumar'],
+    ['en', 'name', 'Ramesh Kumar is my name', 'Ramesh Kumar'],
+    ['en', 'business', 'I work as a tailor from home', 'tailor'],
+    ['en', 'business', 'so I sell vegetables near the station', 'sell vegetables'],
+    ['en', 'business', 'it is a tea stall, sorry, a sweet shop', 'sweet shop'],
+    ['en', 'business', 'I run my own small beauty parlour', 'beauty parlour'],
+    ['en', 'purpose', 'I want to I want to open a shop', 'open a shop'],
+    ['en', 'purpose', 'actually it is for my daughter school fees', 'my daughter school fees'],
+    ['en', 'purpose', 'mmm for buying cloth material please', 'buying cloth material'],
+    ['en', 'monthly_income', 's-s-seventeen thousand or rather eighteen thousand', '18000'],
+    ['en', 'monthly_income', 'fifteen thousand, no wait, sixteen thousand', '16000'],
+    ['hi', 'name', 'सुनीता मेरा नाम है', 'सुनीता'],
+    ['hi', 'name', 'जी सुनीता ना ना अनीता', 'अनीता'],
+    ['hi', 'business', 'यानी मेरी चाय की दुकान है', 'चाय की दुकान'],
+    ['hi', 'monthly_income', '२०००० रुपये', '20000'],
+    ['bn', 'name', 'সুনীতা আমার নাম', 'সুনীতা'],
+    ['bn', 'monthly_income', 'দশ হাজার, না না, বারো হাজার', '12000'],
+    ['bn', 'business', 'অ্যাঁ আমার চায়ের দোকান আছে', 'চায়ের দোকান'],
   ] as const)('%s %s: "%s"', (lang, asked, text, value) => {
     expect(heard(lang, asked, text)[asked]).toBe(value)
   })
@@ -59,5 +80,25 @@ describe('the way people really talk', () => {
     expect(plain('tailoring shop', 'business')).toBe('tailoring shop')
     expect(plain('twenty thousand', 'loan_amount')).toBe('twenty thousand')
     expect(plain('कोई नहीं', 'existing_emi')).toBe('कोई नहीं')
+  })
+})
+
+describe('each box takes only its own kind of answer', () => {
+  it.each([
+    ['name', 'twenty thousand'], ['name', '12345'], ['name', 'Sunita 2'], ['business', '20000'], ['business', 'fifteen thousand rupees'], ['purpose', '30000'],
+    ['monthly_income', 'Sunita'], ['loan_amount', 'tailoring work'], ['tenure', 'sewing machine'],
+  ])('%s does not take "%s"', (asked, text) => {
+    expect(heard('en', asked, text)[asked]).toBeUndefined()
+  })
+
+  it.each([['business', '24 hour medical shop'], ['purpose', 'pay 20000 school fees']])('%s keeps words that include a number: "%s"', (asked, text) => {
+    const field = loan.fields.find((f) => f.id === asked)!
+    expect(fieldError(field, text)).toBeNull()
+  })
+
+  it('checks typed text too, in every script', () => {
+    const name = loan.fields.find((f) => f.id === 'name')!
+    for (const good of ['Sunita Das', 'सुनीता देवी', 'সুনীতা দাস', "D'Souza", 'A. K. Roy']) expect(fieldError(name, good)).toBeNull()
+    for (const bad of ['123', 'Sunita2', '@@@']) expect(fieldError(name, bad)).toBe('invalid')
   })
 })

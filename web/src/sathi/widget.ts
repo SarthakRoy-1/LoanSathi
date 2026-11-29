@@ -27,7 +27,7 @@ export interface Host {
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
 
-export function mountSathi(host: Host): { refresh(): void } {
+export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   const t = (key: string) => host.pack.ui[key][host.lang()]
   let open = false
   let micOn = false
@@ -39,6 +39,10 @@ export function mountSathi(host: Host): { refresh(): void } {
   let silences = 0
   /** The last thing asked, so it can be asked again. */
   let asked: Out = { say: '' }
+  /** What Sathi was still saying when it was cut off, so it can carry on from there. */
+  let left: Out | undefined
+  /** The screen and language Sathi was closed on. */
+  let closedOn = ''
   let minimized = false
   let shownFor = ''
   let cancelListening = () => {}
@@ -85,7 +89,15 @@ export function mountSathi(host: Host): { refresh(): void } {
   panel.setAttribute('aria-label', 'Sathi')
   // Dims the page and takes stray taps, so nothing behind Sathi is pressed by accident.
   const scrim = el('div', { id: 'sathi-scrim', className: 'sathi-scrim', hidden: true })
-  document.body.append(scrim, panel, pill, fab)
+  /** An arrow saying where to start, shown after the walkthrough until Sathi is first used. */
+  const invite = el('button', { type: 'button', id: 'sathi-invite', className: 'sathi-invite', hidden: true })
+  document.body.append(scrim, panel, pill, fab, invite)
+
+  function placeInvite() {
+    const at = fab.getBoundingClientRect()
+    invite.style.right = `${Math.max(innerWidth - at.right, 8)}px`
+    invite.style.bottom = `${innerHeight - at.top + 8}px`
+  }
 
   const onOtp = () => document.activeElement?.id === 'otp'
 
@@ -139,6 +151,23 @@ export function mountSathi(host: Host): { refresh(): void } {
     stopSpeaking()
   }
 
+  /** True while this screen needs a document that only the user can add. */
+  const awaitingFile = () => session.mode !== null
+    && (host.screen()?.fields ?? []).some((f) => f.type === 'upload' && !host.values()[f.id])
+
+  /** Stays quiet, with the mic closed, until the document is there. */
+  function waitForFile() {
+    note.textContent = t('waitUpload')
+    setState('paused')
+  }
+
+  /** Carries on from where Sathi was cut off, or puts the last question again. */
+  function resume() {
+    const out = left ?? asked
+    if (out.say) void say(out, true)
+    else hear()
+  }
+
   function hear() {
     if (!open || !micOn) return setState('ready')
     if (onOtp()) return setState('paused')
@@ -161,6 +190,7 @@ export function mountSathi(host: Host): { refresh(): void } {
           note.textContent = t(error === 'not-allowed' ? 'micDenied' : 'micUnavailable')
           return setState('ready')
         }
+        if (awaitingFile()) return waitForFile()
         // Nothing was heard: wait a little, then ask again, and after that leave it to the buttons.
         if (session.asking === 'yesno') note.textContent = t('sayYesNo')
         if (++silences >= 6) {
@@ -191,6 +221,7 @@ export function mountSathi(host: Host): { refresh(): void } {
     interrupt()
     const mine = turn
     if (!again) asked = { say: out.readback?.at(-1)?.text ?? out.say, highlight: out.readback ? undefined : out.highlight }
+    left = out
     clearHighlight()
     if (out.highlight) highlight(out.highlight)
     allow()
@@ -199,9 +230,11 @@ export function mountSathi(host: Host): { refresh(): void } {
     caption.textContent = out.say
     setState('speaking')
     let spoken = await speak(out.say, host.lang())
-    for (const part of out.readback ?? []) {
+    const parts = out.readback ?? []
+    for (const [i, part] of parts.entries()) {
       // Closing Sathi, pressing the mic or leaving the screen stops the reading.
       if (mine !== turn) return
+      left = { say: part.text, highlight: part.fieldId, readback: parts.slice(i + 1) }
       clearHighlight()
       if (part.fieldId) highlight(part.fieldId)
       allow()
@@ -210,8 +243,10 @@ export function mountSathi(host: Host): { refresh(): void } {
       spoken = (await Promise.all([speak(part.text, host.lang()), new Promise((done) => setTimeout(done, 1200))]))[0]
     }
     if (mine !== turn) return
+    left = undefined
     if (!spoken) note.textContent = t('noVoice')
-    hear()
+    if (awaitingFile()) waitForFile()
+    else hear()
   }
 
   function respond(out: Out) {
@@ -302,6 +337,7 @@ export function mountSathi(host: Host): { refresh(): void } {
     }))
     privacy.textContent = t('privacy')
     shrink.setAttribute('aria-label', t('minimize'))
+    invite.replaceChildren(el('span', { textContent: t('tapToStart') }), icon('back'))
     pill.replaceChildren(icon('mic'), bars(), el('span', { textContent: t('sathiName') }))
     pill.setAttribute('aria-label', t('expand'))
     undoButton.textContent = t('undo')
@@ -344,6 +380,9 @@ export function mountSathi(host: Host): { refresh(): void } {
   function setOpen(next: boolean) {
     if (next) host.showHome()
     interrupt()
+    invite.hidden = true
+    const here = `${host.screen()?.id}:${host.lang()}`
+    if (!next) closedOn = here
     minimized = false
     pill.hidden = true
     trail.replaceChildren()
@@ -364,6 +403,8 @@ export function mountSathi(host: Host): { refresh(): void } {
     if (!open) return
     close.focus()
     if (!canListen()) note.textContent = t('micUnavailable')
+    // Opened again on the same step, the conversation carries on instead of starting over.
+    if (session.mode !== null && closedOn === here) return void say(left ?? session.prompt(context()))
     const out = session.enter(context())
     void say({ ...out, say: `${t('greeting')} ${out.say}` })
   }
@@ -381,11 +422,16 @@ export function mountSathi(host: Host): { refresh(): void } {
   }
   undoButton.onclick = undoLast
   mic.onclick = () => {
+    // While waiting for a document the mic stays available for a question.
+    const waiting = state === 'paused' && micOn && awaitingFile()
     interrupt()
-    micOn = !micOn
+    micOn = waiting || !micOn
     silences = 0
     note.textContent = ''
-    hear()
+    if (waiting) return hear()
+    if (micOn) return resume()
+    note.textContent = t('tapMic')
+    setState('ready')
   }
   form.onsubmit = (event) => {
     event.preventDefault()
@@ -394,9 +440,18 @@ export function mountSathi(host: Host): { refresh(): void } {
     if (text) handle(text)
   }
 
+  // Sathi falls quiet while the user is choosing a file.
+  document.addEventListener('click', (event) => {
+    if (!open || (event.target as HTMLInputElement).type !== 'file') return
+    interrupt()
+    waitForFile()
+  })
+
   // After the user attaches their own document, Sathi moves on to what comes next.
   document.addEventListener('change', (event) => {
     if (!open || (event.target as HTMLInputElement).type !== 'file') return
+    note.textContent = ''
+    silences = 0
     void say(session.prompt(context()))
   })
 
@@ -412,12 +467,22 @@ export function mountSathi(host: Host): { refresh(): void } {
     if (open && (event.target as HTMLElement).id === 'otp') setTimeout(() => state === 'paused' && hear())
   })
 
+  fab.addEventListener('pointerdown', () => (invite.hidden = true))
+  invite.onclick = () => setOpen(true)
+  addEventListener('resize', () => !invite.hidden && placeInvite())
+
   return {
+    invite() {
+      if (open) return
+      invite.hidden = false
+      placeInvite()
+    },
     refresh() {
       const screen = host.screen()
       const key = `${screen?.id}:${host.lang()}`
       if (key === shownFor) return
       shownFor = key
+      invite.hidden = true
       relabel()
       allow()
       if (!open) return

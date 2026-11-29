@@ -33,6 +33,8 @@ export const spokenAfterLead = (field: Field, text: string) => afterLead(field, 
 /** The value one field takes from words that belong to it. */
 export const readField = (field: Field, text: string, whole = false) => read(field, text, whole)
 
+const CURRENCY = new Set('rupees rupee rs रुपये रुपए रुपया टका টাকা'.split(' ').map(normalize))
+
 const tidy = (value: string) => value.replace(TRAILING, '').trim()
 
 /** "I have a loan with an EMI" is about borrowing, not somebody's name or business. */
@@ -51,8 +53,9 @@ function read(field: Field, text: string, expected: boolean): string | null {
     const rest = afterLead(field, text)
     let value = tidy(rest ?? (expected ? text : ''))
     if (field.id === 'purpose') value = value.replace(AROUND, '')
-    // Nobody's name has a number in it.
-    if (field.id === 'name' && /\p{N}/u.test(value)) return null
+    // Nobody's name has a number in it, and no text box takes an amount on its own.
+    if (field.id === 'name' && (/\p{N}/u.test(value) || parseAmount(value) !== null)) return null
+    if (value && value.split(/\s+/).every((word) => parseAmount(word) !== null || CURRENCY.has(normalize(word)))) return null
     // "For 12 months" after a lead-in is a period, not a name or a purpose.
     if (rest !== null && /^\d/.test(value)) return null
     if (rest !== null && field.id !== 'purpose' && BORROWING.test(value)) return null

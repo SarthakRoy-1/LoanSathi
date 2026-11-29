@@ -61,10 +61,11 @@ function splitHundred(token: string): string[] {
 // Devanagari and Bengali digits both start at offset 0x66 in their 128-character block.
 const digit = (c: string) => String((c.charCodeAt(0) & 0x7f) - 0x66)
 
+export const asciiDigits = (text: string) => text.replace(/[०-९০-৯]/g, digit)
+
 /** The single amount said in the text, or null when there is none, several, or it is unclear. */
 export function parseAmount(text: string): number | null {
-  const plain = text
-    .replace(/[०-९০-৯]/g, digit)
+  const plain = asciiDigits(text)
     .replace(/(\d),(?=\d)/g, '$1')
     .replace(/(\d)\.(?=\d)/g, '$1point')
   const tokens: string[] = []
