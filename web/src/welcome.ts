@@ -121,7 +121,7 @@ export function welcome(pack: Pack, setLang: (lang: Lang) => void, done: () => v
     button.onclick = () => choose(lang)
     return button
   })
-  box.append(logo(), el('h2', { textContent: pack.app }),
+  box.append(el('p', { className: 'prototype-tag', textContent: pack.ui.prototypeTag.en }), logo(), el('h2', { textContent: pack.app }),
     ...LANGS.map((lang) => el('p', { lang, textContent: pack.ui.welcomeAsk[lang] })), ...buttons)
   // Escape keeps the language already shown.
   box.showModal()

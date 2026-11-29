@@ -2,7 +2,7 @@
 import './widget.css'
 import { LANGS } from '../journey.ts'
 import type { Lang, Pack, Screen } from '../journey.ts'
-import { el } from '../dom.ts'
+import { el, STEP_DONE } from '../dom.ts'
 import { icon } from '../icons.ts'
 import { helpIntent, stepIntent } from './brain.ts'
 import type { Intent } from './brain.ts'
@@ -440,20 +440,15 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     if (text) handle(text)
   }
 
-  // Sathi falls quiet while the user is choosing a file.
-  document.addEventListener('click', (event) => {
-    if (!open || (event.target as HTMLInputElement).type !== 'file') return
-    interrupt()
-    waitForFile()
-  })
-
-  // After the user attaches their own document, Sathi moves on to what comes next.
-  document.addEventListener('change', (event) => {
-    if (!open || (event.target as HTMLInputElement).type !== 'file') return
+  // After a step only the user may do (a sample, a consent tick), Sathi moves on, which also frees the next button.
+  const moveOn = () => {
+    if (!open) return
     note.textContent = ''
     silences = 0
     void say(session.prompt(context()))
-  })
+  }
+  document.addEventListener(STEP_DONE, moveOn)
+  document.addEventListener('change', (event) => (event.target as HTMLInputElement).type === 'checkbox' && moveOn())
 
   // Never listen while the user is entering the OTP.
   document.addEventListener('focusin', () => {

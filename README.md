@@ -34,11 +34,11 @@ The home page is a sample bank app (account, loans, cards, deposits, score, help
 When the app opens, choose a language; a short walkthrough follows. Icons are Phosphor (duotone) and the 3D pictures are Microsoft Fluent Emoji, both MIT licensed.
 
 1. Tap **Sathi**, choose **Do it for me**, and say **yes** to start.
-2. **Aadhaar upload:** press **Upload Aadhaar** yourself and pick any sample photo or PDF. It is not read, sent or saved; never use a real Aadhaar. Sathi then offers Continue.
+2. **Sample Aadhaar:** press **Use Sample Aadhar card** yourself. No file is asked for. Sathi then offers Continue.
 3. **Loan details:** say "My name is Sunita and I need 20,000 rupees for a sewing machine", then answer the other questions. "None" means no current EMIs. Each box fills as you speak.
 4. At the end Sathi reads each answer back, lighting up its box. Say **yes** to confirm, or **no**, then **change** or **cancel**.
-5. **e-KYC:** enter any 6 digits as the OTP yourself. Sathi will refuse to do it.
-6. **Bank statement:** pick any sample file yourself. **Auto-debit:** tick and approve yourself.
+5. **e-KYC:** press **Use demo OTP** yourself. Sathi will refuse to do it.
+6. **Bank statement:** press **Use Sample bank statement** yourself. **Auto-debit:** tick and approve yourself.
 7. **Key Fact Statement:** answer the question about the monthly instalment, then tick and e-sign yourself.
 
 Typing in the panel works the same way as speaking.
@@ -62,7 +62,7 @@ This version uses fixed rules, not an AI model, so it is predictable and free to
 
 ## Safety rules
 
-- Sathi never chooses or attaches a file, enters an OTP or PIN, ticks consent, approves auto-debit or e-signs.
+- Sathi never presses a sample-document or demo-OTP button, enters an OTP or PIN, ticks consent, approves auto-debit or e-signs.
 - No button is pressed without a yes. Form answers are filled and shown as you give them, read back box by box at the end, and removed if you cancel. Silence or an unclear reply presses nothing.
 - No AI model invents a loan figure. A fixed formula uses the terms in `journey.json`: a yearly rate set by the sample credit score (11% from 750, 14.5% from 680, 19% below) on the reducing balance, a 2% fee plus 18% GST, and an instalment of at most 50% of monthly income, up to ₹5,00,000. The 50% follows the RBI ceiling on repayments for microfinance households; the EMIs you already pay are asked for and come out of that 50%.
 - After the loan details step, the next screen shows a credit score meter with the rate, instalment and total, and Sathi says the rate and instalment. The score is a random **sample** between 650 and 900, not fetched from CIBIL or any bureau. It is made once per browser, kept in `localStorage` (beside a "walkthrough seen" note, the only things stored), and sets the interest rate, which changes the instalment, the total and the loan limit.

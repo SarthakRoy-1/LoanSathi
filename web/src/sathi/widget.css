@@ -378,14 +378,14 @@ body:not(.sathi-open) .site-footer {
 
 .sathi-highlight {
   /* Clear of the sticky header. */
-  scroll-margin-top: 80px;
+  scroll-margin-top: 112px;
   outline: 3px solid var(--color-highlight);
   outline-offset: 4px;
   box-shadow: 0 0 0 10px rgb(245 158 11 / 0.25);
 }
 
 /* Pointed at, but not the user's to press while Sathi is on. */
-.sathi-highlight:not(.sathi-yours) {
+body.sathi-open .sathi-highlight:not(.sathi-yours) {
   pointer-events: none;
 }
 

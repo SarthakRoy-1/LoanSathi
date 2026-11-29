@@ -68,6 +68,7 @@ Not needed before building starts. Once it does, **update this after every task*
 
 - 2026-11-29: "Tap here to start" arrow after the walkthrough; Sathi waits on upload screens; mic off/on and close/reopen carry on where it stopped; more yes/no and command phrases (bare "ok" or "sure" still not a yes); text boxes take words and number boxes numbers; stronger speech clean-up. Typed and simulated speech only
 - 2026-11-29: the language is asked on every load; the walkthrough only until finished or skipped once on that browser
+- 2026-11-29: Google Safe Browsing flagged the live site. Added a "Prototype" label to every page; document uploads and OTP typing replaced by sample buttons only the user presses. Fixed: Approve stayed blocked after the consent tick, and a pointed-at button could not be tapped with Sathi minimized
 
 ## In progress
 

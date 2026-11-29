@@ -52,7 +52,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 ## 4. What to avoid
 
 - React or other UI frameworks, databases, accounts, login.
-- Any real Aadhaar, PAN, bank or personal data. The two upload boxes accept a file the user picks but never read, send or save it, and each screen says to use a sample.
+- Any real Aadhaar, PAN, bank or personal data. The two document steps and the OTP use made-up samples behind buttons only the user presses; the app asks for no file and accepts no typed OTP.
 - Inventing loan terms or giving advice. Loan figures and the lending limit come only from the fixed formula and the numbers under `terms` in the journey pack, never from an AI model.
 - Claiming a real lender, KYC or e-sign integration. The demo is simulated and says so.
 - Unverified statistics (see the "Do not use" list in CONTEXT.md).

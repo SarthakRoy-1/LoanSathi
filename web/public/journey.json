@@ -403,9 +403,9 @@
       "bn": "কোন উত্তরটি বদলাব?"
     },
     "otpNote": {
-      "hi": "प्रोटोटाइप: कोई भी 6 अंक लिखें। असली OTP कभी न डालें।",
-      "en": "Prototype: enter any 6 digits. Never enter a real OTP.",
-      "bn": "প্রোটোটাইপ: যেকোনো ৬টি সংখ্যা লিখুন। আসল OTP কখনো দেবেন না।"
+      "hi": "प्रोटोटाइप: बनावटी OTP के लिए बटन दबाएँ। कोई असली OTP न भेजा जाता है, न चाहिए।",
+      "en": "Prototype: tap the button for a made-up OTP. No real OTP is sent or needed.",
+      "bn": "প্রোটোটাইপ: বানানো OTP-র জন্য বোতাম চাপুন। কোনো আসল OTP পাঠানো বা দরকার হয় না।"
     },
     "sathiName": {
       "hi": "साथी",
@@ -492,11 +492,6 @@
       "en": "Your current EMIs leave no room for a new loan on this income. If the EMI figure is wrong, correct it.",
       "bn": "আপনার এখনকার EMI-র পরে এই আয়ে নতুন লোনের জায়গা থাকে না। EMI-র অঙ্ক ভুল হলে ঠিক করে দিন।"
     },
-    "aadhaarNote": {
-      "hi": "प्रोटोटाइप: फ़ाइल इसी डिवाइस पर रहती है, पढ़ी या सेव नहीं होती। नमूना लगाएँ, असली आधार कभी नहीं।",
-      "en": "Prototype: your file stays on this device and is not read or saved. Use a sample, never a real Aadhaar.",
-      "bn": "প্রোটোটাইপ: ফাইল এই ডিভাইসেই থাকে, পড়া বা সংরক্ষণ করা হয় না। নমুনা দিন, কখনো আসল আধার নয়।"
-    },
     "scoreTitle": {
       "hi": "क्रेडिट स्कोर (नमूना)",
       "en": "Credit score (sample)",
@@ -521,21 +516,6 @@
       "hi": "प्रोटोटाइप का नमूना स्कोर, CIBIL या किसी क्रेडिट ब्यूरो से नहीं। इससे ब्याज दर तय होती है: 750 या ज़्यादा पर 11%, 680 से 749 पर 14.5%, 680 से कम पर 19%।",
       "en": "A sample score for this prototype, not fetched from CIBIL or any credit bureau. It sets your interest rate: 750 and above 11%, 680 to 749 14.5%, below 680 19%.",
       "bn": "প্রোটোটাইপের নমুনা স্কোর, CIBIL বা কোনো ক্রেডিট ব্যুরো থেকে নয়। এটি সুদের হার ঠিক করে: 750 বা বেশি হলে 11%, 680 থেকে 749 হলে 14.5%, 680-র কম হলে 19%।"
-    },
-    "fileAdded": {
-      "hi": "जुड़ गई: {name}",
-      "en": "Added: {name}",
-      "bn": "যুক্ত হয়েছে: {name}"
-    },
-    "badFile": {
-      "hi": "10 MB तक की फ़ोटो या PDF चुनें।",
-      "en": "Choose a photo or PDF of up to 10 MB.",
-      "bn": "10 MB পর্যন্ত ছবি বা PDF বেছে নিন।"
-    },
-    "uploadNote": {
-      "hi": "प्रोटोटाइप: फ़ाइल इसी डिवाइस पर रहती है, पढ़ी या सेव नहीं होती। नमूना स्टेटमेंट लगाएँ।",
-      "en": "Prototype: your file stays on this device and is not read or saved. Use a sample statement.",
-      "bn": "প্রোটোটাইপ: ফাইল এই ডিভাইসেই থাকে, পড়া বা সংরক্ষণ করা হয় না। নমুনা স্টেটমেন্ট দিন।"
     },
     "yourRate": {
       "hi": "आपकी सालाना ब्याज दर",
@@ -1068,9 +1048,9 @@
       "bn": "নিজের কথা জানান"
     },
     "stepTellText": {
-      "hi": "आधार फ़ाइल और लोन की जानकारी दें, चाहें तो बोलकर।",
-      "en": "Add your Aadhaar file and loan details, by voice if you like.",
-      "bn": "আধার ফাইল ও লোনের তথ্য দিন, চাইলে কথা বলে।"
+      "hi": "नमूना आधार कार्ड चुनें और लोन की जानकारी दें, चाहें तो बोलकर।",
+      "en": "Use the sample Aadhaar card and give your loan details, by voice if you like.",
+      "bn": "নমুনা আধার কার্ড বেছে নিন আর লোনের বিবরণ দিন, চাইলে বলে।"
     },
     "stepCheck": {
       "hi": "जाँच करें",
@@ -1078,9 +1058,9 @@
       "bn": "যাচাই করুন"
     },
     "stepCheckText": {
-      "hi": "OTP खुद डालें और बैंक स्टेटमेंट जोड़ें।",
-      "en": "Enter the OTP yourself and add your bank statement.",
-      "bn": "OTP নিজে দিন ও ব্যাংক স্টেটমেন্ট যুক্ত করুন।"
+      "hi": "डेमो OTP का बटन खुद दबाएँ और नमूना बैंक स्टेटमेंट चुनें।",
+      "en": "Tap for the demo OTP yourself and use the sample bank statement.",
+      "bn": "ডেমো OTP-র বোতাম নিজে চাপুন আর নমুনা ব্যাংক স্টেটমেন্ট বেছে নিন।"
     },
     "stepSign": {
       "hi": "मंज़ूरी दें और साइन करें",
@@ -1218,9 +1198,29 @@
       "bn": "শুরু করতে এখানে চাপুন"
     },
     "waitUpload": {
-      "hi": "आपके दस्तावेज़ का इंतज़ार है। जोड़ते ही मैं आगे बढ़ूँगी।",
-      "en": "Waiting for your document. I will continue once you add it.",
-      "bn": "আপনার নথির অপেক্ষায় আছি। যোগ করলেই আমি এগোব।"
+      "hi": "नमूना बटन दबाएँ, फिर मैं आगे बढ़ूँगी।",
+      "en": "Tap the sample button and I will continue.",
+      "bn": "নমুনা বোতাম চাপুন, তারপর আমি এগোব।"
+    },
+    "prototypeTag": {
+      "hi": "प्रोटोटाइप",
+      "en": "Prototype",
+      "bn": "প্রোটোটাইপ"
+    },
+    "sampleAdded": {
+      "hi": "नमूना जोड़ा गया ✓",
+      "en": "Sample added ✓",
+      "bn": "নমুনা যোগ হয়েছে ✓"
+    },
+    "sampleNote": {
+      "hi": "प्रोटोटाइप: बनावटी नमूना इस्तेमाल होता है। कोई फ़ाइल न माँगी जाती है, न पढ़ी जाती है।",
+      "en": "Prototype: a made-up sample is used. No file is asked for or read.",
+      "bn": "প্রোটোটাইপ: বানানো নমুনা ব্যবহার হয়। কোনো ফাইল চাওয়া বা পড়া হয় না।"
+    },
+    "otpDemo": {
+      "hi": "डेमो OTP इस्तेमाल करें",
+      "en": "Use demo OTP",
+      "bn": "ডেমো OTP ব্যবহার করুন"
     }
   },
   "screens": [
@@ -1274,14 +1274,14 @@
     {
       "id": "aadhaar_upload",
       "title": {
-        "hi": "आधार अपलोड",
-        "en": "Aadhaar upload",
-        "bn": "আধার আপলোড"
+        "hi": "नमूना आधार",
+        "en": "Sample Aadhaar",
+        "bn": "নমুনা আধার"
       },
       "explain": {
-        "hi": "पहले अपनी आधार फ़ाइल जोड़ें।",
-        "en": "First add your Aadhaar file.",
-        "bn": "প্রথমে আপনার আধার ফাইল যুক্ত করুন।"
+        "hi": "पहले नमूना आधार कार्ड चुनें।",
+        "en": "First use the sample Aadhaar card.",
+        "bn": "প্রথমে নমুনা আধার কার্ড বেছে নিন।"
       },
       "fields": [
         {
@@ -1291,20 +1291,21 @@
           "protected": true,
           "actions": [],
           "label": {
-            "hi": "आधार अपलोड करें",
-            "en": "Upload Aadhaar",
-            "bn": "আধার আপলোড করুন"
+            "hi": "नमूना आधार कार्ड इस्तेमाल करें",
+            "en": "Use Sample Aadhar card",
+            "bn": "নমুনা আধার কার্ড ব্যবহার করুন"
           },
           "explain": {
-            "hi": "फ़ाइल आप खुद चुनें। इसे पढ़ा या भेजा नहीं जाता। नमूना लगाएँ, असली आधार नहीं।",
-            "en": "Choose the file yourself. It is not read or sent. Use a sample, never a real Aadhaar.",
-            "bn": "ফাইল আপনি নিজে বেছে নিন। এটি পড়া বা পাঠানো হয় না। নমুনা দিন, আসল আধার নয়।"
+            "hi": "बटन खुद दबाएँ। यह बनावटी नमूना है; किसी फ़ाइल की ज़रूरत नहीं।",
+            "en": "Tap the button yourself. It is a made-up sample; no file is needed.",
+            "bn": "বোতামটি নিজে চাপুন। এটি বানানো নমুনা; কোনো ফাইল লাগবে না।"
           },
           "phrases": {
             "hi": [
               "आधार",
               "अपलोड",
-              "फ़ाइल"
+              "फ़ाइल",
+              "नमूना"
             ],
             "en": [
               "aadhaar",
@@ -1312,12 +1313,14 @@
               "adhar",
               "upload",
               "file",
-              "attach"
+              "attach",
+              "sample"
             ],
             "bn": [
               "আধার",
               "আপলোড",
-              "ফাইল"
+              "ফাইল",
+              "নমুনা"
             ]
           }
         },
@@ -2028,9 +2031,9 @@
             "bn": "OTP (৬ সংখ্যা)"
           },
           "explain": {
-            "hi": "OTP सिर्फ़ आप भरें। किसी को न बताएं। साथी कभी OTP नहीं पूछेगा।",
-            "en": "Only you enter the OTP. Never share it. Sathi will never ask for it.",
-            "bn": "OTP শুধু আপনি লিখবেন। কাউকে বলবেন না। সাথী কখনো OTP চাইবে না।"
+            "hi": "डेमो OTP का बटन सिर्फ़ आप दबाएँ। साथी न यह करेगी, न OTP पूछेगी।",
+            "en": "Only you tap the demo OTP button. Sathi will never do it or ask for an OTP.",
+            "bn": "ডেমো OTP-র বোতাম শুধু আপনি চাপবেন। সাথী এটি করবে না, OTP-ও চাইবে না।"
           },
           "phrases": {
             "hi": [
@@ -2103,30 +2106,33 @@
           "protected": true,
           "actions": [],
           "label": {
-            "hi": "बैंक स्टेटमेंट जोड़ें",
-            "en": "Add bank statement",
-            "bn": "ব্যাংক স্টেটমেন্ট যুক্ত করুন"
+            "hi": "नमूना बैंक स्टेटमेंट इस्तेमाल करें",
+            "en": "Use Sample bank statement",
+            "bn": "নমুনা ব্যাংক স্টেটমেন্ট ব্যবহার করুন"
           },
           "explain": {
-            "hi": "फ़ाइल आप खुद चुनें। इसे पढ़ा या भेजा नहीं जाता।",
-            "en": "Choose the file yourself. It is not read or sent.",
-            "bn": "ফাইল আপনি নিজে বেছে নিন। এটি পড়া বা পাঠানো হয় না।"
+            "hi": "बटन खुद दबाएँ। यह बनावटी नमूना है; किसी फ़ाइल की ज़रूरत नहीं।",
+            "en": "Tap the button yourself. It is a made-up sample; no file is needed.",
+            "bn": "বোতামটি নিজে চাপুন। এটি বানানো নমুনা; কোনো ফাইল লাগবে না।"
           },
           "phrases": {
             "hi": [
               "स्टेटमेंट",
               "बैंक स्टेटमेंट",
-              "फ़ाइल"
+              "फ़ाइल",
+              "नमूना"
             ],
             "en": [
               "statement",
               "file",
-              "upload"
+              "upload",
+              "sample"
             ],
             "bn": [
               "স্টেটমেন্ট",
               "ফাইল",
-              "আপলোড"
+              "আপলোড",
+              "নমুনা"
             ]
           }
         },

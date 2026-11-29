@@ -65,7 +65,7 @@ Screen padding 16. Gap between fields 16. Between sections 24.
 | Fallback buttons | Do it for me, Show me, Explain fees, Talk to the bank |
 | Credit score meter | Half-circle SVG arc above the e-KYC form, after the loan details are in, with the instalment summary under it; score, band word and "sample, not from CIBIL" note as text. On first appearance the arc sweeps and the number counts up for about 2 seconds (skipped under reduced motion). Sample scores are 650 to 900, so the arc is primary (Good) or success (Excellent, 750+) |
 | KFS table | Label left, amount right, large figures |
-| Prototype notice | One line in the footer of every screen, a note under the Aadhaar upload button, the OTP box and on the final screen |
+| Prototype notice | A "Prototype" label at the top of every page, one line in the footer, a note under each sample button and on the final screen |
 
 Accessibility: touch targets 48px or more, visible focus ring, captions announced with `aria-live="polite"`, every voice step also possible by touch, respect `prefers-reduced-motion`.
 

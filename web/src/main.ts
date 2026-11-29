@@ -1,7 +1,7 @@
 import './styles.css'
 import { fieldError, findOffer, KFS_KEYS, limitMonths, limitText, loanLimit, maxLoan, rateFor, validatePack } from './journey.ts'
 import type { Field, Lang, Pack } from './journey.ts'
-import { el } from './dom.ts'
+import { el, STEP_DONE } from './dom.ts'
 import { asciiDigits } from './sathi/numbers.ts'
 import { mountSathi } from './sathi/widget.ts'
 import { welcome } from './welcome.ts'
@@ -12,7 +12,6 @@ import { openAccount } from './account.ts'
 import type { Account } from './account.ts'
 import { sampleScore } from './score.ts'
 
-const MAX_FILE = 10 * 1024 * 1024
 const app = document.querySelector<HTMLElement>('#app')!
 const header = document.querySelector<HTMLElement>('#site-header')!
 const footer = document.querySelector<HTMLElement>('#site-footer')!
@@ -22,8 +21,6 @@ const score = sampleScore(() => localStorage)
 
 // Everything the user enters stays in memory only.
 let values: Record<string, string> = {}
-/** The names of the chosen files, only to show them back. The files are never opened, sent or saved. */
-let fileNames: Record<string, string> = {}
 let step = 0
 let lang: Lang = 'en'
 let pack: Pack
@@ -143,31 +140,40 @@ function control(field: Field): HTMLElement {
   if (field.type === 'select') return choiceChips(field, input as HTMLSelectElement, error)
 
   const caption = el('label', { htmlFor: field.id, textContent: label })
-  const note = field.id === 'otp' ? [el('p', { className: 'hint', textContent: t('otpNote') })]
+  // No real OTP can be typed: the user taps for a made-up one.
+  if (field.id === 'otp') (input as HTMLInputElement).readOnly = true
+  const demoOtp = () => sampleButton(t('otpDemo'), () => {
+    input.value = '123456'
+    input.dispatchEvent(new Event('input'))
+  })
+  const note = field.id === 'otp' ? [demoOtp(), el('p', { className: 'hint', textContent: t('otpNote') })]
     : field.id === 'loan_amount' ? [el('p', { id: 'loan_amount-limit', className: 'hint' })] : []
   return field.type === 'checkbox'
     ? el('div', { className: 'field' }, el('div', { className: 'check' }, input, caption), error)
     : el('div', { className: 'field' }, caption, input, ...note, error)
 }
 
-/** The user picks their own file. Only its type and size are looked at. */
-function uploadControl(field: Field, error: HTMLElement): HTMLElement {
-  const text = () => (values[field.id] ? t('fileAdded').replace('{name}', () => fileNames[field.id] ?? '') : field.label[lang])
-  const picker = el('input', { type: 'file', accept: 'image/*,application/pdf', hidden: true })
-  const button = el('button', { id: field.id, type: 'button', className: 'button secondary', textContent: text() })
-  button.setAttribute('aria-describedby', error.id)
-  button.onclick = () => picker.click()
-  picker.onchange = () => {
-    const file = picker.files?.[0]
-    if (!file) return
-    const fine = (file.type.startsWith('image/') || file.type === 'application/pdf') && file.size <= MAX_FILE
-    fileNames[field.id] = file.name
-    setValue(field.id, fine ? 'attached' : '')
-    button.textContent = text()
-    error.textContent = fine ? '' : t('badFile')
+/** A button only the user presses, filling a step with a made-up sample. */
+function sampleButton(label: string, use: () => void): HTMLButtonElement {
+  const button = el('button', { type: 'button', className: 'button secondary', textContent: label })
+  button.onclick = () => {
+    use()
+    document.dispatchEvent(new Event(STEP_DONE))
   }
-  const note = el('p', { className: 'hint', textContent: t(field.id === 'aadhaar_file' ? 'aadhaarNote' : 'uploadNote') })
-  return el('div', { className: 'field' }, button, picker, note, error)
+  return button
+}
+
+/** No document is asked for or read: the prototype only notes that its sample was chosen. */
+function uploadControl(field: Field, error: HTMLElement): HTMLElement {
+  const text = () => (values[field.id] ? t('sampleAdded') : field.label[lang])
+  const button = sampleButton(text(), () => {
+    setValue(field.id, 'attached')
+    button.textContent = text()
+    error.textContent = ''
+  })
+  button.id = field.id
+  button.setAttribute('aria-describedby', error.id)
+  return el('div', { className: 'field' }, button, el('p', { className: 'hint', textContent: t('sampleNote') }), error)
 }
 
 /** Tap targets for a choice. The hidden select stays the value that Sathi and the form read and write. */
@@ -207,6 +213,9 @@ function setLang(next: Lang) {
   render()
 }
 
+/** Shown at the top of every page. */
+const prototypeTag = () => el('p', { className: 'prototype-tag', textContent: t('prototypeTag') })
+
 function render() {
   document.documentElement.lang = lang
   const screen = pack.screens[step]
@@ -218,7 +227,7 @@ function render() {
   // The bank pages have a bottom bar.
   document.body.classList.toggle('home', step === 0)
   if (step !== 0) {
-    header.replaceChildren(topBar(pack, lang, back, (next) => {
+    header.replaceChildren(prototypeTag(), topBar(pack, lang, back, (next) => {
       setLang(next)
       document.getElementById('lang')?.focus()
     }))
@@ -229,7 +238,6 @@ function render() {
     again.onclick = () => {
       scoreShown = false
       values = {}
-      fileNames = {}
       go(0)
     }
     app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, el('img', { src: '/3d/party.png', alt: '', width: 120, height: 120 }), heading, el('p', { textContent: t('doneText') }), again)))
@@ -250,7 +258,7 @@ function render() {
     const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account, name: values.name ?? '', askSathi, redraw: render, setLang }
     app.replaceChildren(...bankPage(page))
     // After the page, because some pages put the title in the header.
-    header.replaceChildren(bankHeader(page))
+    header.replaceChildren(prototypeTag(), bankHeader(page))
   } else {
     // No figures while the details are being filled in; the last screen has the full table.
     const summary = screen.id === 'loan' || screen.id === 'kfs' ? [] : [el('div', { id: 'summary-slot' })]
