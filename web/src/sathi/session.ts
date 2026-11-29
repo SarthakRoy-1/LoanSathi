@@ -5,6 +5,7 @@ import { understand } from './brain.ts'
 import { captureAll } from './statement.ts'
 import { saysZero } from './capture.ts'
 import { parseReply } from './confirm.ts'
+import { plain } from './plain.ts'
 import { guard, isProtected } from './guard.ts'
 import type { Action, Mode, Verdict } from './guard.ts'
 import { score } from './match.ts'
@@ -272,7 +273,7 @@ export function createSession(pack: Pack) {
     const reply = parseReply(text)
     // "I don't know" or "wait" is not an answer, so nothing is taken from it.
     const stalling = score(said, pack.commands.unsure) > 0 || score(said, pack.commands.pause) === said.length
-    const heard = (asked?: string) => (stalling ? [] : captureAll(screen, text, asked))
+    const heard = (asked?: string) => (stalling ? [] : captureAll(screen, plain(text, asked), asked))
     const named = () => screen.fields.find((f) => f.id in filled && score(said, f.phrases))
 
     if (mode === 'do' && (stage || Object.keys(filled).length) && score(said, pack.commands.cancel)) return cancel(ctx)
@@ -316,7 +317,8 @@ export function createSession(pack: Pack) {
       if (stopped || Object.keys(filled).length) return prompt(ctx)
     }
 
-    const isQuestion = /\?\s*$/.test(text) || score(said, pack.commands.question) > 0
+    // Judged without fillers: the "क्या" in "वो क्या है कि…" asks nothing.
+    const isQuestion = /\?\s*$/.test(text) || score(normalize(plain(text)), pack.commands.question) > 0
     if (checking) {
       const amount = parseAmount(text)
       if (amount !== null) {

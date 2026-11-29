@@ -60,6 +60,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: live at https://loan-sathi-six.vercel.app (Vercel, deploys from `main`); real-phone voice test still pending
 - 2026-11-29: language greeting and walkthrough; natural questions; repeats a question not heard; only changed answers re-confirmed; minimize; listening and speaking colours; live list of done actions; Phosphor duotone icons and Fluent 3D pictures
 - 2026-11-29: speaking colour red; walkthrough with arrows; "no changes" no longer re-reads everything; minimized Sathi keeps running with a wave
+- 2026-11-29: `plain.ts` cleans hesitant speech in three languages (fillers, stutters, "no no" corrections, key part of long answers); two possible amounts are asked again. Tested with typed text, not real voices
 
 ## In progress
 

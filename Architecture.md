@@ -139,6 +139,7 @@ Sathi/
         guard.ts          # intent validation
         actions.ts        # applies an approved change, returns its undo
         session.ts        # mode, pending confirmation, prompts, KFS check
+        plain.ts          # hesitant speech to the words that matter
         capture.ts        # spoken words to a suggested value
         numbers.ts        # spoken numbers to digits, Indian amount reading
         text.ts           # text normalising for matching

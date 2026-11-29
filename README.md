@@ -51,6 +51,7 @@ Typing in the panel works the same way as speaking.
 | `web/src/journey.ts`, `score.ts` | Checks the journey pack, works out loan figures, makes the sample score |
 | `web/src/sathi/widget.ts` | The floating button and voice toolbar |
 | `web/src/sathi/session.ts` | The conversation: questions, read-back, confirmation |
+| `web/src/sathi/plain.ts` | Cleans up hesitant speech: fillers, stutters, self-corrections, the answer inside a long sentence |
 | `web/src/sathi/statement.ts`, `capture.ts`, `numbers.ts` | Pull values out of speech, including Indian number words |
 | `web/src/sathi/brain.ts` | Answers questions from the journey pack |
 | `web/src/sathi/guard.ts`, `confirm.ts` | The safety gate and yes/no matching |
@@ -73,5 +74,6 @@ This version uses fixed rules, not an AI model, so it is predictable and free to
 - **Not yet tested:** a full journey by real voice in each language, and any real Android phone.
 - Spoken Bengali needs a Bengali voice on the device. Without one, Sathi shows the text.
 - Hindi and Bengali wording has not been checked by a native speaker.
+- Hesitant speech is handled for common patterns only, by fixed rules; free speech would need a language model, which is not built.
 - Hinglish typed in Roman letters is not understood yet.
 - To recognise speech, the browser may send audio to Google.
