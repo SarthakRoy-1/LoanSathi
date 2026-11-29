@@ -17,7 +17,7 @@ const app = document.querySelector<HTMLElement>('#app')!
 const header = document.querySelector<HTMLElement>('#site-header')!
 const footer = document.querySelector<HTMLElement>('#site-footer')!
 
-// The only thing stored in the browser: a made-up credit score, so it stays the same after a reload.
+// A made-up credit score, kept in the browser so it stays the same after a reload.
 const score = sampleScore(() => localStorage)
 
 // Everything the user enters stays in memory only.

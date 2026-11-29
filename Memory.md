@@ -67,6 +67,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: walkthrough card stays on short screens in all languages and says when the device has no voice; voice list loads early and a missing voice is waited for once. Voice not yet checked on a phone
 
 - 2026-11-29: "Tap here to start" arrow after the walkthrough; Sathi waits on upload screens; mic off/on and close/reopen carry on where it stopped; more yes/no and command phrases (bare "ok" or "sure" still not a yes); text boxes take words and number boxes numbers; stronger speech clean-up. Typed and simulated speech only
+- 2026-11-29: the language is asked on every load; the walkthrough only until finished or skipped once on that browser
 
 ## In progress
 

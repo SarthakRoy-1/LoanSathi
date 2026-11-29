@@ -68,7 +68,7 @@ idle → choosing_mode → listening → thinking → speaking → listening
                                          └→ awaiting_confirm → acting → listening
 ```
 
-State lives in memory in the browser. Nothing the user enters is saved. The one stored item is the random sample credit score (`localStorage`, `score.ts`).
+State lives in memory in the browser. Nothing the user enters is saved. Two items are stored in `localStorage`: the random sample credit score (`score.ts`) and a flag that the walkthrough has been seen (`welcome.ts`).
 
 ### Journey pack shape
 

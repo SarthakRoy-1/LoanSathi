@@ -13,6 +13,26 @@ const TOUR = [
   ['.app-nav a:last-child', 'tourSafeTitle', 'tourSafeText'],
 ] as const
 
+/** Set once the walkthrough has been finished or skipped, so this browser is not shown it again. */
+const SEEN_KEY = 'sathi.tourSeen'
+
+/** Storage may be blocked; then the walkthrough is simply shown again. */
+function tourSeen(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) === 'yes'
+  } catch {
+    return false
+  }
+}
+
+function rememberTour() {
+  try {
+    localStorage.setItem(SEEN_KEY, 'yes')
+  } catch {
+    // Nothing to do: it will be shown again next time.
+  }
+}
+
 function dialog(className: string): HTMLDialogElement {
   const box = el('dialog', { className })
   box.onclose = () => box.remove()
@@ -73,6 +93,7 @@ function tour(pack: Pack, lang: Lang, greeting: Promise<boolean>, done: () => vo
     removeEventListener('resize', redraw)
     stopSpeaking()
     window.scrollTo(0, 0)
+    rememberTour()
     done()
   })
   box.showModal()
@@ -90,7 +111,10 @@ export function welcome(pack: Pack, setLang: (lang: Lang) => void, done: () => v
     setLang(lang)
     box.close()
     // Sound is allowed now, because the customer has just tapped.
-    tour(pack, lang, speak(pack.ui.welcomeSpoken[lang], lang), done)
+    const greeting = speak(pack.ui.welcomeSpoken[lang], lang)
+    // The language is asked every time; the walkthrough only until it has been seen once.
+    if (tourSeen()) done()
+    else tour(pack, lang, greeting, done)
   }
   const buttons = LANGS.map((lang) => {
     const button = el('button', { type: 'button', className: 'button', lang }, icon('languages'), el('span', { textContent: pack.languages[lang] }))
