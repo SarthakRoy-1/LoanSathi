@@ -72,6 +72,8 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: added the address loan-sathi-prototype.vercel.app (same project) after the cleanup; it loaded in Chrome without a warning. The old address was flagged by Google
 - 2026-11-30: Hindi and English only (user decision): the third language had no voice in Chrome on the laptop. The Kannada version is kept on the local branch `kannada`
 
+- 2026-11-30: fresh clone from GitHub builds and runs with `docker compose up`, no `.env`; README "Try it in 2 minutes" added (its lines checked as typed text)
+
 ## In progress
 
 - Real microphone test of the full journey in Hindi and English, on the laptop and a phone

@@ -14,6 +14,27 @@ Open http://localhost:3000 in Chrome. Voice needs Chrome, a microphone and inter
 
 Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 
+## Try it in 2 minutes
+
+Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's box.
+
+1. Choose **English** or **हिन्दी**, finish or skip the walkthrough, tap **Sathi**, then **Do it for me** and say "yes".
+2. Tap **Use Sample Aadhar card** yourself, then say "ok" to continue.
+3. Answer the way people really talk:
+
+| Sathi asks about | Say in English | Or in Hindi |
+|---|---|---|
+| Name | "umm my name is uh Sunita" | "अरे मेरा नाम ना सुनीता है" |
+| Work | "I do a small tailoring work" | "मैं घर पर सिलाई का काम करती हूँ" |
+| Monthly income | "ten thousand no no twelve thousand" | "महीने में लगभग पंद्रह पंद्रह हज़ार" |
+| Current instalments | "none" | "कोई नहीं" |
+| Loan amount | "around twenty thousand" | "बीस हज़ार के आसपास" |
+| Purpose | "I want to buy a new sewing machine" | "पुरानी मशीन ख़राब हो गई तो नई सिलाई मशीन लेनी है" |
+| Repay over | "six months" | "छह महीने" |
+
+4. Watch each box light up as the answers are read back, then say "yes". Say "yes" again to press Continue.
+5. See the sample credit score and instalment. Sathi will not press **Use demo OTP**: that step is yours.
+
 ## Live copy
 
 **https://loan-sathi-prototype.vercel.app** (open in Chrome; no login or keys).
