@@ -34,6 +34,8 @@ export interface Act {
 export interface Out {
   say: string
   highlight?: string
+  /** A box to put the arrow on without scrolling to it. */
+  point?: string
   acts?: Act[]
   /** Said after `say`, one part at a time, each with its own box lit up. */
   readback?: { fieldId?: string; text: string }[]
@@ -271,7 +273,7 @@ export function createSession(pack: Pack) {
     const { interestRate, emi } = offer.kfs
     const words = { rate: String(interestRate), emi: toWords(emi, ctx.lang), months: toWords(offer.tenureMonths, ctx.lang) }
     // Nothing is highlighted, so the page stays on the figures being read out.
-    return after(t('offerReady', ctx, words), { ...out, highlight: undefined })
+    return after(t('offerReady', ctx, words), { ...out, highlight: undefined, point: out.highlight })
   }
 
   function choose(next: Exclude<Mode, null>, ctx: Context): Out {

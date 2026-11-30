@@ -134,15 +134,30 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
 
   function clearHighlight() {
     document.querySelector('.sathi-highlight')?.classList.remove('sathi-highlight')
+    document.querySelector('.sathi-point')?.classList.remove('sathi-point')
   }
+
+  /** An arrow on the control only the user may press, brought into view if asked. */
+  function point(id: string, show: boolean) {
+    const field = host.screen()?.fields.find((f) => f.id === id)
+    const target = block(id)
+    if (!field || !target || !isProtected(field) || field.type === 'info') return
+    const control = (target.querySelector('.check, button') ?? target) as HTMLElement
+    control.dataset.point = t('youTap')
+    control.classList.add('sathi-point')
+    if (show) scroll(control)
+  }
+
+  // A new screen jumps to its top after Sathi is told of it, so the scroll waits one frame.
+  const scroll = (to: Element) => requestAnimationFrame(() =>
+    to.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
 
   function highlight(id: string) {
     const target = block(id)
     if (!target) return
     clearHighlight()
     target.classList.add('sathi-highlight')
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-    target.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+    scroll(target)
   }
 
   function interrupt() {
@@ -199,7 +214,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
           fallback.hidden = session.waiting
           return setState('ready')
         }
-        if (silences % 2 === 0 && asked.say) return void say({ say: `${t('didNotHear')} ${asked.say}`, highlight: asked.highlight }, true)
+        if (silences % 2 === 0 && asked.say) return void say({ ...asked, say: `${t('didNotHear')} ${asked.say}` }, true)
         setTimeout(() => mine === turn && hear(), 150)
       },
       () => mine === turn && setState('listening'),
@@ -220,10 +235,12 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     // The mic is off while Sathi speaks, so it never hears itself.
     interrupt()
     const mine = turn
-    if (!again) asked = { say: out.readback?.at(-1)?.text ?? out.say, highlight: out.readback ? undefined : out.highlight }
+    if (!again) asked = { say: out.readback?.at(-1)?.text ?? out.say, highlight: out.readback ? undefined : out.highlight, point: out.point }
     left = out
     clearHighlight()
     if (out.highlight) highlight(out.highlight)
+    const own = out.highlight ?? out.point
+    if (own) point(own, Boolean(out.highlight))
     allow()
     if (out.failed) fallback.hidden = false
     showChoices()
@@ -244,6 +261,8 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     }
     if (mine !== turn) return
     left = undefined
+    // The page stayed on what was being read out; now it moves to the user's step.
+    if (out.point) point(out.point, true)
     if (!spoken) note.textContent = t('noVoice')
     if (awaitingFile()) waitForFile()
     else hear()

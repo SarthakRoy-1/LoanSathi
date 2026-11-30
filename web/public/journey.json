@@ -993,6 +993,10 @@
     "takeTime": {
       "hi": "कोई जल्दी नहीं, मैंने कुछ नहीं बदला।",
       "en": "No hurry. I have changed nothing."
+    },
+    "youTap": {
+      "hi": "यह आप दबाएँ",
+      "en": "You tap this"
     }
   },
   "screens": [
