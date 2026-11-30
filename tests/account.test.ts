@@ -4,7 +4,7 @@ import { debit, maturity, openAccount, openDeposit, openRecurring, payBill, recu
 import type { Pack } from '../web/src/journey.ts'
 
 const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
-const text = { en: 'x', hi: 'x', bn: 'x' }
+const text = { en: 'x', hi: 'x' }
 const fresh = () => openAccount(pack.bank)
 
 describe('sample account', () => {

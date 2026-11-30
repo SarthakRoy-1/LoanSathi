@@ -35,9 +35,6 @@ describe('the way people really talk', () => {
     ['hi', 'monthly_income', 'वो महीने में लगभग पंद्रह पंद्रह हज़ार हो जाता है', '15000'],
     ['hi', 'loan_amount', 'मतलब हमको बीस हज़ार के आसपास चाहिए था', '20000'],
     ['hi', 'purpose', 'वो क्या है कि पुरानी मशीन ख़राब हो गई तो नई सिलाई मशीन लेनी है', 'नई सिलाई मशीन'],
-    ['bn', 'name', 'আচ্ছা আমার নাম হচ্ছে সুনীতা', 'সুনীতা'],
-    ['bn', 'monthly_income', 'ওই মাসে মোটামুটি পনেরো হাজার মতো হয়', '15000'],
-    ['bn', 'loan_amount', 'আমার আসলে বিশ হাজার টাকার মতো লাগবে', '20000'],
     ['en', 'name', 'I am I am ta-ta-Tara', 'Tara'],
     ['en', 'name', 'Sunita, no no, Anita', 'Anita'],
     ['en', 'name', 'hello sir myself Ramesh Kumar', 'Ramesh Kumar'],
@@ -55,9 +52,6 @@ describe('the way people really talk', () => {
     ['hi', 'name', 'जी सुनीता ना ना अनीता', 'अनीता'],
     ['hi', 'business', 'यानी मेरी चाय की दुकान है', 'चाय की दुकान'],
     ['hi', 'monthly_income', '२०००० रुपये', '20000'],
-    ['bn', 'name', 'সুনীতা আমার নাম', 'সুনীতা'],
-    ['bn', 'monthly_income', 'দশ হাজার, না না, বারো হাজার', '12000'],
-    ['bn', 'business', 'অ্যাঁ আমার চায়ের দোকান আছে', 'চায়ের দোকান'],
   ] as const)('%s %s: "%s"', (lang, asked, text, value) => {
     expect(heard(lang, asked, text)[asked]).toBe(value)
   })
@@ -98,7 +92,7 @@ describe('each box takes only its own kind of answer', () => {
 
   it('checks typed text too, in every script', () => {
     const name = loan.fields.find((f) => f.id === 'name')!
-    for (const good of ['Sunita Das', 'सुनीता देवी', 'সুনীতা দাস', "D'Souza", 'A. K. Roy']) expect(fieldError(name, good)).toBeNull()
+    for (const good of ['Sunita Das', 'सुनीता देवी', "D'Souza", 'A. K. Roy']) expect(fieldError(name, good)).toBeNull()
     for (const bad of ['123', 'Sunita2', '@@@']) expect(fieldError(name, bad)).toBe('invalid')
   })
 })

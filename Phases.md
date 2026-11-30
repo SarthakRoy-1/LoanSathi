@@ -15,7 +15,7 @@ Deadline: **Nov 30, 11:59pm**, one submission.
 ## Phase 1: DemoLoan app (Nov 27) — F1
 
 - Six screens with fake data, including the loan details form, styled from [Design.md](Design.md)
-- `journey.json` with Hindi, English and Bengali text and the offer list, and a validation test
+- `journey.json` with Hindi and English text and the offer list, and a validation test
 
 **Done when:** the journey completes by hand at 360px width.
 
@@ -23,13 +23,13 @@ Deadline: **Nov 30, 11:59pm**, one submission.
 
 - `guard.ts`, `confirm.ts`, `numbers.ts` with tests first
 
-**Done when:** tests prove protected fields cannot be acted on, unclear answers mean no, the form's spoken numbers are understood, and 1,25,000 is read the Indian way in all three languages.
+**Done when:** tests prove protected fields cannot be acted on, unclear answers mean no, the form's spoken numbers are understood, and 1,25,000 is read the Indian way in both languages.
 
 ## Phase 3: Keyless voice (Nov 27) — F2, F8, F9, F10
 
 - Widget, captions, browser speech, rule-based brain, highlight, language switch, fallback buttons
 
-**Done when:** in Chrome, a spoken question highlights the right field and is answered in Hindi, English and Bengali. Check Bengali recognition and voice first, on the demo laptop and a phone.
+**Done when:** in Chrome, a spoken question highlights the right field and is answered in Hindi and English.
 
 ## Phase 4: Two modes, voice form and KFS (Nov 28) — F1a, F3, F4, F5, F7
 
@@ -74,7 +74,6 @@ In this order: more languages (one at a time), then a live link. No camera in Ro
 | When | Check | If it fails |
 |---|---|---|
 | Nov 27, end of day | Keyless voice answers in Hindi and English | Nothing else starts until it works |
-| Nov 27, end of day | Bengali browser speech works | Keep Bengali on screen and touch; voice only in keyed mode, and say so |
 | Nov 28, 6 pm | Full journey by voice, no keys, both modes | Drop keyed mode |
 | Nov 28, 10 pm | Keyed mode stable | Drop it; submit keyless |
 | Nov 29, 6 pm | Feature freeze | Remove anything untested |
@@ -92,7 +91,7 @@ Cut in this order: live link, extra languages, keyed mode. Never cut keyless mod
 | Nov 28 morning | Sarvam and Anthropic keys in a local `.env`, never in chat | Technical |
 | Nov 28 | Decide which planning files stay out of the repo; create the GitHub repo (private) and push | Technical (approval needed to push) |
 | Nov 28 | Open the submission form to see its fields; do not submit | Technical |
-| Nov 28 | Native speakers check Hindi and Bengali text | Both |
+| Nov 28 | Native speakers check Hindi text | Both |
 | Nov 28 | Deck draft | Teammate |
 | Nov 29 | A few real users test; video script | Both |
 | Nov 30 | Make repo public, record video, upload, final deck PDF | Both |

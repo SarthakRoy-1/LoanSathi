@@ -104,7 +104,7 @@ function tour(pack: Pack, lang: Lang, greeting: Promise<boolean>, done: () => vo
   })
 }
 
-/** Greets the customer in all three languages and asks which one they want. */
+/** Greets the customer in each language and asks which one they want. */
 export function welcome(pack: Pack, setLang: (lang: Lang) => void, done: () => void) {
   const box = dialog('welcome')
   const choose = (lang: Lang) => {

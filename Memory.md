@@ -33,7 +33,6 @@ Not needed before building starts. Once it does, **update this after every task*
 
 - 2026-11-27: one statement can fill several answers (`statement.ts`), then only the missing ones are asked; 199 tests; checked in the browser with typed English
 
-- Bengali voice: this laptop has no Windows Bengali voice. The app now waits for voices to load, prefers natural ones and stays silent (with a note) rather than using another language's voice. Natural Bengali audio not yet confirmed in any browser
 - 2026-11-28: phone-first redesign: lender renamed Vyapar Kiran, one 430px layout, tap chips, bottom-sheet Sathi, drawn shop picture; demo banner removed, notice kept in footer, OTP box and final screen (user asked for a realistic site). Android repeated-result fix. 210 tests; checked in the built-in browser at phone and desktop size
 - 2026-11-28: committed (8a6049c); fresh clone built with no cache and served the page with no keys. Not pushed: no GitHub repo yet
 
@@ -71,14 +70,15 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-29: Google Safe Browsing flagged the live site. Added a "Prototype" label to every page; document uploads and OTP typing replaced by sample buttons only the user presses. Fixed: Approve stayed blocked after the consent tick, and a pointed-at button could not be tapped with Sathi minimized
 
 - 2026-11-29: added the address loan-sathi-prototype.vercel.app (same project) after the cleanup; it loaded in Chrome without a warning. The old address was flagged by Google
+- 2026-11-30: Hindi and English only (user decision): the third language had no voice in Chrome on the laptop. The Kannada version is kept on the local branch `kannada`
 
 ## In progress
 
-- Real microphone test of the full journey in Hindi, English and Bengali, on the laptop and a phone
+- Real microphone test of the full journey in Hindi and English, on the laptop and a phone
 
 ## Still needed
 
-- A native speaker checks the Hindi and Bengali text, phrases, yes/no words and number words
+- A native speaker checks the Hindi text, phrases, yes/no words and number words
 - Noto fonts are not bundled yet (system fonts are used)
 
 ## Decisions made during the build
@@ -88,6 +88,7 @@ Not needed before building starts. Once it does, **update this after every task*
 | 2026-11-27 | Add a loan details form filled by voice | The brief wants the main task done by speaking |
 | 2026-11-27 | Voice only; camera moved out of Round 2 | One flow end to end |
 | 2026-11-27 | Hindi, English and Bengali; more languages if time permits | Claim only what is tested |
+| 2026-11-30 | Ship Hindi and English only | Every language shown should speak in Chrome with nothing to install |
 | 2026-11-28 | Compute loan figures from fixed pack terms; limit EMI to 50% of income (RBI microfinance ceiling; user asked for current figures; rate 24% and fee 2% sit inside published NBFC ranges) | A fixed table cannot cover any amount |
 | 2026-11-28 | Fill form answers as given, confirm all at the end, cancel restores (user asked; replaces one-yes-then-fill) | The user sees progress while speaking |
 | 2026-11-27 | One yes for all form answers after they are read back (user asked) | A yes per answer is irritating |

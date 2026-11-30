@@ -25,10 +25,10 @@ describe('journey pack', () => {
   it('rejects an action on a protected field, a missing translation and a bad example', () => {
     const bad = load()
     bad.screens[3].fields[1].actions = ['fill']
-    bad.screens[0].title.bn = ''
+    bad.screens[0].title.hi = ''
     bad.terms.examples.push({ amount: 20000, tenureMonths: 5 })
     expect(validatePack(bad).join('\n')).toMatch(/protected/)
-    expect(validatePack(bad).join('\n')).toMatch(/missing bn/)
+    expect(validatePack(bad).join('\n')).toMatch(/missing hi/)
     expect(validatePack(bad).join('\n')).toMatch(/not offered/)
   })
 

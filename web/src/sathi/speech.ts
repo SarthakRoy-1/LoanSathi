@@ -1,7 +1,7 @@
 // Browser speech (keyless mode). TypeScript has no types for recognition, so only what is used is declared.
 import type { Lang } from '../journey.ts'
 
-export const LOCALES: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN', bn: 'bn-IN' }
+export const LOCALES: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
 
 interface Recognition {
   lang: string

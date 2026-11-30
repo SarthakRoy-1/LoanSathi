@@ -127,7 +127,7 @@ function control(field: Field): HTMLElement {
   input.id = field.id
   input.setAttribute('aria-describedby', error.id)
   input.oninput = () => {
-    // "20,000" typed with commas, or in Hindi or Bengali digits, is still twenty thousand.
+    // "20,000" typed with commas, or in Hindi digits, is still twenty thousand.
     if (field.type === 'number') input.value = asciiDigits(input.value).replace(/[^\d]/g, '')
     // A name has no numbers in it.
     if (field.id === 'name') input.value = input.value.replace(/\p{N}/gu, '')

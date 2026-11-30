@@ -7,17 +7,15 @@ import { understand } from '../web/src/sathi/brain.ts'
 const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
 // The fixed figures in these tests were worked out at 24% a year.
 pack.terms.interestRate = 24
-const ask = (screenId: string, text: string, lang: 'hi' | 'en' | 'bn' = 'en', values: Record<string, string> = {}) =>
+const ask = (screenId: string, text: string, lang: 'hi' | 'en' = 'en', values: Record<string, string> = {}) =>
   understand(pack, pack.screens.find((s) => s.id === screenId)!, lang, values, text)
 
 describe('understand', () => {
   it.each([
     ['ekyc', 'Where does this OTP come from?', 'en', 'otp'],
     ['ekyc', 'ओटीपी कहाँ से आएगा', 'hi', 'otp'],
-    ['ekyc', 'ওটিপি কোথা থেকে আসবে?', 'bn', 'otp'],
     ['loan', 'what is my income field', 'en', 'monthly_income'],
     ['loan', 'कितने महीने में चुकाना है', 'hi', 'tenure'],
-    ['loan', 'কত টাকা লোন পাব', 'bn', 'loan_amount'],
     ['mandate', 'will money be deducted?', 'en', 'mandate_consent'],
     ['kfs', 'how do I sign', 'en', 'esign'],
   ] as const)('%s: "%s" points at %s', (screen, text, lang, fieldId) => {

@@ -44,7 +44,6 @@ describe('saying zero', () => {
   it.each([
     ['en', ['no', 'No.', 'none', 'zero', 'nothing', 'no loan', 'no, I don\'t', '0', 'I have no EMI']],
     ['hi', ['नहीं', 'कोई नहीं', 'शून्य', 'कुछ नहीं', 'कोई लोन नहीं है', '०']],
-    ['bn', ['না', 'নেই', 'কিছু নেই', 'শূন্য', 'কোনো লোন নেই', '০']],
   ] as const)('fills 0 when asked in %s', (lang, replies) => {
     for (const reply of replies) {
       const { say, values } = start(lang, { name: 'A', business: 'B', monthly_income: '15000' })
@@ -54,7 +53,7 @@ describe('saying zero', () => {
   })
 
   it('means zero only for that question', () => {
-    for (const reply of ['no', 'नहीं', 'না']) {
+    for (const reply of ['no', 'नहीं']) {
       const { say } = start('en', { name: 'A', business: 'B' })
       expect(say(reply).acts).toBeUndefined()
     }
@@ -82,7 +81,6 @@ describe('income and EMI in one statement', () => {
     ['en', 'I earn 20,000, my EMI is 3,000'],
     ['hi', 'मेरी कमाई 20000 है और EMI 3000 है'],
     ['hi', 'मैं बीस हज़ार कमाता हूँ और तीन हज़ार EMI भरता हूँ'],
-    ['bn', 'আমার আয় বিশ হাজার আর তিন হাজার কিস্তি দিই'],
   ] as const)('%s: %s', (lang, text) => {
     expect(read(lang, text, 'name')).toEqual({ monthly_income: '20000', existing_emi: '3000' })
   })
@@ -101,7 +99,6 @@ describe('questions and no room', () => {
   it.each([
     ['en', 'what is my EMI'],
     ['hi', 'मेरी EMI कितनी है'],
-    ['bn', 'আমার EMI কত'],
   ] as const)('answers "%s: %s" and writes nothing', (lang, text) => {
     const { say } = start(lang, { name: 'A', business: 'B', monthly_income: '15000' })
     const out = say(text)

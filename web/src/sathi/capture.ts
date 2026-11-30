@@ -14,7 +14,7 @@ export interface Change {
 
 const TRAILING = /[\s.,!?।]+(है|हैं|हूँ|हूं)?[\s.,!?।]*$/u
 // Words around a purpose that are not part of it: "for a shop repair", "दुकान के लिए".
-const AROUND = /^for\s+|\s+(के लिए( चाहिए)?|(এর )?জন্য( দরকার| লাগবে)?)$/giu
+const AROUND = /^for\s+|\s+(के लिए( चाहिए)?)$/giu
 
 /** The words after a lead-in such as "my name is", or null when there is no lead-in. */
 function afterLead(field: Field, text: string): string | null {
@@ -33,12 +33,12 @@ export const spokenAfterLead = (field: Field, text: string) => afterLead(field, 
 /** The value one field takes from words that belong to it. */
 export const readField = (field: Field, text: string, whole = false) => read(field, text, whole)
 
-const CURRENCY = new Set('rupees rupee rs रुपये रुपए रुपया टका টাকা'.split(' ').map(normalize))
+const CURRENCY = new Set('rupees rupee rs रुपये रुपए रुपया'.split(' ').map(normalize))
 
 const tidy = (value: string) => value.replace(TRAILING, '').trim()
 
 /** "I have a loan with an EMI" is about borrowing, not somebody's name or business. */
-const BORROWING = /\b(loans?|emis?)\b|लोन|किस्त|ईएमआई|লোন|কিস্তি|ইএমআই/iu
+const BORROWING = /\b(loans?|emis?)\b|लोन|किस्त|ईएमआई/iu
 
 /** True when the whole reply means 0 for this field. */
 export const saysZero = (field: Field, text: string) =>

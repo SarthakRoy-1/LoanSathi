@@ -1,10 +1,10 @@
-// Spoken amounts to digits, and digits to Indian-style words, in hi, en and bn.
+// Spoken amounts to digits, and digits to Indian-style words, in Hindi and English.
 import type { Lang } from '../journey.ts'
 import { normalize } from './text.ts'
 
 const list = (text: string) => text.split(' ')
 
-// Index = value, 0 to 99. Hindi and Bengali have a separate word for each.
+// Index = value, 0 to 99. Hindi has a separate word for each.
 const WORDS: Record<Lang, string[]> = {
   en: [
     ...list('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'),
@@ -20,19 +20,11 @@ const WORDS: Record<Lang, string[]> = {
       'साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी ' +
       'अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे',
   ),
-  bn: list(
-    'শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয় দশ এগারো বারো তেরো চৌদ্দ পনেরো ষোলো সতেরো আঠারো উনিশ ' +
-      'বিশ একুশ বাইশ তেইশ চব্বিশ পঁচিশ ছাব্বিশ সাতাশ আটাশ উনত্রিশ ত্রিশ একত্রিশ বত্রিশ তেত্রিশ চৌত্রিশ পঁয়ত্রিশ ছত্রিশ সাঁইত্রিশ আটত্রিশ উনচল্লিশ ' +
-      'চল্লিশ একচল্লিশ বিয়াল্লিশ তেতাল্লিশ চুয়াল্লিশ পঁয়তাল্লিশ ছেচল্লিশ সাতচল্লিশ আটচল্লিশ উনপঞ্চাশ পঞ্চাশ একান্ন বায়ান্ন তিপ্পান্ন চুয়ান্ন পঞ্চান্ন ছাপ্পান্ন সাতান্ন আটান্ন উনষাট ' +
-      'ষাট একষট্টি বাষট্টি তেষট্টি চৌষট্টি পঁয়ষট্টি ছেষট্টি সাতষট্টি আটষট্টি উনসত্তর সত্তর একাত্তর বাহাত্তর তিয়াত্তর চুয়াত্তর পঁচাত্তর ছিয়াত্তর সাতাত্তর আটাত্তর উনআশি ' +
-      'আশি একাশি বিরাশি তিরাশি চুরাশি পঁচাশি ছিয়াশি সাতাশি অষ্টাশি উননব্বই নব্বই একানব্বই বিরানব্বই তিরানব্বই চুরানব্বই পঁচানব্বই ছিয়ানব্বই সাতানব্বই আটানব্বই নিরানব্বই',
-  ),
 }
 
 const SCALES: Record<Lang, [number, string][]> = {
   en: [[10_000_000, 'crore'], [100_000, 'lakh'], [1000, 'thousand'], [100, 'hundred']],
   hi: [[10_000_000, 'करोड़'], [100_000, 'लाख'], [1000, 'हज़ार'], [100, 'सौ']],
-  bn: [[10_000_000, 'কোটি'], [100_000, 'লাখ'], [1000, 'হাজার'], [100, 'শো']],
 }
 
 const VALUES = new Map<string, number>()
@@ -41,27 +33,23 @@ for (const words of Object.values(WORDS))
   words.forEach((word, value) => VALUES.set(normalize(word).replaceAll(' ', ''), value))
 for (const scales of Object.values(SCALES)) for (const [value, word] of scales) MULTIPLIERS.set(normalize(word), value)
 // Common alternative spellings that speech recognition produces.
-for (const [word, value] of [['पांच', 5], ['छः', 6], ['পনের', 15], ['বারো', 12], ['কুড়ি', 20], ['তিরিশ', 30], ['डेढ़', 1.5], ['ढाई', 2.5], ['দেড়', 1.5], ['আড়াই', 2.5]] as const)
-  VALUES.set(normalize(word), value)
-for (const [word, value] of [['lac', 100_000], ['lakhs', 100_000], ['লক্ষ', 100_000], ['শ', 100], ['শত', 100]] as const)
-  MULTIPLIERS.set(normalize(word), value)
-const HALF = new Set(['साढ़े', 'সাড়ে'].map(normalize))
+for (const [word, value] of [['पांच', 5], ['छः', 6], ['डेढ़', 1.5], ['ढाई', 2.5]] as const) VALUES.set(normalize(word), value)
+for (const [word, value] of [['lac', 100_000], ['lakhs', 100_000]] as const) MULTIPLIERS.set(normalize(word), value)
+const HALF = new Set(['साढ़े'].map(normalize))
 // "Quarter more/less" words change the amount, so refuse to guess.
-const UNSUPPORTED = new Set(['सवा', 'पौने', 'সোয়া', 'পৌনে', 'half', 'quarter', 'point'].map(normalize))
+const UNSUPPORTED = new Set(['सवा', 'पौने', 'half', 'quarter', 'point'].map(normalize))
 
-// A hundred is often said as one word (আঠারোশো, দুশো), so the number is split off it.
-const JOINED_HUNDRED = new RegExp(`^(.+?)(${['शो', 'सौ', 'শো', 'শত', 'শ'].map(normalize).join('|')})$`)
-const SHORT = new Map(Object.entries({ দু: 'দুই', ছ: 'ছয়' }).map(([a, b]) => [normalize(a), normalize(b)]))
+// A hundred is often said as one word (अठारहसौ), so the number is split off it.
+const JOINED_HUNDRED = new RegExp(`^(.+?)(${['सौ'].map(normalize).join('|')})$`)
 function splitHundred(token: string): string[] {
   const [, head, hundred] = (!VALUES.has(token) && token.match(JOINED_HUNDRED)) || []
-  const number = head && (SHORT.get(head) ?? head)
-  return number && VALUES.has(number) ? [number, hundred] : [token]
+  return head && VALUES.has(head) ? [head, hundred] : [token]
 }
 
-// Devanagari and Bengali digits both start at offset 0x66 in their 128-character block.
+// Devanagari digits start at offset 0x66 in their 128-character block.
 const digit = (c: string) => String((c.charCodeAt(0) & 0x7f) - 0x66)
 
-export const asciiDigits = (text: string) => text.replace(/[०-९০-৯]/g, digit)
+export const asciiDigits = (text: string) => text.replace(/[०-९]/g, digit)
 
 /** The single amount said in the text, or null when there is none, several, or it is unclear. */
 export function parseAmount(text: string): number | null {

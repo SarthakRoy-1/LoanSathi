@@ -1,6 +1,6 @@
 // The journey pack contract shared by the bank screens and the Sathi widget.
 import type { IconName } from './icons.ts'
-export const LANGS = ['hi', 'en', 'bn'] as const
+export const LANGS = ['hi', 'en'] as const
 export type Lang = (typeof LANGS)[number]
 export type Text = Record<Lang, string>
 

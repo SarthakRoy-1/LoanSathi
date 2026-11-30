@@ -1,6 +1,6 @@
 # Sathi: apply for a loan by speaking
 
-Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi, English or Bengali and understand the loan before signing.
+Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi or English and understand the loan before signing.
 
 Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. Nothing you enter is saved; the only things kept in your browser are a made-up credit score and a note that you have seen the walkthrough.
 
@@ -69,11 +69,11 @@ This version uses fixed rules, not an AI model, so it is predictable and free to
 
 ## Tested, and not yet
 
-- Automated tests (`npm test`) cover the safety gate, yes/no words, numbers, form filling in three languages and the speech wrapper.
+- Automated tests (`npm test`) cover the safety gate, yes/no words, numbers, form filling in both languages and the speech wrapper.
 - Journeys have been run with typed text in Chrome at phone size.
 - **Not yet tested:** a full journey by real voice in each language, and any real Android phone.
-- Spoken Bengali needs a Bengali voice on the device. Without one, Sathi shows the text.
-- Hindi and Bengali wording has not been checked by a native speaker.
+- Spoken Hindi needs a Hindi voice on the device. Without one, Sathi shows the text. Other Indian languages are planned.
+- Hindi wording has not been checked by a native speaker.
 - Hesitant speech is handled for common patterns only, by fixed rules; free speech would need a language model, which is not built.
 - Hinglish typed in Roman letters is not understood yet.
 - To recognise speech, the browser may send audio to Google.

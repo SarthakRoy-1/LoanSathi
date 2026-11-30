@@ -39,15 +39,15 @@ describe('guard', () => {
 })
 
 describe('parseReply', () => {
-  it.each(['yes', 'Yes.', 'yes please', 'हाँ', 'हां जी', 'जी हाँ।', 'haan ji', 'হ্যাঁ', 'হ্যা', 'জি হ্যাঁ', 'Yes. Yes. Yes.', 'हाँ हाँ', 'হ্যাঁ হ্যাঁ', 'यस', 'ইয়েস', 'Yeah.', 'yep', 'yup', 'ya ya', 'yes sir', 'okay yes', 'yes okay sure', 'sure, yes please', 'Yes, do it.', 'yes please fill it', 'yes correct thank you', 'haan yes', 'ok', 'Okay.', 'sure', 'ok sir', 'do it', 'go ahead', 'please go ahead', 'ठीक है', 'जी ठीक है', 'ওকে', 'ঠিক আছে', 'कर दो', 'করে দিন'])('yes: %s', (text) => {
+  it.each(['yes', 'Yes.', 'yes please', 'हाँ', 'हां जी', 'जी हाँ।', 'haan ji', 'Yes. Yes. Yes.', 'हाँ हाँ', 'यस', 'Yeah.', 'yep', 'yup', 'ya ya', 'yes sir', 'okay yes', 'yes okay sure', 'sure, yes please', 'Yes, do it.', 'yes please fill it', 'yes correct thank you', 'haan yes', 'ok', 'Okay.', 'sure', 'ok sir', 'do it', 'go ahead', 'please go ahead', 'ठीक है', 'जी ठीक है', 'कर दो'])('yes: %s', (text) => {
     expect(parseReply(text)).toBe('yes')
   })
 
-  it.each(['no', "no don't", 'yes no', 'not yet', 'नहीं', 'हाँ मत करो', 'ना', 'না', 'হ্যাঁ না'])('no: %s', (text) => {
+  it.each(['no', "no don't", 'yes no', 'not yet', 'नहीं', 'हाँ मत करो', 'ना'])('no: %s', (text) => {
     expect(parseReply(text)).toBe('no')
   })
 
-  it.each(['', '   ', 'hmm', 'what', 'yesterday', 'is it ok', 'sure?', 'correct it', 'ठीक करो', 'ঠিক করুন', 'अच्छा', 'আচ্ছা', 'जी', 'ok but change it', 'yes but change it', 'yes what', 'yes fifty thousand', 'maybe yes', 'हाँ लेकिन रकम बदलो', 'কী'])(
+  it.each(['', '   ', 'hmm', 'what', 'yesterday', 'is it ok', 'sure?', 'correct it', 'ठीक करो', 'अच्छा', 'जी', 'ok but change it', 'yes but change it', 'yes what', 'yes fifty thousand', 'maybe yes', 'हाँ लेकिन रकम बदलो'])(
     'unclear: "%s"',
     (text) => {
       expect(parseReply(text)).toBe('unclear')
@@ -57,14 +57,6 @@ describe('parseReply', () => {
 
 describe('hundreds said as one word', () => {
   it.each([
-    ['আঠারোশো একানব্বই', 1891],
-    ['দুশো', 200],
-    ['পাঁচশো', 500],
-    ['ছশো', 600],
-    ['একশো টাকা', 100],
-    ['আঠারো শো একানব্বই', 1891],
-    ['এক হাজার আটশো একানব্বই', 1891],
-    ['বিশ হাজার', 20000],
     ['अठारहसौ इक्यानवे', 1891],
   ])('%s', (text, amount) => {
     expect(parseAmount(text)).toBe(amount)
@@ -75,7 +67,6 @@ describe('parseReply combinations', () => {
   const kinds = {
     en: { yes: ['yes', 'yeah', 'yep', 'yup', 'ya'], polite: ['please', 'sir', 'okay', 'sure', 'do it', 'go ahead'], no: ['no', 'nope', 'nah', 'not', "don't", 'never', 'stop', 'cancel', 'wait', 'wrong'] },
     hi: { yes: ['हाँ', 'हां', 'हाँजी', 'यस', 'haan', 'hanji'], polite: ['जी', 'कर दो', 'कर दीजिए', 'ठीक है', 'बिल्कुल', 'प्लीज़'], no: ['नहीं', 'नही', 'ना', 'न', 'मत', 'रुको', 'रहने दो', 'गलत', 'नो', 'nahi', 'mat'] },
-    bn: { yes: ['হ্যাঁ', 'হ্যা', 'হাঁ', 'ইয়েস', 'hyan'], polite: ['জি', 'করুন', 'করে দিন', 'ঠিক আছে', 'অবশ্যই', 'প্লিজ'], no: ['না', 'নাহ', 'নয়', 'থাক', 'থামুন', 'বাতিল', 'ভুল', 'নো'] },
   }
   for (const [lang, { yes, polite, no }] of Object.entries(kinds)) {
     it(`${lang}: a yes word, alone, repeated or with polite words, is yes`, () => {
@@ -89,7 +80,7 @@ describe('parseReply combinations', () => {
           expect([text, parseReply(text)]).toEqual([text, 'no'])
     })
     it(`${lang}: politeness alone is not a yes, an agreeing phrase is`, () => {
-      const only = ['please', 'sir', 'जी', 'प्लीज़', 'জি', 'প্লিজ']
+      const only = ['please', 'sir', 'जी', 'प्लीज़']
       for (const p of polite) expect([p, parseReply(p)]).toEqual([p, only.includes(p) ? 'unclear' : 'yes'])
     })
   }
@@ -100,7 +91,6 @@ describe('numbers', () => {
     ['20000', 20000],
     ['₹20,000', 20000],
     ['1,25,000 रुपये', 125000],
-    ['২০,০০০ টাকা', 20000],
     ['१५००० रुपए', 15000],
     ['twenty thousand rupees', 20000],
     ['my income is fifteen thousand', 15000],
@@ -113,10 +103,6 @@ describe('numbers', () => {
     ['15 हज़ार', 15000],
     ['डेढ़ लाख', 150000],
     ['साढ़े बारह हज़ार', 12500],
-    ['বিশ হাজার', 20000],
-    ['কুড়ি হাজার টাকা', 20000],
-    ['পনেরো হাজার', 15000],
-    ['এক লাখ পঁচিশ হাজার', 125000],
   ])('hears %s', (text, amount) => {
     expect(parseAmount(text)).toBe(amount)
   })
@@ -128,7 +114,6 @@ describe('numbers', () => {
   it('reads amounts the Indian way', () => {
     expect(toWords(125000, 'en')).toBe('one lakh twenty-five thousand')
     expect(toWords(125000, 'hi')).toBe('एक लाख पच्चीस हज़ार')
-    expect(toWords(125000, 'bn')).toBe('এক লাখ পঁচিশ হাজার')
     expect(() => toWords(1.5, 'en')).toThrow(RangeError)
   })
 

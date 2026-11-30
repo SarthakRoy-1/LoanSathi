@@ -27,7 +27,7 @@ No public data on step-by-step drop-off was found. Do not quote a drop-off perce
 
 **Round 2 story:** "Apply for a ₹20,000 shop loan by speaking, and understand it before signing." Theme: Livelihoods and small business.
 
-**Round 2 goal (due Nov 30, 11:59pm, one submission):** a judge clones the repo, runs `docker compose up` with **no keys**, and completes one loan journey by voice in Hindi, English or Bengali. The main task is done by speaking; only protected steps, including the two file uploads, need touch.
+**Round 2 goal (due Nov 30, 11:59pm, one submission):** a judge clones the repo, runs `docker compose up` with **no keys**, and completes one loan journey by voice in Hindi or English. The main task is done by speaking; only protected steps, including the two file uploads, need touch.
 
 Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is planned, not claimed.
 
@@ -58,7 +58,7 @@ Persona note: Sunita speaks Bhojpuri; the demo is in Hindi, and Bhojpuri is plan
 | F6 | Protected steps | Aadhaar upload, OTP/PIN, e-sign, mandate approval and consent boxes are never automated; mic pauses on OTP |
 | F7 | KFS explained aloud | EMI, total payable, interest rate and every fee read from the pack, amounts in Indian style, then a check question |
 | F8 | Keyless mode | Browser speech, scripted answers, and a fixed set of phrases and numbers; a visible "demo mode" label |
-| F9 | Hindi, English and Bengali | All three complete the journey; user can switch |
+| F9 | Hindi and English | Both complete the journey; user can switch |
 | F10 | Safe failure | Not understood twice shows large buttons; unknown question shows the bank helpline |
 
 ### Should have (only after F1 to F10 work)
@@ -82,7 +82,7 @@ Camera (point at a KFS and hear it explained), remaining scheduled languages and
 
 **Sample credit score:** one random score from 650 to 900 (shown on a 300 to 900 scale) per browser, shown after the loan details step as a meter with the rate and instalment, and a note that it is not from CIBIL or any bureau. The meter animates once, for about 2 seconds, as a "calculating" step. It sets the interest rate (11% from 750, 14.5% from 680, 19% below), and Sathi gives no advice on it.
 
-**Keyless limit:** browser speech cannot reliably detect the language by itself, so keyless mode has a Hindi/English/Bengali switch. Automatic detection belongs to keyed mode.
+**Keyless limit:** browser speech cannot reliably detect the language by itself, so keyless mode has a Hindi/English switch. Automatic detection belongs to keyed mode.
 
 ## 6. Success metrics
 
@@ -92,7 +92,7 @@ These are targets we set, not measured results.
 |---|---|---|
 | Fresh clone to working screen | One command, no keys | Run on a clean folder |
 | Real users | A few finish the task unaided, speaking | Watch without helping |
-| Journey completion | 5 of 5 test runs in each of Hindi, English and Bengali | Manual test script |
+| Journey completion | 5 of 5 test runs in each of Hindi and English | Manual test script |
 | Unapproved actions | **0** | Tests: silence, noise, "no", unclear answer |
 | Protected steps automated | **0** | Automated test over the journey pack |
 | Reply delay (keyed mode) | Speech starts within 4 s | Timed in the browser |

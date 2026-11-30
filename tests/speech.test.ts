@@ -103,10 +103,10 @@ describe('joinResults', () => {
 describe('speak', () => {
   const english = { name: 'David', lang: 'en-US' }
 
-  it('waits for late voices and picks the natural Bengali one', async () => {
+  it('waits for late voices and picks the natural Hindi one', async () => {
     voices = []
-    const done = speak('hello', 'bn')
-    voices = [english, { name: 'Old Bengali', lang: 'bn-IN' }, { name: 'Tanishaa Online (Natural)', lang: 'bn-IN' }]
+    const done = speak('hello', 'hi')
+    voices = [english, { name: 'Old Hindi', lang: 'hi-IN' }, { name: 'Tanishaa Online (Natural)', lang: 'hi-IN' }]
     announce()
     expect(await done).toBe(true)
     expect(spoken.pop()!.voice!.name).toBe('Tanishaa Online (Natural)')
@@ -114,12 +114,12 @@ describe('speak', () => {
 
   it('keeps waiting when only other languages have loaded so far', async () => {
     voices = [english]
-    const done = speak('hello', 'bn')
+    const done = speak('hello', 'hi')
     announce()
-    voices = [english, { name: 'Online Bengali', lang: 'bn-IN' }]
+    voices = [english, { name: 'Online Hindi', lang: 'hi-IN' }]
     announce()
     expect(await done).toBe(true)
-    expect(spoken.pop()!.voice!.name).toBe('Online Bengali')
+    expect(spoken.pop()!.voice!.name).toBe('Online Hindi')
   })
 
   it.each([
@@ -130,12 +130,6 @@ describe('speak', () => {
     voices = list.map((entry) => ({ name: entry.split(':')[0], lang: entry.split(':')[1] }))
     await speak('hello', 'en')
     expect(spoken.pop()!.voice!.name).toBe(expected)
-  })
-
-  it('never reads Bengali in another language voice', async () => {
-    voices = [english]
-    expect(await speak('hello', 'bn')).toBe(false)
-    expect(spoken).toEqual([])
   })
 
   it('waits for a missing voice list only once, so later speech is not delayed', async () => {
@@ -151,6 +145,12 @@ describe('speak', () => {
     await second
     spoken.length = 0
     vi.useRealTimers()
+  })
+
+  it('never reads Hindi in another language voice', async () => {
+    voices = [english]
+    expect(await speak('hello', 'hi')).toBe(false)
+    expect(spoken).toEqual([])
   })
 
   it('stays silent when stopped while voices are loading', async () => {

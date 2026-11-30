@@ -27,9 +27,8 @@ describe('one statement, several details', () => {
     expect(read('en', text)).toEqual(all)
   })
 
-  it('reads Hindi and Bengali statements', () => {
+  it('reads a Hindi statement', () => {
     expect(read('hi', 'मेरा नाम सुनीता है और मुझे सिलाई मशीन के लिए बीस हज़ार रुपये चाहिए')).toEqual({ name: 'सुनीता', loan_amount: '20000', purpose: 'सिलाई मशीन' })
-    expect(read('bn', 'আমার নাম সুনীতা আমার সেলাই মেশিন কেনার জন্য বিশ হাজার টাকা দরকার')).toEqual({ name: 'সুনীতা', loan_amount: '20000', purpose: 'সেলাই মেশিন' })
   })
 
   it('keeps joined words inside one answer', () => {

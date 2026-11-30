@@ -8,8 +8,8 @@ import { parseAmount } from './numbers.ts'
 import { normalize } from './text.ts'
 
 // A new detail usually begins with one of these, so a statement is cut there and at punctuation.
-const STARTERS = new Set(['i', 'my', 'repay', 'मुझे', 'मैं', 'मेरा', 'मेरी', 'আমার', 'আমি', 'আমাকে'].map(normalize))
-const JOINERS = new Set(['and', 'और', 'আর', 'এবং'].map(normalize))
+const STARTERS = new Set(['i', 'my', 'repay', 'मुझे', 'मैं', 'मेरा', 'मेरी'].map(normalize))
+const JOINERS = new Set(['and', 'और'].map(normalize))
 
 const hasAmount = (words: string[]) => parseAmount(words.join(' ')) !== null
 
@@ -35,8 +35,6 @@ const PURPOSE = [
   { pattern: /^(.*?)\s+for\s+(.+)$/iu, at: 2, rest: 1 },
   { pattern: /^(.*?(?:रुपये|रुपए|रुपया))\s+(.+?)\s+के लिए.*$/u, at: 2, rest: 1 },
   { pattern: /^(?:(?:मुझे|मैं)\s+)?(.+?)\s+के लिए\s+(.+)$/u, at: 1, rest: 2 },
-  { pattern: /^(.*?টাকা)\s+(.+?)(?:\s+কেনার|এর)?\s+জন্য.*$/u, at: 2, rest: 1 },
-  { pattern: /^(?:(?:আমার|আমি|আমাকে)\s+)?(.+?)(?:\s+কেনার|এর)?\s+জন্য\s+(.+)$/u, at: 1, rest: 2 },
 ]
 
 /** What one part of a statement clearly says. Anything doubtful is left out, to be asked. */

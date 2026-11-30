@@ -92,9 +92,9 @@ Phone first, and the same layout everywhere: one column, at most 430px wide, cen
 
 ## 8. Fonts
 
-- `Noto Sans` for Latin, `Noto Sans Devanagari` for Hindi, `Noto Sans Bengali` for Bengali.
+- `Noto Sans` for Latin, `Noto Sans Devanagari` for Hindi.
 - Self-host the files so the app does not depend on a font server.
-- Stack: `"Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif`.
+- Stack: `"Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif`.
 - Weights: 400, 600, 700.
 
 ## 9. Typography
@@ -108,4 +108,4 @@ Phone first, and the same layout everywhere: one column, at most 430px wide, cen
 | KFS amount | 28 / 36 | 700 |
 | Small | 14 / 22 | 400 |
 
-Use `rem` units. Never below 14px. Line height stays generous for Devanagari and Bengali marks. Format amounts as ₹1,25,000.
+Use `rem` units. Never below 14px. Line height stays generous for Devanagari marks. Format amounts as ₹1,25,000.

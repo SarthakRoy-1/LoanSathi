@@ -25,7 +25,7 @@ Browser (Chrome)                          Node server              External (key
 | Understanding | Phrase matching from the journey pack | Claude |
 | Text to speech | `speechSynthesis` | Sarvam, browser as fallback |
 
-Chrome's speech recognition needs internet and sends audio to Google's service. Say so in the app. Browser language codes: `hi-IN`, `en-IN`, `bn-IN`. If the device has no Hindi or Bengali voice, captions still show.
+Chrome's speech recognition needs internet and sends audio to Google's service. Say so in the app. Browser language codes: `hi-IN`, `en-IN`. If the device has no Hindi voice, captions still show.
 
 ## 2. Data flow and architecture
 
@@ -79,15 +79,15 @@ State lives in memory in the browser. Nothing the user enters is saved. Two item
   "screens": [
     {
       "id": "ekyc",
-      "explain": { "hi": "...", "en": "...", "bn": "..." },
+      "explain": { "hi": "...", "en": "..." },
       "fields": [
         {
           "id": "otp",
           "selector": "#otp",
           "protected": true,
           "actions": [],
-          "explain": { "hi": "...", "en": "...", "bn": "..." },
-          "phrases": { "hi": ["..."], "en": ["where does the otp come from"], "bn": ["..."] }
+          "explain": { "hi": "...", "en": "..." },
+          "phrases": { "hi": ["..."], "en": ["where does the otp come from"] }
         }
       ]
     }
@@ -109,7 +109,7 @@ Protected fields: `aadhaar`, `aadhaar_file`, `statement_file`, `otp`, `mandate_c
 
 Loan form field IDs, in order: `name`, `business`, `monthly_income`, `existing_emi` (0 allowed; its `zero` and `none` phrases mean 0), `loan_amount`, `purpose`, `tenure` (3, 6, 9 or 12 months). Amount and purpose are free entries. `journey.ts` works out the KFS from `terms` in the pack (reducing-balance EMI, fee, GST, APR) and limits the loan so the new EMI is at most 50% of monthly income minus current EMIs, capped at ₹5,00,000.
 
-Languages are keys in the pack (`hi`, `en`, `bn`). Adding one means adding its text, phrases, number handling and speech check, with no new screen code.
+Languages are keys in the pack (`hi`, `en`). Adding one means adding its text, phrases, number handling and speech check, with no new screen code.
 
 ## 3. Folder and file structure
 

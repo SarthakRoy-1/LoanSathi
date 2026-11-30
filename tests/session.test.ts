@@ -40,17 +40,8 @@ const ANSWERS: Record<Lang, [string, string, string][]> = {
     ['purpose', 'सिलाई मशीन', 'सिलाई मशीन'],
     ['tenure', 'बारह महीने', '12'],
   ],
-  bn: [
-    ['name', 'আমার নাম সুনীতা', 'সুনীতা'],
-    ['business', 'দর্জির দোকান', 'দর্জির দোকান'],
-    ['monthly_income', 'পনেরো হাজার', '15000'],
-    ['existing_emi', 'কিছু নেই', '0'],
-    ['loan_amount', 'বিশ হাজার টাকা', '20000'],
-    ['purpose', 'সেলাই মেশিন', 'সেলাই মেশিন'],
-    ['tenure', 'বারো মাস', '12'],
-  ],
 }
-const YES: Record<Lang, string> = { en: 'yes', hi: 'हाँ', bn: 'হ্যাঁ' }
+const YES: Record<Lang, string> = { en: 'yes', hi: 'हाँ' }
 
 describe('do it for me', () => {
   /** Answers every loan question, checking each is written at once, and returns the final check. */
@@ -68,7 +59,7 @@ describe('do it for me', () => {
     return { ...kit, review: out }
   }
 
-  it.each(['en', 'hi', 'bn'] as const)('fills each answer in %s, then checks them all once', (lang) => {
+  it.each(['en', 'hi'] as const)('fills each answer in %s, then checks them all once', (lang) => {
     const { session, ctx, values, say, review } = answerAll(lang)
     expect(values).toEqual(Object.fromEntries(ANSWERS[lang].map(([id, , value]) => [id, value])))
     // One part for each box, in order and with that box lit, then the question.
@@ -96,7 +87,6 @@ describe('do it for me', () => {
   it.each([
     ['en', 'no', 'change', 'income', '20000'],
     ['hi', 'नहीं', 'बदलना है', 'कमाई', 'बीस हज़ार'],
-    ['bn', 'না', 'বদল', 'আয়', 'বিশ হাজার'],
   ] as const)('changes a named answer in %s and checks again', (lang, no, change, field, amount) => {
     const { session, ctx, say, values } = answerAll(lang)
     say(no)
@@ -171,10 +161,9 @@ describe('do it for me', () => {
   it.each([
     ['en', 'cancel'],
     ['hi', 'रद्द करो'],
-    ['bn', 'বাতিল'],
   ] as const)('cancel in %s puts every box back and presses nothing', (lang, word) => {
     const { session, ctx, say, values } = answerAll(lang, { name: 'Typed by hand' })
-    say(lang === 'en' ? 'no' : lang === 'hi' ? 'नहीं' : 'না')
+    say(lang === 'en' ? 'no' : 'नहीं')
     const out = say(word)
     expect(out.say).toBe(pack.ui.formCancelled[lang])
     expect(out.acts!.every((act) => act.restore)).toBe(true)
@@ -192,7 +181,7 @@ describe('do it for me', () => {
     expect(values.name).toBe('')
   })
 
-  it.each(['yes', 'no', 'হ্যাঁ'])('does not take "%s" as an answer to a question', (reply) => {
+  it.each(['yes', 'no'])('does not take "%s" as an answer to a question', (reply) => {
     const { session, ctx, say } = start('loan')
     session.choose('do', ctx)
     expect(say(reply)).toMatchObject({ highlight: 'name' })
@@ -210,7 +199,7 @@ describe('do it for me', () => {
   it.each([
     ['en', "I don't know"], ['en', 'wait a minute'], ['en', 'one second please'], ['en', 'I did not understand'],
     ['en', 'can you repeat'], ['en', 'hello'], ['en', 'I have a question'], ['en', 'go back'],
-    ['hi', 'मुझे नहीं पता'], ['hi', 'रुकिए'], ['bn', 'আমি জানি না'], ['bn', 'আবার বলুন'],
+    ['hi', 'मुझे नहीं पता'], ['hi', 'रुकिए'],
   ] as const)('does not write "%s" "%s" into a box', (lang, text) => {
     const { session, ctx, say } = start('loan', lang)
     session.choose('do', ctx)
@@ -298,7 +287,7 @@ describe('key fact statement', () => {
 })
 
 describe('the offer after the loan details', () => {
-  it.each(['hi', 'en', 'bn'] as const)('is said on the next step in %s', (lang) => {
+  it.each(['hi', 'en'] as const)('is said on the next step in %s', (lang) => {
     const session = createSession(pack)
     const screen = pack.screens.find((s) => s.id === 'ekyc')!
     const ctx = { screen, lang, values: { loan_amount: '20000', tenure: '6' } }
