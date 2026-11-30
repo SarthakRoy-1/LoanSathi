@@ -299,7 +299,7 @@ try {
     history.replaceState(null, '', location.pathname + location.search)
     render()
   }
-  sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values })
+  sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values, score: () => score })
   sathi.refresh()
   welcome(pack, setLang, () => sathi?.invite())
 } catch (error) {

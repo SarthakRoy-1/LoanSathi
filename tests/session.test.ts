@@ -290,8 +290,12 @@ describe('the offer after the loan details', () => {
   it.each(['hi', 'en'] as const)('is said on the next step in %s', (lang) => {
     const session = createSession(pack)
     const screen = pack.screens.find((s) => s.id === 'ekyc')!
-    const ctx = { screen, lang, values: { loan_amount: '20000', tenure: '6' } }
-    const said = session.choose('guide', ctx).say
+    const ctx = { screen, lang, values: { loan_amount: '20000', tenure: '6' }, score: 777 }
+    const out = session.choose('guide', ctx)
+    // One part for each figure, in the order they are lit.
+    expect(out.readback!.map((p) => p.fieldId)).toEqual(['offer-score', 'offer-rate', 'offer-amount', 'offer-months', 'offer-emi', 'offer-total', undefined])
+    expect(out.readback![0].text).toContain('777')
+    const said = [out.say, ...out.readback!.map((p) => p.text)].join(' ')
     expect(said).toContain(`${findOffer(pack, '20000', '6')!.kfs.interestRate}%`)
     expect(said).not.toContain('{')
     expect(session.enter({ ...ctx, values: {} }).say).not.toContain('%')

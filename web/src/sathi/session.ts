@@ -1,6 +1,6 @@
 // The conversation: which mode, what was asked, and what is waiting for a "yes". No page access here.
 import { fieldError, findOffer, KFS_KEYS, limitText, loanLimit } from '../journey.ts'
-import type { Field, Lang, Limit, Pack, Screen } from '../journey.ts'
+import type { Field, Lang, Limit, Offer, Pack, Screen } from '../journey.ts'
 import { feesIntent, understand } from './brain.ts'
 import { captureAll } from './statement.ts'
 import { saysZero } from './capture.ts'
@@ -17,6 +17,8 @@ export interface Context {
   screen: Screen | undefined
   lang: Lang
   values: Record<string, string>
+  /** The sample credit score shown on the page. */
+  score?: number
 }
 
 /**
@@ -249,6 +251,27 @@ export function createSession(pack: Pack) {
     }).join(end) + end.trim()
   }
 
+  /** Reads the result one figure at a time, each lit on the page as it is said; the step in hand comes last. */
+  function readOffer(offer: Offer, step: Out, ctx: Context): Out {
+    const { interestRate, emi, totalPayable } = offer.kfs
+    const money = (amount: number) => toWords(amount, ctx.lang)
+    const part = (id: string, key: string, value: string) => ({ fieldId: `offer-${id}`, text: t(key, ctx, { value }) })
+    return {
+      say: t('offerReady', ctx),
+      highlight: 'offer-score',
+      readback: [
+        part('score', 'offerScore', String(ctx.score ?? '')),
+        part('rate', 'offerRate', String(interestRate)),
+        part('amount', 'offerAmount', money(offer.amount)),
+        part('months', 'offerMonths', money(offer.tenureMonths)),
+        part('emi', 'offerEmi', money(emi)),
+        part('total', 'offerTotal', money(totalPayable)),
+        { text: step.say },
+      ],
+      point: step.highlight,
+    }
+  }
+
   /** Called when the screen or language changes. */
   function enter(ctx: Context): Out {
     pending = null
@@ -270,10 +293,7 @@ export function createSession(pack: Pack) {
     const out = after(ctx.screen.explain[ctx.lang], prompt(ctx))
     const offer = ctx.screen.id === 'ekyc' && findOffer(pack, ctx.values.loan_amount, ctx.values.tenure)
     if (!offer) return out
-    const { interestRate, emi } = offer.kfs
-    const words = { rate: String(interestRate), emi: toWords(emi, ctx.lang), months: toWords(offer.tenureMonths, ctx.lang) }
-    // Nothing is highlighted, so the page stays on the figures being read out.
-    return after(t('offerReady', ctx, words), { ...out, highlight: undefined, point: out.highlight })
+    return readOffer(offer, out, ctx)
   }
 
   function choose(next: Exclude<Mode, null>, ctx: Context): Out {

@@ -78,6 +78,9 @@ export function scoreCard(pack: Pack, lang: Lang, score: number, animate = false
     rate,
     el('p', { className: 'hint', textContent: t('scoreNote') }))
   box.classList.add('score', band)
+  // Sathi lights each figure up as it reads it.
+  box.querySelector('.meter')!.id = 'offer-score'
+  rate.id = 'offer-rate'
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // While counting, the number is hidden from screen readers and the final value is read once at the end.
     const calc = el('p', { className: 'hint', textContent: t('scoreCalculating') })
@@ -128,6 +131,7 @@ export function loanSummary(pack: Pack, lang: Lang, values: Record<string, strin
     [pack.ui.totalPayable[lang], money.format(offer.kfs.totalPayable)],
   ]))
   box.classList.add('summary')
+  box.querySelectorAll('dl > div').forEach((row, i) => (row.id = `offer-${['amount', 'months', 'emi', 'total'][i]}`))
   return box
 }
 

@@ -951,8 +951,8 @@
       "en": "Calculating your credit score…"
     },
     "offerReady": {
-      "hi": "आपके नमूना क्रेडिट स्कोर के हिसाब से ब्याज {rate}% सालाना है, और {months} महीनों तक हर महीने की किस्त {emi} रुपये होगी।",
-      "en": "Based on your sample credit score, the interest is {rate}% a year, and your instalment is {emi} rupees a month for {months} months."
+      "hi": "आपका लोन ऑफ़र यह है।",
+      "en": "Here is your loan offer."
     },
     "tapToStart": {
       "hi": "शुरू करने के लिए यहाँ दबाएँ",
@@ -997,6 +997,30 @@
     "youTap": {
       "hi": "यह आप दबाएँ",
       "en": "You tap this"
+    },
+    "offerScore": {
+      "hi": "आपका नमूना क्रेडिट स्कोर {value} है।",
+      "en": "Your sample credit score is {value}."
+    },
+    "offerRate": {
+      "hi": "ब्याज {value}% सालाना है।",
+      "en": "The interest is {value}% a year."
+    },
+    "offerAmount": {
+      "hi": "लोन की रकम {value} रुपये है।",
+      "en": "The loan amount is {value} rupees."
+    },
+    "offerMonths": {
+      "hi": "चुकाने का समय {value} महीने है।",
+      "en": "You repay it over {value} months."
+    },
+    "offerEmi": {
+      "hi": "हर महीने की किस्त {value} रुपये होगी।",
+      "en": "Your instalment is {value} rupees a month."
+    },
+    "offerTotal": {
+      "hi": "कुल चुकानी वाली रकम {value} रुपये है।",
+      "en": "In total you pay back {value} rupees."
     }
   },
   "screens": [

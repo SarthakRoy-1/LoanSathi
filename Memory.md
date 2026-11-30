@@ -76,6 +76,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-30: saying "spelling" makes Sathi take a text answer letter by letter (`spell.ts`); "my name is wrong" is no longer written as the name. Checked with typed text only, not by voice
 - 2026-11-30: replies other than answers now work: "don't cancel" keeps the form; wait, say it again, explain and "what can I change" are handled; a question at a button is explained and presses nothing; checked against the user's sample answers as typed text
 - 2026-11-30: a moving "You tap this" arrow marks each step only the user can do (sample buttons, demo OTP, consent ticks, approve, e-sign)
+- 2026-11-30: on the e-KYC step Sathi reads score, rate, amount, months, instalment and total one at a time, lighting each on the page
 
 ## In progress
 

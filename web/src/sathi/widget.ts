@@ -20,6 +20,7 @@ export interface Host {
   screen(): Screen | undefined
   lang(): Lang
   values(): Record<string, string>
+  score(): number
   setLang(lang: Lang): void
   /** Returns to the page the application starts from. */
   showHome(): void
@@ -221,7 +222,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     )
   }
 
-  const context = (): Context => ({ screen: host.screen(), lang: host.lang(), values: host.values() })
+  const context = (): Context => ({ screen: host.screen(), lang: host.lang(), values: host.values(), score: host.score() })
 
   /** Shows the buttons that match where the conversation is. */
   function showChoices() {
@@ -251,9 +252,11 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     for (const [i, part] of parts.entries()) {
       // Closing Sathi, pressing the mic or leaving the screen stops the reading.
       if (mine !== turn) return
-      left = { say: part.text, highlight: part.fieldId, readback: parts.slice(i + 1) }
+      left = { say: part.text, highlight: part.fieldId, readback: parts.slice(i + 1), point: out.point }
       clearHighlight()
       if (part.fieldId) highlight(part.fieldId)
+      // The page moves to the user's own step as Sathi starts telling them about it.
+      else if (out.point) point(out.point, true)
       allow()
       caption.textContent = part.text
       // The pause keeps each box visible on a device with no voice.
