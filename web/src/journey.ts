@@ -9,7 +9,7 @@ const TYPES = ['text', 'number', 'select', 'checkbox', 'upload', 'button', 'info
 export const KFS_KEYS = ['emi', 'interestRate', 'apr', 'processingFee', 'gst', 'amountReceived', 'totalPayable'] as const
 
 export type Phrases = Record<Lang, string[]>
-export const COMMANDS = ['step', 'fees', 'help', 'question', 'doMode', 'guideMode', 'undo', 'change', 'cancel', 'unsure', 'pause'] as const
+export const COMMANDS = ['step', 'fees', 'help', 'question', 'doMode', 'guideMode', 'undo', 'change', 'cancel', 'unsure', 'pause', 'spell', 'again', 'wait', 'explain'] as const
 
 export interface Field {
   id: string

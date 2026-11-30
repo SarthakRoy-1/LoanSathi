@@ -977,6 +977,22 @@
     "otpDemo": {
       "hi": "डेमो OTP इस्तेमाल करें",
       "en": "Use demo OTP"
+    },
+    "spellHint": {
+      "hi": "स्पेलिंग गलत लिखी जाए तो \"स्पेलिंग\" कहें।",
+      "en": "If I spell it wrong, say \"spelling\"."
+    },
+    "spellAsk": {
+      "hi": "{field}: स्पेलिंग एक-एक अक्षर करके बोलिए या लिखिए, जैसे सु, नी, ता।",
+      "en": "{field}: please spell it one letter at a time, like S, U, N, I, T, A. You can also type it."
+    },
+    "spellAgain": {
+      "hi": "मैं स्पेलिंग समझ नहीं पाई। एक-एक अक्षर धीरे बोलिए, या सही शब्द लिख दीजिए। छोड़ना हो तो \"नहीं\" कहें।",
+      "en": "I did not get the spelling. Say one letter at a time, or type the word. Say \"no\" to leave it."
+    },
+    "takeTime": {
+      "hi": "कोई जल्दी नहीं, मैंने कुछ नहीं बदला।",
+      "en": "No hurry. I have changed nothing."
     }
   },
   "screens": [
@@ -1228,13 +1244,16 @@
               "आमदनी",
               "आय",
               "कमाता",
-              "कमाती"
+              "कमाती",
+              "महीने की कमाई",
+              "महीने की आमदनी"
             ],
             "en": [
               "income",
               "earn",
               "salary",
-              "i get"
+              "i get",
+              "monthly income"
             ]
           },
           "ask": {
@@ -1273,7 +1292,8 @@
               "लोन की emi",
               "लोन की किस्त",
               "किस्त भरता",
-              "किस्त भरती"
+              "किस्त भरती",
+              "पुराने लोन"
             ],
             "en": [
               "emi",
@@ -1285,7 +1305,8 @@
               "old loan",
               "other loan",
               "instalment",
-              "installment"
+              "installment",
+              "existing loan"
             ]
           },
           "zero": {
@@ -1425,11 +1446,14 @@
             "hi": [
               "किस लिए",
               "मकसद",
-              "उद्देश्य"
+              "उद्देश्य",
+              "किस काम",
+              "पैसे किस काम"
             ],
             "en": [
               "purpose",
-              "what for"
+              "what for",
+              "loan purpose"
             ]
           },
           "capture": {
@@ -1541,13 +1565,19 @@
             "hi": [
               "कितने महीने",
               "महीने",
-              "अवधि"
+              "अवधि",
+              "महीनों",
+              "महीनों की संख्या",
+              "चुकाने का समय"
             ],
             "en": [
               "months",
               "tenure",
               "how long",
-              "repay"
+              "repay",
+              "repayment period",
+              "number of months",
+              "repayment time"
             ]
           },
           "ask": {
@@ -1983,7 +2013,9 @@
         "कुल रकम कितनी",
         "byaj kitna",
         "kitni fees",
-        "kist kitni"
+        "kist kitni",
+        "ब्याज भी शामिल",
+        "कुल कितना पैसा"
       ],
       "en": [
         "fees",
@@ -2026,7 +2058,10 @@
         "total payable",
         "gst charges",
         "what will i get in hand",
-        "how much will i receive"
+        "how much will i receive",
+        "including interest",
+        "total amount",
+        "pay anything extra"
       ]
     },
     "help": {
@@ -2148,7 +2183,11 @@
         "आप ही देख लो",
         "aap hi kar do",
         "aap likh do",
-        "mera form bhar do"
+        "mera form bhar do",
+        "मेरे लिए भर दीजिए",
+        "आप भरना",
+        "आप सवाल पूछो",
+        "फ़ॉर्म भरना नहीं आता"
       ],
       "en": [
         "you do it",
@@ -2189,7 +2228,11 @@
         "help me with the form",
         "i cannot fill it",
         "i don t know how to fill",
-        "assist me"
+        "assist me",
+        "you can fill",
+        "you fill in",
+        "you handle the form",
+        "i ll answer your questions"
       ]
     },
     "guideMode": {
@@ -2346,7 +2389,12 @@
         "हटाकर लिखो",
         "change karna hai",
         "sahi karo",
-        "theek karo"
+        "theek karo",
+        "गलत जानकारी",
+        "गलती हो गई",
+        "पीछे जाकर",
+        "क्या क्या बदल",
+        "बदलनी"
       ],
       "en": [
         "change",
@@ -2381,7 +2429,15 @@
         "type again",
         "fill again",
         "replace it",
-        "switch it"
+        "switch it",
+        "wrong information",
+        "wrong answer",
+        "made a mistake",
+        "what i can change",
+        "what can i change",
+        "go back",
+        "need to correct",
+        "incorrectly"
       ]
     },
     "cancel": {
@@ -2417,7 +2473,9 @@
         "बंद कर दीजिए",
         "cancel kar do",
         "rehne do",
-        "band karo"
+        "band karo",
+        "लोन नहीं चाहिए",
+        "आगे नहीं बढ़ना"
       ],
       "en": [
         "cancel",
@@ -2452,7 +2510,13 @@
         "i don t want to continue",
         "not interested",
         "exit the form",
-        "close the form"
+        "close the form",
+        "do not want this loan",
+        "don t want this loan",
+        "do not need the loan",
+        "don t need the loan",
+        "stop the application",
+        "stop my application"
       ]
     },
     "unsure": {
@@ -2582,6 +2646,119 @@
         "excuse me please",
         "are you there",
         "can you hear me"
+      ]
+    },
+    "spell": {
+      "hi": [
+        "स्पेलिंग",
+        "स्पेल",
+        "वर्तनी",
+        "हिज्जे",
+        "spelling galat",
+        "अक्षर गलत"
+      ],
+      "en": [
+        "spelling",
+        "spell",
+        "spelt",
+        "misspelt",
+        "misspelled",
+        "spelled"
+      ]
+    },
+    "again": {
+      "hi": [
+        "फिर से पढ़",
+        "फिर से पढ़कर",
+        "फिर से सुनाओ",
+        "पढ़कर सुनाओ",
+        "फिर से बता",
+        "फिर से बताओ",
+        "फिर से समझा",
+        "दोबारा",
+        "एक बार फिर",
+        "एक बार और",
+        "सब देखना",
+        "याद नहीं",
+        "समझ नहीं आया",
+        "phir se batao"
+      ],
+      "en": [
+        "read it again",
+        "read again",
+        "read all",
+        "repeat",
+        "say that again",
+        "say it again",
+        "tell me again",
+        "once more",
+        "one more time",
+        "check again",
+        "check everything",
+        "explain it again",
+        "explain again",
+        "how much did you say",
+        "do not remember",
+        "don t remember",
+        "can t remember",
+        "did not understand",
+        "didn t understand"
+      ]
+    },
+    "wait": {
+      "hi": [
+        "रुको",
+        "रुकिए",
+        "ठहरिए",
+        "थोड़ा समय",
+        "समय चाहिए",
+        "समय दो",
+        "एक मिनट",
+        "सोचने दो",
+        "सोचने दीजिए",
+        "सोचकर",
+        "देख लूँ",
+        "अभी कुछ मत"
+      ],
+      "en": [
+        "wait",
+        "need some time",
+        "need time",
+        "give me time",
+        "give me a moment",
+        "give me a minute",
+        "one minute",
+        "one moment",
+        "a moment",
+        "hold on",
+        "let me think",
+        "let me check",
+        "think first",
+        "not yet"
+      ]
+    },
+    "explain": {
+      "hi": [
+        "समझा दो",
+        "समझाओ",
+        "समझाइए",
+        "समझ नहीं",
+        "आसान भाषा",
+        "कहाँ दबाना",
+        "कहाँ डालना",
+        "कहाँ साइन"
+      ],
+      "en": [
+        "explain",
+        "do not understand",
+        "don t understand",
+        "what happens",
+        "where should i click",
+        "where do i click",
+        "where should i enter",
+        "where should i sign",
+        "where do i sign",
+        "how do i sign"
       ]
     }
   },

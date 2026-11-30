@@ -1,11 +1,12 @@
 // The conversation: which mode, what was asked, and what is waiting for a "yes". No page access here.
 import { fieldError, findOffer, KFS_KEYS, limitText, loanLimit } from '../journey.ts'
 import type { Field, Lang, Limit, Pack, Screen } from '../journey.ts'
-import { understand } from './brain.ts'
+import { feesIntent, understand } from './brain.ts'
 import { captureAll } from './statement.ts'
 import { saysZero } from './capture.ts'
 import { parseReply } from './confirm.ts'
 import { plain } from './plain.ts'
+import { spelled } from './spell.ts'
 import { guard, isProtected } from './guard.ts'
 import type { Action, Mode, Verdict } from './guard.ts'
 import { score } from './match.ts'
@@ -45,6 +46,12 @@ type Pending = Extract<Verdict, { kind: 'confirm' }> & { screenId: string }
 /** Where the final check of the form has got to: all correct? change or cancel? which one? */
 type Stage = 'review' | 'change' | 'which' | null
 
+/** "Don't cancel", "रद्द मत करना": the cancel word is there, the wish is the opposite. Read from normalised words. */
+const KEEP = /(?:don t|dont|do not|never) (?:\S+ )?(?:cancel|delete|stop|discard|clear|remove)|(?:रद्द|कैंसल|बंद) (?:मत|नहीं|न|ना)(?: |$)|(?:मत|ना) (?:करो |करना |कीजिए )?(?:रद्द|कैंसल)/u
+const NO_CHANGE = /nothing|no changes?(?: |$)|no need|कुछ (?:भी )?नहीं बदल|बदलना नहीं|बदलाव नहीं/u
+/** Words in a box's phrases that people also use about everything else, so they do not name the box. */
+const LOOSE = new Set(['want', 'need', 'चाहिए', 'लोन'].map(normalize))
+
 export function createSession(pack: Pack) {
   let mode: Mode = null
   /** The button the next "yes" presses. */
@@ -63,6 +70,10 @@ export function createSession(pack: Pack) {
     edited.clear()
   }
   let expected: string | undefined
+  /** The text box the user is spelling out. */
+  let spelling: string | undefined
+  /** The text box answered last, which "the spelling is wrong" means. */
+  let lastText: string | undefined
   let checking = false
   let misses = 0
 
@@ -113,6 +124,7 @@ export function createSession(pack: Pack) {
       return after(refusal(limit, ctx), asked)
     }
     for (const act of acts) filled[act.fieldId] ??= ctx.values[act.fieldId] ?? ''
+    lastText = acts.filter((a) => ctx.screen!.fields.some((f) => f.id === a.fieldId && f.type === 'text')).pop()?.fieldId ?? lastText
     if (reviewed) for (const act of acts) edited.add(act.fieldId)
     filledScreen = ctx.screen!.id
     pending = null
@@ -148,11 +160,27 @@ export function createSession(pack: Pack) {
     return { say: `${t('whichChange', ctx)} ${names.join(', ')}` }
   }
 
+  /** Nothing is changed; the question of the final check stays open. */
+  function hold(ctx: Context): Out {
+    const open = stage === 'which' ? askWhich(ctx).say : t(stage === 'change' ? 'changeOrCancel' : 'reviewConfirm', ctx)
+    return { say: `${t('takeTime', ctx)} ${open}` }
+  }
+
   function askValue(field: Field, ctx: Context): Out {
     stage = null
     pending = null
     expected = field.id
-    return { say: `${t('sure', ctx)} ${question(field, ctx)}`, highlight: field.id }
+    // Names are what a recogniser most often misspells.
+    const hint = field.id === 'name' ? ` ${t('spellHint', ctx)}` : ''
+    return { say: `${t('sure', ctx)} ${question(field, ctx)}${hint}`, highlight: field.id }
+  }
+
+  function askSpelling(field: Field, ctx: Context): Out {
+    stage = null
+    pending = null
+    expected = field.id
+    spelling = field.id
+    return { say: t('spellAsk', ctx, { field: field.label[ctx.lang] }), highlight: field.id }
   }
 
   /** Puts back every box filled since the last confirmation. Nothing is pressed. */
@@ -162,6 +190,7 @@ export function createSession(pack: Pack) {
       : []
     filled = {}
     forgetCheck()
+    spelling = undefined
     pending = null
     stage = null
     expected = undefined
@@ -224,6 +253,7 @@ export function createSession(pack: Pack) {
     stage = null
     stopped = false
     expected = undefined
+    spelling = undefined
     checking = false
     misses = 0
     // A check in progress survives a language change, and is read in full again; it never moves to another screen.
@@ -246,6 +276,7 @@ export function createSession(pack: Pack) {
 
   function choose(next: Exclude<Mode, null>, ctx: Context): Out {
     mode = next
+    spelling = undefined
     if (next === 'guide') {
       filled = {}
       forgetCheck()
@@ -280,13 +311,55 @@ export function createSession(pack: Pack) {
     // "I don't know" or "wait" is not an answer, so nothing is taken from it.
     const stalling = score(said, pack.commands.unsure) > 0 || score(said, pack.commands.pause) === said.length
     const heard = (asked?: string) => (stalling ? [] : captureAll(screen, plain(text, asked), asked))
-    const named = () => screen.fields.find((f) => f.id in filled && score(said, f.phrases))
+    /** The filled box these words name best. */
+    const named = () => screen.fields
+      .filter((f) => f.id in filled)
+      .map((field) => ({ field, points: score(said, Object.fromEntries(Object.entries(field.phrases).map(([k, list]) => [k, list.filter((p: string) => !LOOSE.has(normalize(p)))])) as typeof field.phrases) }))
+      .filter((m) => m.points)
+      .sort((a, b) => b.points - a.points)[0]?.field
+    const has = (key: keyof Pack['commands']) => score(said, pack.commands[key]) > 0
+    const questionMark = /\?\s*$/.test(text)
 
-    if (mode === 'do' && (stage || Object.keys(filled).length) && score(said, pack.commands.cancel)) return cancel(ctx)
+    if (mode === 'do' && (stage || Object.keys(filled).length) && has('cancel')) {
+      if (!KEEP.test(said)) return cancel(ctx)
+      if (stage) return hold(ctx)
+    }
+
+    if (spelling) {
+      const field = screen.fields.find((f) => f.id === spelling)!
+      if (wantsGuide) return choose('guide', ctx)
+      // A bare yes or no leaves the box as it is.
+      if (reply !== 'unclear') {
+        spelling = undefined
+        expected = undefined
+        return prompt(ctx)
+      }
+      const word = spelled(text)
+      const out = word && fieldError(field, word) === null ? fill([{ fieldId: field.id, action: 'fill', value: word }], ctx) : null
+      if (!out) return { say: t('spellAgain', ctx), highlight: field.id }
+      spelling = undefined
+      return out
+    }
+
+    // "The spelling is wrong": the box named, else the one being corrected, else the one just answered.
+    if (mode === 'do' && score(said, pack.commands.spell)) {
+      const texts = screen.fields.filter((f) => f.type === 'text')
+      const of = (id?: string) => texts.find((f) => f.id === id)
+      const field = texts.find((f) => score(said, f.phrases))
+        ?? (ctx.values[expected ?? ''] ? of(expected) : undefined)
+        ?? of(lastText) ?? of(expected) ?? texts.find((f) => ctx.values[f.id])
+      if (field) return askSpelling(field, ctx)
+    }
 
     if (pending) {
       if (reply === 'yes') return answer(true, ctx)
       if (wantsGuide) return choose('guide', ctx)
+      // A question about the button is answered, and the button goes on waiting. Nothing is pressed.
+      const doubt = has('explain') || has('fees') || questionMark || (reply !== 'no' && has('question'))
+      if (doubt && !heard().length) {
+        const about = has('fees') ? feesIntent(pack, ctx.lang, ctx.values).say : pending.field.explain[ctx.lang]
+        return { say: `${about} ${t('confirmPress', ctx, { field: pending.field.label[ctx.lang] })}`, highlight: pending.field.id }
+      }
       // "My income is 20000" is a new answer, not a yes: it is filled and the button waits.
       return fill(heard(), ctx) ?? answer(false, ctx)
     }
@@ -298,11 +371,19 @@ export function createSession(pack: Pack) {
       if (fixed) return fixed
       const field = named()
       if (field) return askValue(field, ctx)
-      const asking = /\?\s*$/.test(text) || score(said, pack.commands.question) || score(said, pack.commands.fees) || score(said, pack.commands.help)
-      if (!asking) {
+      // Fees and the helpline are answered further down.
+      if (!has('fees') && !has('help')) {
+        const change = has('change') && !NO_CHANGE.test(said)
+        if (has('again') && !change) {
+          if (stage === 'which') return askWhich(ctx)
+          forgetCheck()
+          return review(ctx)
+        }
+        if (has('wait') && !change) return hold(ctx)
+        if (change) return askWhich(ctx)
+        if (questionMark || has('question')) return hold(ctx)
         if (stage === 'change' && reply === 'no') return review(ctx)
-        if (score(said, pack.commands.change) || (stage === 'change' && reply === 'yes')) return askWhich(ctx)
-        if (stage === 'which') return askWhich(ctx)
+        if ((stage === 'change' && reply === 'yes') || stage === 'which') return askWhich(ctx)
         return askChange(ctx)
       }
     }
@@ -328,8 +409,11 @@ export function createSession(pack: Pack) {
     // Judged without fillers: the "क्या" in "वो क्या है कि…" asks nothing.
     const isQuestion = /\?\s*$/.test(text) || score(normalize(plain(text)), pack.commands.question) > 0
     if (checking) {
+      // "Say it again" or "let me think" puts the terms and the question again.
+      if ((has('again') || has('wait')) && !has('fees')) return { say: `${readTerms(ctx)} ${t('checkEmi', ctx)}` }
       const amount = parseAmount(text)
-      if (amount !== null) {
+      // No instalment is under 100: a smaller number is a word such as "बता दो".
+      if (amount !== null && amount >= 100) {
         checking = false
         const emi = findOffer(pack, ctx.values.loan_amount, ctx.values.tenure)!.kfs.emi
         const verdict = amount === emi ? t('checkRight', ctx) : t('checkWrong', ctx, { value: toWords(emi, ctx.lang) })
@@ -354,6 +438,11 @@ export function createSession(pack: Pack) {
 
     const intent = understand(pack, screen, ctx.lang, ctx.values, text)
     if (!intent) {
+      // "Where do I click?" is answered with the step in hand.
+      const here = has('explain') || has('again')
+        ? screen.fields.find((f) => f.id === expected) ?? screen.fields.find((f) => f.type !== 'info' && fieldError(f, ctx.values[f.id] ?? '') !== null)
+        : undefined
+      if (here) return { say: here.explain[ctx.lang], highlight: here.id }
       // Not taken: the question being asked is put again.
       const open = screen.fields.find((f) => f.id === expected)
       const sorry = t(++misses < 2 ? 'repeat' : 'noMatch', ctx)

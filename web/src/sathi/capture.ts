@@ -35,6 +35,8 @@ export const readField = (field: Field, text: string, whole = false) => read(fie
 
 const CURRENCY = new Set('rupees rupee rs रुपये रुपए रुपया'.split(' ').map(normalize))
 
+const NOT_NAME = /\b(wrong|incorrect|change|correct|spelling|mistake)\b|गलत|ग़लत|गलती|बदल|स्पेलिंग/iu
+
 const tidy = (value: string) => value.replace(TRAILING, '').trim()
 
 /** "I have a loan with an EMI" is about borrowing, not somebody's name or business. */
@@ -53,6 +55,8 @@ function read(field: Field, text: string, expected: boolean): string | null {
     const rest = afterLead(field, text)
     let value = tidy(rest ?? (expected ? text : ''))
     if (field.id === 'purpose') value = value.replace(AROUND, '')
+    // "My name is wrong" asks for a change; it is not a name.
+    if (field.id === 'name' && NOT_NAME.test(value)) return null
     // Nobody's name has a number in it, and no text box takes an amount on its own.
     if (field.id === 'name' && (/\p{N}/u.test(value) || parseAmount(value) !== null)) return null
     if (value && value.split(/\s+/).every((word) => parseAmount(word) !== null || CURRENCY.has(normalize(word)))) return null

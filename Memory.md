@@ -73,6 +73,8 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-30: Hindi and English only (user decision): the third language had no voice in Chrome on the laptop. The Kannada version is kept on the local branch `kannada`
 
 - 2026-11-30: fresh clone from GitHub builds and runs with `docker compose up`, no `.env`; README "Try it in 2 minutes" added (its lines checked as typed text)
+- 2026-11-30: saying "spelling" makes Sathi take a text answer letter by letter (`spell.ts`); "my name is wrong" is no longer written as the name. Checked with typed text only, not by voice
+- 2026-11-30: replies other than answers now work: "don't cancel" keeps the form; wait, say it again, explain and "what can I change" are handled; a question at a button is explained and presses nothing; checked against the user's sample answers as typed text
 
 ## In progress
 
@@ -98,6 +100,7 @@ Not needed before building starts. Once it does, **update this after every task*
 | 2026-11-27 | Full lender-site look, still no login or accounts, demo notice kept | Judges should see a believable product without a false claim |
 | 2026-11-29 | Sample score meter animates once per application (about 2 s), skipped for reduced motion | User asked |
 | 2026-11-29 | "ok", "sure", "go ahead", "ठीक है", "ঠিক আছে" and similar count as yes (user asked; loosens the earlier rule). A no word anywhere still wins; questions, hesitations and silence are not yes | Users answer this way |
+| 2026-11-30 | "That's fine", "I'm ready", "that's right" and their Hindi forms count as yes, as whole replies only (user asked) | Users answer this way |
 
 ## Known problems
 

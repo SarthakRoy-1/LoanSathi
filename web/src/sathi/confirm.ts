@@ -22,6 +22,10 @@ const FILLER = words(
   )
 // "Go ahead", clear enough without a yes word. Polite words around them are ignored.
 const PHRASES = phrases(
+  // Whole replies only: any other word beside them makes the reply unclear.
+  'that s right', 'that is right', 'that s correct', 'that is correct', 'that s fine', 'that is fine', 'everything looks good', 'all the details are correct', 'all details are correct',
+  'yes that s what i said', 'that s what i said', 'yes that s what i wanted', 'yes much better', 'yes now it s correct', 'go ahead and press it', 'i m ready', 'i am ready', 'okay i m ready', 'ok i m ready',
+  'सारी जानकारी सही है', 'सब जानकारी सही है', 'हाँ मैंने यही बताया था', 'हाँ मुझे यही चाहिए था', 'अब सही हो गया', 'अब ठीक है', 'अच्छा है आगे बढ़ो', 'आगे बढ़ सकते हो', 'आगे बढ़ सकते हैं', 'मैं तैयार हूँ', 'ठीक है मैं तैयार हूँ',
   'do it', 'do that', 'please do', 'go ahead', 'go on', 'carry on', 'go for it', 'press it', 'of course', 'why yes', 'you may', 'you can', 'all good', 'looks good', 'sounds good',
   'kar do', 'kar dijiye', 'kar de', 'karo', 'chalo', 'chaliye', 'aage badho', 'aage badhiye',
   'कर दो', 'कर दें', 'कर दे', 'कर दीजिए', 'कर दीजिये', 'भर दो', 'भर दीजिए', 'लिख दो', 'लिख दीजिए', 'करो', 'करें', 'करिए', 'कीजिए',

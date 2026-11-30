@@ -62,6 +62,8 @@ When the app opens, choose a language; a short walkthrough follows. Icons are Ph
 6. **Bank statement:** press **Use Sample bank statement** yourself. **Auto-debit:** tick and approve yourself.
 7. **Key Fact Statement:** answer the question about the monthly instalment, then tick and e-sign yourself.
 
+If a name is written wrong, say **spelling** and give it one letter at a time.
+
 Typing in the panel works the same way as speaking.
 
 ## How it works
