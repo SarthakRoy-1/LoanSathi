@@ -51,7 +51,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 
 ## 4. What to avoid
 
-- React or other UI frameworks, databases, accounts, login.
+- React or other UI frameworks, real accounts, real login. A demo database (Node's built-in SQLite, made-up data only) is allowed by the owner's decision of 2026-12-03.
 - Any real Aadhaar, PAN, bank or personal data. The two document steps and the OTP use made-up samples behind buttons only the user presses; the app asks for no file and accepts no typed OTP.
 - Inventing loan terms or giving advice. Loan figures and the lending limit come only from the fixed formula and the numbers under `terms` in the journey pack, never from an AI model.
 - Claiming a real lender, KYC or e-sign integration. The demo is simulated and says so.
