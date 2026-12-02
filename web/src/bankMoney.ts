@@ -1,6 +1,6 @@
 // The money pages: statement, send money, bills, deposits and cards. Sathi cannot act on any of them.
-import { checkAmount, debit, maturity, MIN_DEPOSIT, MIN_MONTHLY, openDeposit, openRecurring, payBill, recurringMaturity } from './account.ts'
-import type { Refusal } from './account.ts'
+import { CARD_SWITCHES, checkAmount, maturity, MIN_DEPOSIT, MIN_MONTHLY, recurringMaturity } from './account.ts'
+import type { BankAction } from './account.ts'
 import { activity, button, carousel, empty, finder, innerTabs, menu, shortcut, tile, words } from './bankUi.ts'
 import type { BankPage } from './bankUi.ts'
 import type { Bank } from './journey.ts'
@@ -11,10 +11,12 @@ import { card, money, terms } from './site.ts'
 const note = (page: BankPage) => el('p', { className: 'hint', textContent: words(page)('noMoney') })
 
 /** Asks before anything leaves the account, then shows a receipt. Nothing changes until "Confirm". */
-function confirmInside(page: BankPage, box: HTMLElement, question: string, details: [string, string][], pay: () => Refusal | null) {
+function confirmInside(page: BankPage, box: HTMLElement, question: string, details: [string, string][], action: BankAction) {
   const t = words(page)
-  const confirm = button(t('confirmButton'), () => {
-    const refusal = pay()
+  const confirm = button(t('confirmButton'), async () => {
+    // One press, one payment: the button stays off while the bank answers.
+    confirm.disabled = true
+    const refusal = await page.store.act(action)
     if (refusal) return box.replaceChildren(el('p', { className: 'error', textContent: t(refusal) }), button(t('back'), page.redraw))
     box.replaceChildren(el('h2', { textContent: t('paymentDone') }), terms(details), note(page), button(t('doneButton'), page.redraw))
   })
@@ -72,7 +74,7 @@ export function pay(page: BankPage): Node[] {
     if (refusal) return void (error.textContent = t(refusal))
     const chosen = payee
     confirmInside(page, box, t('sendTitle'), [[t('payTo'), chosen.name[lang]], [t('amountLabel'), money.format(amount)]],
-      () => debit(account, amount, chosen.name, pack.ui.today))
+      { type: 'transfer', payee: chosen.id, amount })
   })
   box.append(el('h2', { textContent: t('payTo') }), search, who, field, error, next, note(page))
   return [box,
@@ -87,7 +89,7 @@ function billCard(page: BankPage, bill: Bank['bills'][number]): HTMLElement {
   const details: [string, string][] = [[t('dueLabel'), bill.due[lang]], [t('amountLabel'), money.format(bill.amount)]]
   box.append(el('h2', { textContent: bill.name[lang] }), terms(details),
     account.paidBills.has(bill.id) ? el('p', { className: 'paid', textContent: t('paidLabel') })
-      : button(t('payButton'), () => confirmInside(page, box, bill.name[lang], details, () => payBill(account, bill, pack.ui.today))))
+      : button(t('payButton'), () => confirmInside(page, box, bill.name[lang], details, { type: 'bill', bill: bill.id })))
   return box
 }
 
@@ -142,8 +144,7 @@ export function deposits(page: BankPage): Node[] {
     const refusal = checkAmount(account, amount, least)
     if (refusal) return void (result.textContent = t(refusal))
     confirmInside(page, box, title, [[t(recurring ? 'monthlyAmount' : 'amountLabel'), money.format(amount)], [months(plan.months), `${plan.rate}%`]],
-      () => recurring ? openRecurring(account, amount, plan, pack.ui.recurringEntry, pack.ui.today)
-        : openDeposit(account, amount, plan, pack.ui.depositEntry, pack.ui.today))
+      { type: 'deposit', months: plan.months, amount, recurring })
   })
   box.append(el('h2', { textContent: t('depositRates') }), period, field, result, open, note(page))
   const mine = account.deposits.length
@@ -168,19 +169,26 @@ export function cards(page: BankPage): Node[] {
     el('span', {}, el('strong', { textContent: pack.app }), el('small', { textContent: t('debitCard') })),
     el('b', { textContent: pack.bank.card }),
     el('span', {}, el('strong', { textContent: name || pack.bank.holder[lang] }), el('small', { textContent: `${t('linkedAccount')} ${pack.bank.account}` })))
-  const switches = ['lockCard', 'onlinePayments', 'tapToPay'].map((key) => {
+  const error = el('p', { className: 'error' })
+  error.setAttribute('role', 'alert')
+  const switches = CARD_SWITCHES.map((key) => {
     const input = el('input', { type: 'checkbox', id: key, className: 'switch', checked: account.cardSwitches.has(key) })
-    input.onchange = () => {
-      if (input.checked) account.cardSwitches.add(key)
-      else account.cardSwitches.delete(key)
-      if (key === 'lockCard') location.hash = input.checked ? '#cards/inactive' : '#cards'
+    input.onchange = async () => {
+      const on = input.checked
+      input.disabled = true
+      const refusal = await page.store.act({ type: 'switch', name: key, on })
+      input.disabled = false
+      if (refusal) {
+        input.checked = !on
+        error.textContent = t(refusal)
+      } else if (key === 'lockCard') location.hash = on ? '#cards/inactive' : '#cards'
     }
     return el('div', { className: 'toggle-row' }, el('label', { htmlFor: key, textContent: t(key) }), input)
   })
   return [tabs,
     tile('gold', 'card', t('adCardTitle'), t('adCardText'), t('knowMore'), '#help'),
     el('h2', { textContent: t('debitCard') }), plastic, el('p', { className: 'hint', textContent: t('sampleData') }),
-    card(t('cardControls'), ...switches),
+    card(t('cardControls'), ...switches, error),
     menu([['help', t('navHelp'), '#help'], ['bank', t('statement'), '#accounts'], ['shield', t('safetyTitle'), '#help/safety']]),
     el('div', { className: 'tiles-two' }, tile('violet', 'wallet', t('adDepositTitle'), t('adDepositText'), t('openDeposit'), '#deposits'),
       tile('sky', 'percent', t('navLoans'), t('seeCharges'), t('knowMore'), '#loans')),

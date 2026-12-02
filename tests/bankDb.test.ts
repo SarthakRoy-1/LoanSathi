@@ -1,0 +1,99 @@
+import { readFileSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createApp } from '../server/app.ts'
+import { bankApi } from '../server/bankApi.ts'
+import { openBank } from '../server/bankDb.ts'
+import type { Pack } from '../web/src/journey.ts'
+
+const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const start = pack.bank.balance
+let dir: string
+
+beforeAll(async () => (dir = await mkdtemp(join(tmpdir(), 'bank-'))))
+afterAll(() => rm(dir, { recursive: true, force: true }))
+
+describe('bank database', () => {
+  it('starts from the made-up sample', () => {
+    const state = openBank(':memory:', pack).read()
+    expect(state.balance).toBe(start)
+    expect(state.entries).toEqual(pack.bank.transactions)
+  })
+
+  it('still has every change after it is closed and opened again', () => {
+    const path = join(dir, 'kept.db')
+    const first = openBank(path, pack)
+    expect(first.act({ type: 'transfer', payee: 'rina', amount: 500 }).refusal).toBeNull()
+    expect(first.act({ type: 'bill', bill: 'phone' }).refusal).toBeNull()
+    expect(first.act({ type: 'deposit', months: 12, amount: 1000, recurring: false }).refusal).toBeNull()
+    expect(first.act({ type: 'switch', name: 'lockCard', on: true }).refusal).toBeNull()
+    const saved = first.read()
+    first.close()
+    const again = openBank(path, pack)
+    expect(again.read()).toEqual(saved)
+    expect(saved.balance).toBe(start - 500 - 299 - 1000)
+    expect(saved.entries.map((e) => e.amount).slice(0, 3)).toEqual([-1000, -299, -500])
+    expect(saved.paidBills).toEqual(['phone'])
+    expect(saved.cardSwitches).toEqual(['lockCard'])
+    again.close()
+  })
+
+  it.each([
+    [null], ['transfer'], [{ type: 'drop' }], [{ type: 'transfer', payee: 'nobody', amount: 10 }],
+    [{ type: 'transfer', payee: 'rina', amount: '10' }], [{ type: 'transfer', payee: 'rina', amount: -10 }],
+    [{ type: 'transfer', payee: 'rina', amount: 99999 }], [{ type: 'bill', bill: "x'; DROP TABLE entries;--" }],
+    [{ type: 'deposit', months: 7, amount: 5000, recurring: false }], [{ type: 'switch', name: 'other', on: true }],
+    [{ type: 'switch', name: 'lockCard', on: 'yes' }],
+  ])('refuses %j and changes nothing', (action) => {
+    const bank = openBank(':memory:', pack)
+    const before = bank.read()
+    expect(bank.act(action).refusal).not.toBeNull()
+    expect(bank.read()).toEqual(before)
+  })
+})
+
+describe('bank API', () => {
+  let server: ReturnType<typeof createApp>
+  let url: string
+
+  beforeAll(async () => {
+    server = createApp(dir, bankApi(openBank(':memory:', pack)))
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/bank`
+  })
+  afterAll(() => server.close())
+
+  const post = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers, body })
+  const balance = async () => (await (await fetch(url)).json()).balance
+
+  it('takes money out only for a sound request', async () => {
+    const res = await post(JSON.stringify({ type: 'transfer', payee: 'rina', amount: 100 }))
+    expect(res.status).toBe(200)
+    expect((await res.json()).state.balance).toBe(start - 100)
+  })
+
+  it.each([
+    ['a form post from another site', '{"type":"bill","bill":"water"}', { 'content-type': 'text/plain' }, 415],
+    ['a request marked cross-site', '{"type":"bill","bill":"water"}', { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }, 403],
+    ['broken JSON', '{', { 'content-type': 'application/json' }, 400],
+    ['a huge body', JSON.stringify({ type: 'x'.repeat(5000) }), { 'content-type': 'application/json' }, 413],
+  ])('turns away %s', async (_name, body, headers, status) => {
+    const before = await balance()
+    expect((await post(body, headers)).status).toBe(status)
+    expect(await balance()).toBe(before)
+  })
+
+  it('knows no other API address', async () => {
+    expect((await fetch(url + '/nope')).status).toBe(404)
+    expect((await fetch(url, { method: 'DELETE' })).status).toBe(405)
+  })
+
+  it('limits how fast changes can be made', async () => {
+    let last = 0
+    for (let i = 0; i < 70 && last !== 429; i++) last = (await post('{"type":"drop"}')).status
+    expect(last).toBe(429)
+  })
+})

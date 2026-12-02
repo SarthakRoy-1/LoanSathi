@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
+import type { BankApi } from './bankApi.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -37,7 +38,7 @@ export function resolveStatic(root: string, url: string): string | null {
   return file.startsWith(base + sep) ? file : null
 }
 
-export function createApp(root: string) {
+export function createApp(root: string, api?: BankApi) {
   return createServer(async (req, res) => {
     const send = (status: number, type: string, body: string | Buffer) => {
       res.writeHead(status, { ...HEADERS, 'Content-Type': type })
@@ -45,6 +46,7 @@ export function createApp(root: string) {
     }
     const fail = (status: number, message: string) => send(status, 'text/plain; charset=utf-8', message)
 
+    if (api?.(req, res, HEADERS)) return
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405, 'Method not allowed')
     const file = resolveStatic(root, req.url ?? '/')
     if (!file) return fail(400, 'Bad request')

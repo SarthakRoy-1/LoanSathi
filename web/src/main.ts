@@ -8,8 +8,8 @@ import { welcome } from './welcome.ts'
 import { loanSummary, progress, safetyCard, scoreCard, siteFooter, topBar } from './site.ts'
 import { bankHeader, bankPage, tabFrom, TAB_TITLES } from './bank.ts'
 import type { BankPage } from './bank.ts'
-import { openAccount } from './account.ts'
-import type { Account } from './account.ts'
+import { openStore } from './bankStore.ts'
+import type { Store } from './bankStore.ts'
 import { sampleScore } from './score.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -24,7 +24,7 @@ let values: Record<string, string> = {}
 let step = 0
 let lang: Lang = 'en'
 let pack: Pack
-let account: Account
+let store: Store
 let sathi: ReturnType<typeof mountSathi> | undefined
 /** The sample score's meter animates once per application. */
 let scoreShown = false
@@ -222,7 +222,7 @@ function render() {
   // The bank's pages are reachable before the application starts.
   const { tab, section } = step === 0 ? tabFrom(location.hash) : { tab: 'home' as const, section: '' }
   const back = step > 0 && screen ? () => go(step - 1) : null
-  footer.replaceChildren(...siteFooter(pack, lang))
+  footer.replaceChildren(...siteFooter(pack, lang, store.saved))
   const heading = el('h1', { tabIndex: -1, textContent: !screen ? t('doneTitle') : step === 0 ? t('heroAmount').replace('{amount}', rupees.format(pack.terms.maxAmount)) : screen.title[lang] })
   // The bank pages have a bottom bar.
   document.body.classList.toggle('home', step === 0)
@@ -255,7 +255,7 @@ function render() {
   if (step === 0) {
     if (tab !== 'home') heading.textContent = t(TAB_TITLES[tab])
     const askSathi = () => document.getElementById('sathi-button')?.click()
-    const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account, name: values.name ?? '', askSathi, redraw: render, setLang }
+    const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account: store.account, store, name: values.name ?? '', askSathi, redraw: render, setLang }
     app.replaceChildren(...bankPage(page))
     // After the page, because some pages put the title in the header.
     header.replaceChildren(prototypeTag(), bankHeader(page))
@@ -282,7 +282,7 @@ try {
   if (errors.length) throw new Error(errors.join('; '))
   // Every figure on the screens and from Sathi is worked out at this borrower's rate.
   pack.terms.interestRate = rateFor(pack.terms, score)
-  account = openAccount(pack.bank)
+  store = await openStore(pack)
   render()
   // A new page starts at its top, at once.
   window.onhashchange = () => {

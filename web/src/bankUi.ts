@@ -1,5 +1,6 @@
 // Small pieces shared by the bank pages.
 import type { Account } from './account.ts'
+import type { Store } from './bankStore.ts'
 import type { Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
 import { icon } from './icons.ts'
@@ -32,6 +33,7 @@ export interface BankPage {
   start: HTMLElement
   score: number
   account: Account
+  store: Store
   /** The name typed into the loan form, if any. */
   name: string
   askSathi(): void

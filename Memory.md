@@ -78,6 +78,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-11-30: a moving "You tap this" arrow marks each step only the user can do (sample buttons, demo OTP, consent ticks, approve, e-sign)
 - 2026-11-30: on the e-KYC step Sathi reads score, rate, amount, months, instalment and total one at a time, lighting each on the page
 - 2026-12-03: branch `bank-app` (local, not pushed): Kiranpath can be installed as a web app (manifest and icons); the prototype label was checked on every bank page. Sathi still works only on the loan journey. Install on a phone not tried (needs HTTPS)
+- 2026-12-03: owner decided Kiranpath is to be a full demo bank with a database. Step 1 done on `bank-app`: `server/bankDb.ts` (built-in SQLite, one made-up customer), `/api/bank`, payments, bills, deposits and card switches survive a reload; a static host falls back to memory. Browser checked; Docker not checked (Docker Desktop off). Next: sample sign-in, more bank pages, loan section, then Sathi on the bank pages
 
 ## In progress
 

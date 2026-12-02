@@ -1,5 +1,5 @@
-// The sample bank account. It lives in memory only, starts again on reload, and no money exists.
-import type { Bank, Text } from './journey.ts'
+// The sample bank account and its rules, used by the browser and the server. No money exists.
+import type { Bank, Pack, Text } from './journey.ts'
 
 export const MAX_PAYMENT = 100000
 export const MIN_DEPOSIT = 1000
@@ -23,7 +23,7 @@ export const openAccount = (bank: Bank): Account => ({
 })
 
 /** The ui string key saying why money cannot leave the account. */
-export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid'
+export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest'
 
 export function checkAmount(account: Account, amount: number, least = 1): Refusal | null {
   if (!Number.isInteger(amount) || amount < least || amount > MAX_PAYMENT) return 'badAmount'
@@ -64,4 +64,50 @@ export function openRecurring(account: Account, monthly: number, plan: Bank['dep
   const refusal = checkAmount(account, monthly, MIN_MONTHLY) ?? debit(account, monthly, label, date)
   if (!refusal) account.deposits.push({ amount: monthly, months: plan.months, maturity: recurringMaturity(monthly, plan.months, plan.rate), recurring: true })
   return refusal
+}
+
+export const CARD_SWITCHES = ['lockCard', 'onlinePayments', 'tapToPay']
+
+/** Everything that can change the sample account. */
+export type BankAction =
+  | { type: 'transfer'; payee: string; amount: number }
+  | { type: 'bill'; bill: string }
+  | { type: 'deposit'; months: number; amount: number; recurring: boolean }
+  | { type: 'switch'; name: string; on: boolean }
+
+/**
+ * Carries out one action, in the browser or on the server. `action` is untrusted: only ids and a number are
+ * taken from it, and every name, label, rate and bill amount comes from the pack.
+ */
+export function applyAction(account: Account, pack: Pack, action: unknown): Refusal | null {
+  const { type, payee, amount, bill, months, recurring, name, on } = (action ?? {}) as Record<string, unknown>
+  const { bank, ui } = pack
+  if (type === 'transfer') {
+    const to = bank.payees.find((p) => p.id === payee)
+    return to && typeof amount === 'number' ? debit(account, amount, to.name, ui.today) : 'badRequest'
+  }
+  if (type === 'bill') {
+    const due = bank.bills.find((b) => b.id === bill)
+    return due ? payBill(account, due, ui.today) : 'badRequest'
+  }
+  if (type === 'deposit') {
+    const plan = bank.deposits.find((d) => d.months === months)
+    if (!plan || typeof amount !== 'number' || typeof recurring !== 'boolean') return 'badRequest'
+    return recurring ? openRecurring(account, amount, plan, ui.recurringEntry, ui.today) : openDeposit(account, amount, plan, ui.depositEntry, ui.today)
+  }
+  if (type === 'switch' && typeof name === 'string' && CARD_SWITCHES.includes(name) && typeof on === 'boolean') {
+    if (on) account.cardSwitches.add(name)
+    else account.cardSwitches.delete(name)
+    return null
+  }
+  return 'badRequest'
+}
+
+/** The part of the account the server keeps, in a form that can be sent as JSON. */
+export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches }: Account) =>
+  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches] })
+export type AccountState = ReturnType<typeof accountState>
+
+export function takeState(account: Account, state: AccountState) {
+  Object.assign(account, state, { paidBills: new Set(state.paidBills), cardSwitches: new Set(state.cardSwitches) })
 }

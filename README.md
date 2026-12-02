@@ -2,7 +2,7 @@
 
 Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi or English and understand the loan before signing.
 
-Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. Nothing you enter is saved; the only things kept in your browser are a made-up credit score and a note that you have seen the walkthrough.
+Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. The loan form is not saved. Demo payments are kept in a demo database (made-up data only); your browser keeps a made-up credit score and a note that you have seen the walkthrough.
 
 ## Run it (no keys needed)
 
@@ -48,7 +48,7 @@ Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's
 
 ## The app
 
-The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills, open a sample deposit and switch sample card controls, all reset on reload. Sathi cannot act on these pages. The voice journey is the business loan.
+The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills, open a sample deposit and switch sample card controls, all kept in a SQLite database (`docker compose down -v` starts it afresh; on the static live link they reset on reload). Sathi cannot act on these pages. The voice journey is the business loan.
 
 ## Try this
 

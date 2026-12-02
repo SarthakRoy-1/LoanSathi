@@ -143,6 +143,6 @@ export function safetyRows(pack: Pack, lang: Lang): HTMLElement {
   return rows(['shield', 'phone'], [pack.ui.safetyText[lang], `${pack.ui.helpline[lang]}: ${pack.helpline}`])
 }
 
-export function siteFooter(pack: Pack, lang: Lang): HTMLElement[] {
-  return [el('p', { textContent: `${pack.ui.helpline[lang]}: ${pack.helpline}` }), el('p', { textContent: pack.ui.footerNote[lang] })]
+export function siteFooter(pack: Pack, lang: Lang, saved = false): HTMLElement[] {
+  return [el('p', { textContent: `${pack.ui.helpline[lang]}: ${pack.helpline}` }), el('p', { textContent: pack.ui[saved ? 'footerNoteSaved' : 'footerNote'][lang] })]
 }

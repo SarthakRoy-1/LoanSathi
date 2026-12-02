@@ -1,3 +1,5 @@
+# The demo database, made on first run
+data/
 node_modules/
 dist/
 .env

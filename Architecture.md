@@ -68,7 +68,7 @@ idle → choosing_mode → listening → thinking → speaking → listening
                                          └→ awaiting_confirm → acting → listening
 ```
 
-State lives in memory in the browser. Nothing the user enters is saved. Two items are stored in `localStorage`: the random sample credit score (`score.ts`) and a flag that the walkthrough has been seen (`welcome.ts`).
+The demo bank account (balance, statement, paid bills, deposits, card switches) is kept in SQLite on the server (`server/bankDb.ts`, `GET`/`POST /api/bank`); the rules are in `web/src/account.ts`, used by both sides. All of it is made up. Without a server (static hosting) it stays in memory. The loan form lives in memory in the browser and is not saved. Two items are stored in `localStorage`: the random sample credit score (`score.ts`) and a flag that the walkthrough has been seen (`welcome.ts`).
 
 ### Journey pack shape
 
