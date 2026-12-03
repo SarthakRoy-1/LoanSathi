@@ -1,4 +1,4 @@
-/* Tokens from Design.md. One phone layout everywhere; a wide screen shows it as a centred column. */
+/* Tokens from Design.md. Phone first; from 960px the screens fill the window. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1650,7 +1650,8 @@ button.link {
 
 /* Sign in and create account. */
 .login form { justify-self: stretch; text-align: left; }
-.login .show { justify-self: start; align-self: flex-start; }
+.login .show { justify-self: start; align-self: flex-start; margin: 0; }
+.login > .hint:empty { display: none; }
 .strength { display: flex; gap: 4px; }
 .strength i { flex: 1; height: 6px; border-radius: 3px; background: var(--color-line); }
 .strength i.on { background: var(--color-danger); }
@@ -1667,20 +1668,43 @@ button.link {
 .legal { max-width: min(560px, calc(100% - 32px)); max-height: 80vh; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); }
 .legal::backdrop { background: rgb(4 6 13 / 0.85); }
 
-/* Laptop and desktop: the bank's pages fill the window, with a side menu and two columns. */
+.login-side { display: none; }
+
+/* Laptop and desktop: every screen fills the window. */
 @media (min-width: 960px) {
-  body.home { --side: 232px; max-width: 1200px; padding-left: var(--side); }
-  body.home .app-nav { top: 0; right: auto; left: max(0px, calc((100vw - 1200px) / 2)); width: var(--side); margin: 0; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; padding: var(--space-4) var(--space-3); border-top: 0; border-right: 1px solid var(--color-line); }
+  body { max-width: none; box-shadow: none; }
+
+  /* Sign in and create account: the bank on the left, the form on the right. */
+  body.auth .page { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0; min-height: calc(100vh - 30px); padding: 0; }
+  body.auth .login-side { display: flex; flex-direction: column; justify-content: center; padding: var(--space-7) max(var(--space-7), 5vw); background: linear-gradient(160deg, var(--color-hero-top), var(--color-hero-bottom)); }
+  .login-side p { margin: var(--space-2) 0 0; font-size: 1.125rem; }
+  .login-side .login-brand { margin-top: var(--space-4); font-size: 2.25rem; font-weight: 700; line-height: 1.25; }
+  .login-side ul { display: grid; gap: var(--space-4); margin: var(--space-7) 0 0; padding: 0; list-style: none; }
+  .login-side li strong, .login-side li span { display: block; }
+  .login-side li span { opacity: 0.85; }
+  body.auth .login { align-self: center; justify-self: center; width: min(560px, calc(100% - 2 * var(--space-6))); margin: var(--space-6) 0; padding: var(--space-6); }
+  body.auth .login form:has(#join-name) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); align-items: start; }
+  body.auth .login form:has(#join-name) > :not(.field), body.auth .field:has(#join-name), body.auth .field:has(#join-phone), body.auth .field:has(#join-consent) { grid-column: 1 / -1; }
+
+  /* The loan application stays a single readable column in the middle of the window. */
+  body:not(.home, .auth) .page, body:not(.home, .auth) .bar { max-width: 680px; margin-inline: auto; }
+
+  /* The bank: a side menu, and the pages across the rest of the window. */
+  body.home { --side: 248px; padding-left: var(--side); }
+  body.home .app-nav { top: 0; right: auto; width: var(--side); margin: 0; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; padding: var(--space-4) var(--space-3); border-top: 0; border-right: 1px solid var(--color-line); }
   body.home .app-nav a { flex-direction: row; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3); font-size: 0.9375rem; }
   body.home .app-nav a[aria-current] { box-shadow: inset 3px 0 0 #3b82f6; }
   body.home .app-nav .wide-only { display: flex !important; }
-  body.home .page { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); padding: var(--space-5); }
+  .nav-brand { align-items: center; gap: var(--space-3); padding: 0 var(--space-3) var(--space-4); }
+  body.home .page { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); max-width: 1440px; width: 100%; margin-inline: auto; padding: var(--space-5) var(--space-6); }
   body.home .page > :not(.card) { grid-column: 1 / -1; min-width: 0; }
-  body.home .page-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  body.home .page-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
+  body.home .hero > * { max-width: 960px; margin-inline: auto; }
   body.home .plastic { max-width: 420px; }
   body.home .ad, body.home .tile { flex-basis: 32%; }
-  body.home .site-footer { padding-bottom: var(--space-6); }
+  body.home .site-footer { padding: var(--space-5) var(--space-6) var(--space-6); }
   body.home .sathi-fab { right: var(--space-5); bottom: var(--space-5); }
+  .logout { margin: auto; border-radius: 28px; }
 }
 
 summary.link { cursor: pointer; }

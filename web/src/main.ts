@@ -243,6 +243,7 @@ const prototypeTag = () => el('p', { className: 'prototype-tag', textContent: t(
 
 function render() {
   document.documentElement.lang = lang
+  document.body.classList.toggle('auth', !signedIn)
   if (!signedIn) {
     header.replaceChildren(prototypeTag())
     footer.replaceChildren(...siteFooter(pack, lang, server))

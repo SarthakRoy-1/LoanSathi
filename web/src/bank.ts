@@ -20,8 +20,9 @@ export type { BankPage, Tab } from './bankUi.ts'
 /** The pages the bottom bar leads to. */
 const MAIN: readonly [IconName, Tab][] = [['home', 'home'], ['receipt', 'bills'], ['wallet', 'deposits'], ['card', 'cards'], ['help', 'help']]
 
-/** The rest of the pages, listed too where the screen is wide enough for a side menu. */
-const MORE: readonly [IconName, Tab][] = [['bank', 'accounts'], ['send', 'pay'], ['percent', 'loans'], ['gauge', 'score'], ['file', 'services'], ['user', 'profile'], ['settings', 'settings']]
+/** Every page, in the order of the side menu on a wide screen. A phone's bottom bar shows only the ones above. */
+const SIDE: readonly [IconName, Tab][] = [['home', 'home'], ['bank', 'accounts'], ['send', 'pay'], ['receipt', 'bills'], ['card', 'cards'], ['wallet', 'deposits'],
+  ['percent', 'loans'], ['gauge', 'score'], ['file', 'services'], ['user', 'profile'], ['settings', 'settings'], ['help', 'help']]
 
 /** Asks before ending the session. Logging out clears everything typed or changed, by loading the app afresh. */
 function askLogout(page: BankPage) {
@@ -69,13 +70,13 @@ export function bankHeader(page: BankPage): HTMLElement {
 /** Each entry is its own page with its own address, so the phone's back button works. */
 function bottomBar(page: BankPage): HTMLElement {
   const t = words(page)
-  const links = [...MAIN, ...MORE].map(([glyph, tab], i) => {
+  const links = SIDE.map(([glyph, tab]) => {
     const link = shortcut(glyph, t(TAB_TITLES[tab]), tab === 'home' ? '#' : `#${tab}`)
-    if (i >= MAIN.length) link.className = 'wide-only'
+    if (!MAIN.some(([, main]) => main === tab)) link.className = 'wide-only'
     if (tab === page.tab) link.setAttribute('aria-current', 'page')
     return link
   })
-  const nav = el('nav', { className: 'app-nav' }, ...links)
+  const nav = el('nav', { className: 'app-nav' }, el('div', { className: 'nav-brand wide-only' }, logo(), el('strong', { textContent: page.pack.app })), ...links)
   nav.setAttribute('aria-label', page.pack.app)
   return nav
 }

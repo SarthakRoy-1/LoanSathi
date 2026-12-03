@@ -83,6 +83,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-03: on `bank-app`: real demo sign-up and sign-in (email, confirm email, mobile, password with live strength meter), scrypt hashes, cookie sessions, lockout, one bank account per customer. Checked in the built-in browser and with `docker compose up --build`. Email and SMS sending (verification, forgot password) is left for the final touch-up stage (owner). Next: loan section
 - 2026-12-03: on `bank-app`: terms and conditions at sign-up; laptop layout from 960px; 26 sample bills with categories, auto-pay and paid list; debit and credit card pages with statements, limits, block, rewards and the bank's own advertisements. Checked in the built-in browser at 1280px and 375px; Hindi pages and Docker not rechecked. Next: loan section, then Sathi on every bank page where the safety rules allow (owner)
 - 2026-12-03: on `bank-app`: loan section. The user's own e-sign records a demo loan; Loans has offers, EMI calculator, My loans with repayment schedule, pay instalment and pay off. Checked end to end on a throwaway Docker build at 375px and 1280px; Hindi and a real voice run not checked. Only the business loan exists, because the pack has terms for no other. Next: Sathi on every bank page where the safety rules allow
+- 2026-12-03: on `bank-app`: full-window laptop layout (sign-in, sign-up, bank, application). Checked at 1440px and 375px in English. Design review given to the owner; its fixes are not started
 
 ## In progress
 

@@ -146,5 +146,10 @@ export function loginScreen(pack: Pack, lang: Lang, options: { server: boolean; 
       el('p', { className: 'hint', textContent: t('authNote') }), (joining ? signUpForm : signInForm)(t, onDone), other)
   }
   draw()
-  return el('div', { className: 'page' }, card)
+  // Shown beside the form where the screen is wide enough.
+  const side = el('aside', { className: 'login-side' }, logo(), el('p', { className: 'login-brand', textContent: pack.app }),
+    el('p', { textContent: t('tagline') }),
+    el('ul', {}, ...[['voiceTitle', 'voiceText'], ['adDepositTitle', 'adDepositText'], ['adSafetyTitle', 'adSafetyText']]
+      .map(([title, text]) => el('li', {}, el('strong', { textContent: t(title) }), el('span', { textContent: t(text) })))))
+  return el('div', { className: 'page' }, side, card)
 }
