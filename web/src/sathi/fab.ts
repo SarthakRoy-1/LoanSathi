@@ -3,13 +3,14 @@ const COLUMN = 430 // Matches --app-width in styles.css.
 const MARGIN = 16 // Matches --space-4.
 const SIZE = 68 // Matches the button width in widget.css.
 const SLOP = 6 // Movement under this many px is still a tap.
+const WIDE = 960 // Matches the desktop layout in styles.css, where the whole window is the app.
 
 export interface Point { x: number; y: number }
 export interface Box { left: number; top: number; right: number; bottom: number }
 
-/** Where the button's top-left corner may go: inside the app column and the viewport, with a margin. */
+/** Where the button's top-left corner may go: inside the app and the viewport, with a margin. */
 export function fabBox(viewportWidth: number, viewportHeight: number): Box {
-  const width = Math.min(viewportWidth, COLUMN)
+  const width = viewportWidth >= WIDE ? viewportWidth : Math.min(viewportWidth, COLUMN)
   const left = (viewportWidth - width) / 2
   return { left: left + MARGIN, top: MARGIN, right: left + width - MARGIN, bottom: viewportHeight - MARGIN }
 }

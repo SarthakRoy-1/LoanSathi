@@ -73,6 +73,45 @@ describe('service requests', () => {
   })
 })
 
+describe('bills and cards', () => {
+  const fresh = () => openBank(':memory:', pack)
+
+  it('keeps auto-pay choices and takes no unknown bill', () => {
+    const bank = fresh()
+    bank.act(1, { type: 'autopay', bill: 'water', on: true })
+    bank.act(1, { type: 'autopay', bill: 'water', on: true })
+    expect(bank.read(1).autopay).toEqual(['water'])
+    bank.act(1, { type: 'autopay', bill: 'water', on: false })
+    expect(bank.read(1).autopay).toEqual([])
+    expect(bank.act(1, { type: 'autopay', bill: 'nothing', on: true }).refusal).toBe('badRequest')
+  })
+
+  it('pays no more of the card bill than is owed', () => {
+    const bank = fresh()
+    const { due } = pack.bank.credit
+    expect(bank.act(1, { type: 'cardpay', amount: due + 1 }).refusal).toBe('badAmount')
+    expect(bank.act(1, { type: 'cardpay', amount: -1 }).refusal).toBe('badAmount')
+    expect(bank.act(1, { type: 'cardpay', amount: due }).state).toMatchObject({ creditDue: 0, balance: start - due })
+  })
+
+  it('turns points into cashback only while there are enough', () => {
+    const bank = fresh()
+    expect(bank.act(1, { type: 'redeem', reward: 'cash250' }).state).toMatchObject({ points: pack.bank.credit.points - 900, balance: start + 250 })
+    expect(bank.act(1, { type: 'redeem', reward: 'cash250' }).refusal).toBe('noPoints')
+    expect(bank.act(1, { type: 'redeem', reward: 'free-money' }).refusal).toBe('badRequest')
+  })
+
+  it('takes only the listed limits and cards', () => {
+    const bank = fresh()
+    expect(bank.act(1, { type: 'limit', name: 'limitAtm', amount: 25000 }).refusal).toBeNull()
+    expect(bank.act(1, { type: 'limit', name: 'limitAtm', amount: 999999 }).refusal).toBe('badRequest')
+    expect(bank.act(1, { type: 'limit', name: 'toString', amount: 1 }).refusal).toBe('badRequest')
+    expect(bank.act(1, { type: 'block', card: 'credit' }).state.blocked).toEqual(['credit'])
+    expect(bank.act(1, { type: 'replace', card: 'credit' }).state.blocked).toEqual([])
+    expect(bank.act(1, { type: 'block', card: 'gold' }).refusal).toBe('badRequest')
+  })
+})
+
 describe('bank API', () => {
   let server: ReturnType<typeof createApp>
   let url: string

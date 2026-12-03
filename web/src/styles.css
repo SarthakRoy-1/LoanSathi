@@ -1660,3 +1660,25 @@ button.link {
 .rules li::before { content: '○ '; }
 .rules li.met { color: var(--color-success); }
 .rules li.met::before { content: '✓ '; }
+
+.wide-only { display: none !important; }
+.page-list { display: grid; gap: var(--space-3); }
+.plastic-credit { background: linear-gradient(135deg, #3b0764, #9d174d, #b45309); }
+.legal { max-width: min(560px, calc(100% - 32px)); max-height: 80vh; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); }
+.legal::backdrop { background: rgb(4 6 13 / 0.85); }
+
+/* Laptop and desktop: the bank's pages fill the window, with a side menu and two columns. */
+@media (min-width: 960px) {
+  body.home { --side: 232px; max-width: 1200px; padding-left: var(--side); }
+  body.home .app-nav { top: 0; right: auto; left: max(0px, calc((100vw - 1200px) / 2)); width: var(--side); margin: 0; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; padding: var(--space-4) var(--space-3); border-top: 0; border-right: 1px solid var(--color-line); }
+  body.home .app-nav a { flex-direction: row; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3); font-size: 0.9375rem; }
+  body.home .app-nav a[aria-current] { box-shadow: inset 3px 0 0 #3b82f6; }
+  body.home .app-nav .wide-only { display: flex !important; }
+  body.home .page { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); padding: var(--space-5); }
+  body.home .page > :not(.card) { grid-column: 1 / -1; min-width: 0; }
+  body.home .page-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  body.home .plastic { max-width: 420px; }
+  body.home .ad, body.home .tile { flex-basis: 32%; }
+  body.home .site-footer { padding-bottom: var(--space-6); }
+  body.home .sathi-fab { right: var(--space-5); bottom: var(--space-5); }
+}

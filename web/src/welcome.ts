@@ -10,7 +10,7 @@ import { logo } from './site.ts'
 const TOUR = [
   ['#sathi-button', 'tourStartTitle', 'tourStartText'],
   ['#start', 'tourFillTitle', 'tourFillText'],
-  ['.app-nav a:last-child', 'tourSafeTitle', 'tourSafeText'],
+  ['.app-nav a[href="#help"]', 'tourSafeTitle', 'tourSafeText'],
 ] as const
 
 /** Set once the walkthrough has been finished or skipped, so this browser is not shown it again. */
@@ -70,7 +70,9 @@ function tour(pack: Pack, lang: Lang, greeting: Promise<boolean>, done: () => vo
     // On a short screen a centred target leaves too little room either side, so it is moved low.
     if (at.top < room && innerHeight - at.bottom < room) {
       // Low, but clear of the bottom menu, which would otherwise cover it.
-      const menu = document.querySelector<HTMLElement>('.app-nav')?.offsetHeight ?? 0
+      const bar = document.querySelector<HTMLElement>('.app-nav')?.offsetHeight ?? 0
+      // On a wide screen the menu runs down the side and covers nothing below.
+      const menu = bar < innerHeight / 2 ? bar : 0
       window.scrollBy({ top: at.bottom - innerHeight + menu + 2 * gap, behavior: 'instant' })
       at = target.getBoundingClientRect()
     }

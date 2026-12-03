@@ -65,6 +65,9 @@ export interface Terms {
   examples: { amount: number; tenureMonths: number }[]
 }
 
+export const BILL_GROUPS = ['utility', 'telecom', 'home', 'finance', 'education', 'other'] as const
+export type BillGroup = (typeof BILL_GROUPS)[number]
+
 /** Made-up account details shown around the loan application. */
 export interface Bank {
   holder: Text
@@ -75,7 +78,11 @@ export interface Bank {
   transactions: { label: Text; date: Text; amount: number }[]
   deposits: { months: number; rate: number }[]
   payees: { id: string; name: Text }[]
-  bills: { id: string; icon: IconName; name: Text; due: Text; amount: number }[]
+  bills: { id: string; group: BillGroup; icon: IconName; name: Text; due: Text; amount: number }[]
+  /** The made-up credit card, what its points can become, and the bank's own advertisements. */
+  credit: { number: string; limit: number; due: number; dueDate: Text; points: number; transactions: { label: Text; date: Text; amount: number }[] }
+  rewards: { id: string; points: number; cash: number }[]
+  offers: { icon: IconName; title: Text; text: Text; href: string }[]
   /** Made-up, already masked profile details. */
   customerId: string
   email: string
@@ -139,6 +146,7 @@ export function validatePack(pack: Pack): string[] {
   for (const [i, bill] of (pack.bank?.bills ?? []).entries()) {
     text(bill.name, `bank.bills.${i}.name`)
     text(bill.due, `bank.bills.${i}.due`)
+    if (!BILL_GROUPS.includes(bill.group)) errors.push(`bank.bills.${i}.group is unknown`)
   }
   for (const [i, alert] of (pack.bank?.alerts ?? []).entries()) {
     text(alert.title, `bank.alerts.${i}.title`)

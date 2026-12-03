@@ -18,14 +18,22 @@ export interface Account {
   cardSwitches: Set<string>
   /** Cheque books and complaints asked for, oldest first. */
   requests: string[]
+  /** Bills set to be paid on their due date. */
+  autopay: string[]
+  /** What is owed on the credit card, and reward points left. */
+  creditDue: number
+  points: number
+  /** Cards blocked until a new one is asked for, and daily limits that were changed. */
+  blocked: string[]
+  limits: Record<string, number>
 }
 
 export const openAccount = (bank: Bank): Account => ({
-  balance: bank.balance, entries: [...bank.transactions], paidBills: new Set(), deposits: [], cardSwitches: new Set(), requests: [], alertsRead: false, summaryHidden: false,
+  balance: bank.balance, entries: [...bank.transactions], paidBills: new Set(), deposits: [], cardSwitches: new Set(), requests: [], autopay: [], creditDue: bank.credit.due, points: bank.credit.points, blocked: [], limits: {}, alertsRead: false, summaryHidden: false,
 })
 
 /** The ui string key saying why money cannot leave the account. */
-export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked'
+export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked' | 'noPoints'
 
 export function checkAmount(account: Account, amount: number, least = 1): Refusal | null {
   if (!Number.isInteger(amount) || amount < least || amount > MAX_PAYMENT) return 'badAmount'
@@ -68,7 +76,11 @@ export function openRecurring(account: Account, monthly: number, plan: Bank['dep
   return refusal
 }
 
-export const CARD_SWITCHES = ['lockCard', 'onlinePayments', 'tapToPay']
+export const CARDS = ['debit', 'credit'] as const
+export type CardKind = (typeof CARDS)[number]
+export const CARD_SWITCHES = { debit: ['lockCard', 'onlinePayments', 'tapToPay'], credit: ['creditLock', 'creditOnline', 'creditTap'] }
+/** The daily limits that can be chosen for the debit card. The middle one is the starting limit. */
+export const LIMITS: Record<string, number[]> = { limitAtm: [5000, 10000, 25000], limitOnline: [10000, 25000, 50000], limitShop: [10000, 50000, 100000] }
 
 /** What can be asked of the bank. Each can be asked once, so the demo database cannot be filled up. */
 export const CHEQUE_BOOKS = ['cheque25', 'cheque50']
@@ -91,13 +103,18 @@ export type BankAction =
   | { type: 'deposit'; months: number; amount: number; recurring: boolean }
   | { type: 'switch'; name: string; on: boolean }
   | { type: 'request'; topic: string }
+  | { type: 'autopay'; bill: string; on: boolean }
+  | { type: 'cardpay'; amount: number }
+  | { type: 'redeem'; reward: string }
+  | { type: 'limit'; name: string; amount: number }
+  | { type: 'block' | 'replace'; card: CardKind }
 
 /**
  * Carries out one action, in the browser or on the server. `action` is untrusted: only ids and a number are
  * taken from it, and every name, label, rate and bill amount comes from the pack.
  */
 export function applyAction(account: Account, pack: Pack, action: unknown): Refusal | null {
-  const { type, payee, amount, bill, months, recurring, name, on, topic } = (action ?? {}) as Record<string, unknown>
+  const { type, payee, amount, bill, months, recurring, name, on, topic, reward, card } = (action ?? {}) as Record<string, unknown>
   const { bank, ui } = pack
   if (type === 'transfer') {
     const to = bank.payees.find((p) => p.id === payee)
@@ -112,7 +129,7 @@ export function applyAction(account: Account, pack: Pack, action: unknown): Refu
     if (!plan || typeof amount !== 'number' || typeof recurring !== 'boolean') return 'badRequest'
     return recurring ? openRecurring(account, amount, plan, ui.recurringEntry, ui.today) : openDeposit(account, amount, plan, ui.depositEntry, ui.today)
   }
-  if (type === 'switch' && typeof name === 'string' && CARD_SWITCHES.includes(name) && typeof on === 'boolean') {
+  if (type === 'switch' && typeof name === 'string' && Object.values(CARD_SWITCHES).flat().includes(name) && typeof on === 'boolean') {
     if (on) account.cardSwitches.add(name)
     else account.cardSwitches.delete(name)
     return null
@@ -122,12 +139,42 @@ export function applyAction(account: Account, pack: Pack, action: unknown): Refu
     account.requests.push(topic)
     return null
   }
+  if (type === 'autopay' && typeof on === 'boolean' && bank.bills.some((b) => b.id === bill)) {
+    account.autopay = account.autopay.filter((id) => id !== bill)
+    if (on) account.autopay.push(bill as string)
+    return null
+  }
+  if (type === 'cardpay' && typeof amount === 'number') {
+    // No more than is owed.
+    if (amount > account.creditDue) return 'badAmount'
+    const refusal = debit(account, amount, ui.cardPayEntry, ui.today)
+    if (!refusal) account.creditDue -= amount
+    return refusal
+  }
+  if (type === 'redeem') {
+    const chosen = bank.rewards.find((r) => r.id === reward)
+    if (!chosen) return 'badRequest'
+    if (account.points < chosen.points) return 'noPoints'
+    account.points -= chosen.points
+    account.balance += chosen.cash
+    account.entries.unshift({ label: ui.rewardEntry, date: ui.today, amount: chosen.cash })
+    return null
+  }
+  if (type === 'limit' && typeof name === 'string' && Object.hasOwn(LIMITS, name) && typeof amount === 'number' && LIMITS[name].includes(amount)) {
+    account.limits[name] = amount
+    return null
+  }
+  if ((type === 'block' || type === 'replace') && CARDS.includes(card as CardKind)) {
+    account.blocked = account.blocked.filter((c) => c !== card)
+    if (type === 'block') account.blocked.push(card as string)
+    return null
+  }
   return 'badRequest'
 }
 
 /** The part of the account the server keeps, in a form that can be sent as JSON. */
-export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches, requests }: Account) =>
-  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches], requests: [...requests] })
+export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches, requests, autopay, creditDue, points, blocked, limits }: Account) =>
+  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches], requests: [...requests], autopay: [...autopay], creditDue, points, blocked: [...blocked], limits: { ...limits } })
 export type AccountState = ReturnType<typeof accountState>
 
 export function takeState(account: Account, state: AccountState) {

@@ -10,6 +10,17 @@ const STRENGTH = ['strengthNone', 'strengthWeak', 'strengthFair', 'strengthGood'
 
 let joining = false
 
+/** The terms of the demo, opened from the sign-up form. */
+function showTerms(t: Translate) {
+  const box = el('dialog', { className: 'legal' })
+  const close = el('button', { type: 'button', className: 'button', textContent: t('closeButton') })
+  close.onclick = () => box.close()
+  box.append(el('h2', { textContent: t('termsTitle') }), el('ol', {}, ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => el('li', { textContent: t(`terms${n}`) }))), close)
+  box.onclose = () => box.remove()
+  document.body.append(box)
+  box.showModal()
+}
+
 type Translate = (key: string) => string
 
 function box(id: string, label: string, props: Partial<HTMLInputElement>): { field: HTMLElement; input: HTMLInputElement } {
@@ -68,6 +79,9 @@ function signUpForm(t: Translate, done: (user: User) => void) {
   const confirmPassword = secret(t, 'join-password2', t('confirmPasswordLabel'), 'new-password')
   const consent = el('input', { type: 'checkbox', id: 'join-consent' })
 
+  const readTerms = el('button', { type: 'button', id: 'read-terms', className: 'link', textContent: t('termsLink') })
+  readTerms.onclick = () => showTerms(t)
+
   const bars = [1, 2, 3, 4].map(() => el('i', {}))
   const meter = el('div', { className: 'strength' }, ...bars)
   meter.setAttribute('aria-hidden', 'true')
@@ -103,7 +117,7 @@ function signUpForm(t: Translate, done: (user: User) => void) {
   confirmPassword.field.append(passwordMatch)
   const node = form(t, 'signUpButton', () => submit('signup', values()), () => signupError(values()), done,
     name.field, email.field, confirmEmail.field, phone.field, password.field, confirmPassword.field,
-    el('div', { className: 'field' }, el('div', { className: 'check' }, consent, el('label', { htmlFor: consent.id, textContent: t('consentLabel') }))))
+    el('div', { className: 'field' }, readTerms, el('div', { className: 'check' }, consent, el('label', { htmlFor: consent.id, textContent: t('consentLabel') }))))
   node.addEventListener('input', watch)
   watch()
   return node

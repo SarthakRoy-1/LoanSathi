@@ -1,6 +1,8 @@
 // The bank app around the loan application: its header, home screen, bottom bar and page chooser.
 // All account details are made-up samples from the pack. No money exists and nothing is sent anywhere.
-import { accounts, bills, cards, deposits, pay } from './bankMoney.ts'
+import { bills } from './bankBills.ts'
+import { cards, offers } from './bankCards.ts'
+import { accounts, deposits, pay } from './bankMoney.ts'
 import { signOut } from './authClient.ts'
 import { alerts, help, profile, search, settings } from './bankMore.ts'
 import { services } from './bankServices.ts'
@@ -17,6 +19,9 @@ export type { BankPage, Tab } from './bankUi.ts'
 
 /** The pages the bottom bar leads to. */
 const MAIN: readonly [IconName, Tab][] = [['home', 'home'], ['receipt', 'bills'], ['wallet', 'deposits'], ['card', 'cards'], ['help', 'help']]
+
+/** The rest of the pages, listed too where the screen is wide enough for a side menu. */
+const MORE: readonly [IconName, Tab][] = [['bank', 'accounts'], ['send', 'pay'], ['percent', 'loans'], ['gauge', 'score'], ['file', 'services'], ['user', 'profile'], ['settings', 'settings']]
 
 /** Asks before ending the session. Logging out clears everything typed or changed, by loading the app afresh. */
 function askLogout(page: BankPage) {
@@ -64,8 +69,9 @@ export function bankHeader(page: BankPage): HTMLElement {
 /** Each entry is its own page with its own address, so the phone's back button works. */
 function bottomBar(page: BankPage): HTMLElement {
   const t = words(page)
-  const links = MAIN.map(([glyph, tab]) => {
+  const links = [...MAIN, ...MORE].map(([glyph, tab], i) => {
     const link = shortcut(glyph, t(TAB_TITLES[tab]), tab === 'home' ? '#' : `#${tab}`)
+    if (i >= MAIN.length) link.className = 'wide-only'
     if (tab === page.tab) link.setAttribute('aria-current', 'page')
     return link
   })
@@ -142,7 +148,7 @@ function home(page: BankPage): HTMLElement[] {
     ? terms(due.map((b) => [`${b.name[lang]} · ${b.due[lang]}`, money.format(b.amount)]))
     : el('p', { className: 'hint', textContent: t('noBills') }), more(t('navBills'), '#bills'))
   const recent = card(t('recentTitle'), activity(page, account.entries.slice(0, 3)), more(t('statement'), '#accounts'))
-  return [balancePanel(page), el('div', { className: 'page sheet' }, ads, loan, send, billCard, recent)]
+  return [balancePanel(page), el('div', { className: 'page sheet' }, ads, loan, send, billCard, recent, offers(page))]
 }
 
 function loans(page: BankPage): Node[] {
