@@ -48,7 +48,7 @@ Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's
 
 ## The app
 
-The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills, open a sample deposit and switch sample card controls, order a cheque book, raise a sample complaint and download the statement, all kept in a SQLite database (`docker compose down -v` starts it afresh; on the static live link they reset on reload). Sathi cannot act on these pages. The voice journey is the business loan.
+The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills of every kind, choose auto-pay (saved only, nothing is paid automatically), pay a sample credit card, redeem reward points, set card limits, block a card, open a sample deposit and switch sample card controls, order a cheque book, raise a sample complaint and download the statement, all kept in a SQLite database (`docker compose down -v` starts it afresh; on the static live link they reset on reload). Sathi cannot act on these pages. The voice journey is the business loan.
 
 ## Try this
 
