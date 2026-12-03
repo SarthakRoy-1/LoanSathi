@@ -2,7 +2,7 @@
 
 Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi or English and understand the loan before signing.
 
-Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. The loan form is not saved. Sign-up details and demo payments are kept in a demo database (use made-up details only; passwords are stored as hashes); your browser keeps a made-up credit score and a note that you have seen the walkthrough.
+Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. The loan form is not saved; only a demo loan's amount, period and rate are kept once you e-sign it. Sign-up details and demo payments are kept in a demo database (use made-up details only; passwords are stored as hashes); your browser keeps a made-up credit score and a note that you have seen the walkthrough.
 
 ## Run it (no keys needed)
 
