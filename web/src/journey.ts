@@ -10,7 +10,7 @@ export const KFS_KEYS = ['emi', 'interestRate', 'apr', 'processingFee', 'gst', '
 
 export type Phrases = Record<Lang, string[]>
 export const COMMANDS = ['step', 'fees', 'help', 'question', 'doMode', 'guideMode', 'undo', 'change', 'cancel', 'unsure', 'pause', 'spell', 'again', 'wait', 'explain'] as const
-export const BANK_TOPICS = ['secret', 'apply', 'calculator', 'myLoan', 'rates', 'creditCard', 'card', 'cardBlock', 'cardControls', 'limit', 'rewards', 'recurring', 'deposit', 'bills', 'services', 'complaint', 'send', 'statement', 'balance', 'score', 'alerts', 'profile', 'settings', 'home', 'doing'] as const
+export const BANK_TOPICS = ['secret', 'apply', 'calculator', 'myLoan', 'rates', 'creditCard', 'card', 'cardBlock', 'cardControls', 'limit', 'rewards', 'recurring', 'deposit', 'bills', 'services', 'complaint', 'send', 'statement', 'balance', 'score', 'alerts', 'profile', 'settings', 'home', 'doing', 'loanWord'] as const
 
 export interface Field {
   id: string

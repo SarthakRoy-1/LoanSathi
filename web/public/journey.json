@@ -6,7 +6,7 @@
     "en": "English"
   },
   "ui": {
-    "bvHint": {"hi": "बिल, कार्ड, बैलेंस या पैसे भेजने के बारे में पूछिए, या कहिए \"लोन चाहिए\"।", "en": "Ask me about your balance, bills, cards or sending money, or say \"apply for a loan\"."},
+    "bvHint": {"hi": "मैं कैसे मदद करूँ? बैलेंस, बिल, कार्ड, पैसे भेजने या लोन के बारे में पूछिए।", "en": "How can I help? Ask about your balance, bills, cards, sending money or a loan."},
     "bvYourPress": {"hi": "बटन आप खुद दबाइए। मैं कभी पैसे नहीं भेजती और कार्ड में बदलाव नहीं करती।", "en": "Press the button yourself. I never move money or change a card."},
     "bvSecret": {"hi": "अपना OTP, PIN या पासवर्ड किसी को न बताएँ, मुझे भी नहीं।", "en": "Never tell anyone your OTP, PIN or password, not even me."},
     "bvBalance": {"hi": "आपके नमूना खाते में {amount} हैं।", "en": "Your sample account has {amount}."},
@@ -2089,6 +2089,7 @@
     }
   ],
   "bankVoice": {
+    "loanWord": {"hi": ["लोन", "कर्ज", "loan"], "en": ["loan", "loans"]},
     "secret": {"hi": ["ओटीपी", "पिन", "पासवर्ड", "सीवीवी", "otp", "pin", "password", "cvv"], "en": ["otp", "o t p", "pin", "password", "cvv"]},
     "apply": {"hi": ["लोन चाहिए", "लोन लेना", "लोन के लिए आवेदन", "नया लोन", "लोन अप्लाई", "loan chahiye"], "en": ["apply for a loan", "apply for loan", "i need a loan", "i want a loan", "want a loan", "need a loan", "new loan", "take a loan", "get a loan"]},
     "calculator": {"hi": ["कैलकुलेटर", "ईएमआई कैलकुलेटर", "किस्त का हिसाब"], "en": ["calculator", "emi calculator", "loan calculator"]},

@@ -92,5 +92,6 @@ export function bankAsk(pack: Pack, lang: Lang, account: Account, creditScore: n
   if (has('profile')) return { open: 'profile', say: t('bvProfile') }
   if (has('settings')) return { open: 'settings', say: t('bvSettings') }
   if (has('home')) return { open: '', say: t('bvHome') }
+  if (has('loanWord')) return { open: '', say: '', apply: true }
   return null
 }

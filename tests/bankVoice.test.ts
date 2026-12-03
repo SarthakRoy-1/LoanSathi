@@ -28,7 +28,7 @@ describe('opening pages', () => {
   })
 
   it('goes back to the start for a new loan', () => {
-    for (const [text, lang] of [['I want to apply for a loan', 'en'], ['मुझे लोन चाहिए', 'hi']] as const) {
+    for (const [text, lang] of [['I want to apply for a loan', 'en'], ['मुझे लोन चाहिए', 'hi'], ['loan', 'en'], ['बिज़नेस लोन', 'hi']] as const) {
       expect(ask(text, lang)).toMatchObject({ open: '', apply: true })
     }
   })

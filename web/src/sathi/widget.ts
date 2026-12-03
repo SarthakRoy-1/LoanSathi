@@ -32,7 +32,7 @@ export interface Host {
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
 
-export function mountSathi(host: Host): { refresh(): void; invite(): void } {
+export function mountSathi(host: Host): { refresh(): void; invite(): void; applyLoan(): void } {
   const t = (key: string) => host.pack.ui[key][host.lang()]
   let open = false
   let micOn = false
@@ -50,6 +50,9 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   let closedOn = ''
   let minimized = false
   let shownFor = ''
+  /** True once the user has asked about a new loan from the bank. Until then Sathi is the bank's helper. */
+  let loan = false
+  let shownScreen: string | undefined
   let cancelListening = () => {}
 
   const fab = el('button', { type: 'button', id: 'sathi-button', className: 'sathi-fab' })
@@ -107,6 +110,8 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   const onOtp = () => document.activeElement?.id === 'otp'
   /** True on a bank page other than home, where there is nothing for Sathi to press. */
   const away = () => host.bank()?.away === true
+  /** In the bank with no loan being talked about. */
+  const helping = () => Boolean(host.bank()) && (away() || !loan)
 
   function setState(next: State) {
     state = next
@@ -127,8 +132,8 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   function allow() {
     document.querySelectorAll('.sathi-yours').forEach((node) => node.classList.remove('sathi-yours'))
     // While Sathi is folded away the page is the user's to use; buttons still need a spoken yes.
-    // The bank's other pages stay usable: the buttons there are the user's.
-    scrim.hidden = !open || minimized || away()
+    // The bank stays usable: the buttons there are the user's.
+    scrim.hidden = !open || minimized || helping()
     if (scrim.hidden) return
     const fields = host.screen()?.fields ?? []
     const pointed = document.querySelector('.sathi-highlight')
@@ -248,7 +253,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
 
   /** Shows the buttons that match where the conversation is. */
   function showChoices() {
-    modes.hidden = session.mode !== null || away()
+    modes.hidden = session.mode !== null || helping()
     confirm.hidden = session.asking !== 'yesno'
     edit.hidden = session.asking !== 'change'
     undoButton.hidden = !undo
@@ -352,14 +357,18 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     if (undo && score(normalize(text), host.pack.commands.undo)) return undoLast()
     if (asked) {
       session.drop()
+      loan = asked.apply === true
       if (asked.open !== undefined) host.open(asked.open)
       undo = undefined
       fallback.hidden = true
       // A new loan starts from home with the usual question.
       return void say(asked.apply ? session.enter(context()) : { say: asked.say, spot: asked.spot, mine: asked.mine })
     }
-    // The loan conversation only works from home, where its button is.
-    if (bank?.away) return void say({ say: t('bvHint') })
+    // The loan conversation only works from home, where its button is, and only once a loan is asked for.
+    const said = normalize(text)
+    const { doMode, guideMode } = host.pack.commands
+    if (bank && !bank.away && [doMode, guideMode, ...screen.fields.map((f) => f.phrases)].some((phrases) => score(said, phrases))) loan = true
+    if (helping()) return void say({ say: t('bvHint') })
     respond(session.hear(text, context()))
   }
 
@@ -444,6 +453,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     trail.replaceChildren()
     trail.hidden = true
     open = next
+    if (!open) loan = false
     micOn = next && canListen()
     silences = 0
     undo = undefined
@@ -459,12 +469,11 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     if (!open) return
     close.focus()
     if (!canListen()) note.textContent = t('micUnavailable')
-    if (away()) return void say({ say: `${t('greeting')} ${t('bvHint')}` })
+    if (helping()) return void say({ say: `${t('greeting')} ${t('bvHint')}` })
     // Opened again on the same step, the conversation carries on instead of starting over.
     if (session.mode !== null && closedOn === here) return void say(left ?? session.prompt(context()))
     const out = session.enter(context())
-    const hint = host.bank() ? ` ${t('bvHint')}` : ''
-    void say({ ...out, say: `${t('greeting')} ${out.say}${hint}` })
+    void say({ ...out, say: `${t('greeting')} ${out.say}` })
   }
 
   makeDraggable(fab, () => setOpen(true))
@@ -527,6 +536,16 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   addEventListener('hashchange', () => (invite.hidden = true))
 
   return {
+    /** The home page's "apply by speaking" button. */
+    applyLoan() {
+      loan = true
+      // Starts afresh rather than finishing what was being said last time.
+      closedOn = ''
+      if (!open) return setOpen(true)
+      if (minimized) setMinimized(false)
+      allow()
+      void say(session.enter(context()))
+    },
     invite() {
       if (open) return
       invite.hidden = false
@@ -538,6 +557,9 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
       if (key === shownFor) return
       shownFor = key
       invite.hidden = true
+      // Back in the bank from an application, the loan is no longer the subject.
+      if (shownScreen !== undefined && shownScreen !== screen?.id && host.bank()) loan = false
+      shownScreen = screen?.id
       relabel()
       allow()
       if (!open) return
@@ -546,7 +568,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
       // Undo only reaches back within the same screen.
       if (screen?.id !== undoScreen) undo = undefined
       undoScreen = screen?.id
-      void say(session.enter(context()))
+      void say(helping() ? { say: t('bvHint') } : session.enter(context()))
     },
   }
 }

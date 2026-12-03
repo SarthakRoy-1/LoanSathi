@@ -290,7 +290,7 @@ function render() {
 
   if (step === 0) {
     if (tab !== 'home') heading.textContent = t(TAB_TITLES[tab])
-    const askSathi = () => document.getElementById('sathi-button')?.click()
+    const askSathi = () => sathi?.applyLoan()
     const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account: store.account, store, user, name: values.name || user?.name || '', askSathi, redraw: render, setLang }
     app.replaceChildren(...bankPage(page))
     // After the page, because some pages put the title in the header.
