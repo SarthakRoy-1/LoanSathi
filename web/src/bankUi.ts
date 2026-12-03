@@ -10,7 +10,7 @@ import { money } from './site.ts'
 /** Each page and the pack string that titles it. */
 export const TAB_TITLES = {
   home: 'navHome', accounts: 'navAccounts', pay: 'sendTitle', bills: 'navBills', deposits: 'navDeposits', cards: 'navCards',
-  loans: 'ratesTitle', score: 'navScore', help: 'navHelp', profile: 'navProfile', settings: 'navSettings', alerts: 'navAlerts', search: 'navSearch',
+  loans: 'ratesTitle', score: 'navScore', help: 'navHelp', profile: 'navProfile', services: 'navServices', settings: 'navSettings', alerts: 'navAlerts', search: 'navSearch',
 } as const
 export type Tab = keyof typeof TAB_TITLES
 

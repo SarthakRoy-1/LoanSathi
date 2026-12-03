@@ -1,5 +1,5 @@
 // The sample bank account and its rules, used by the browser and the server. No money exists.
-import type { Bank, Pack, Text } from './journey.ts'
+import type { Bank, Lang, Pack, Text } from './journey.ts'
 
 export const MAX_PAYMENT = 100000
 export const MIN_DEPOSIT = 1000
@@ -16,14 +16,16 @@ export interface Account {
   summaryHidden: boolean
   /** Card switches the user has turned on, by name. */
   cardSwitches: Set<string>
+  /** Cheque books and complaints asked for, oldest first. */
+  requests: string[]
 }
 
 export const openAccount = (bank: Bank): Account => ({
-  balance: bank.balance, entries: [...bank.transactions], paidBills: new Set(), deposits: [], cardSwitches: new Set(), alertsRead: false, summaryHidden: false,
+  balance: bank.balance, entries: [...bank.transactions], paidBills: new Set(), deposits: [], cardSwitches: new Set(), requests: [], alertsRead: false, summaryHidden: false,
 })
 
 /** The ui string key saying why money cannot leave the account. */
-export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest'
+export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked'
 
 export function checkAmount(account: Account, amount: number, least = 1): Refusal | null {
   if (!Number.isInteger(amount) || amount < least || amount > MAX_PAYMENT) return 'badAmount'
@@ -68,19 +70,34 @@ export function openRecurring(account: Account, monthly: number, plan: Bank['dep
 
 export const CARD_SWITCHES = ['lockCard', 'onlinePayments', 'tapToPay']
 
+/** What can be asked of the bank. Each can be asked once, so the demo database cannot be filled up. */
+export const CHEQUE_BOOKS = ['cheque25', 'cheque50']
+export const COMPLAINTS = ['complaintCard', 'complaintPayment', 'complaintApp']
+
+/** The number shown for the request at this place in the list. */
+export const reference = (index: number) => `KP-${1001 + index}`
+
+/** The statement as a spreadsheet file. It says on its first line that it is not a bank's. */
+export function statementCsv(pack: Pack, lang: Lang, account: Account): string {
+  const row = (...cells: (string | number)[]) => cells.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')
+  return [row(`${pack.app} - ${pack.ui.prototypeTag[lang]}`), row(pack.ui.dateLabel[lang], pack.ui.detailLabel[lang], pack.ui.amountLabel[lang]),
+    ...account.entries.map((e) => row(e.date[lang], e.label[lang], e.amount))].join('\r\n')
+}
+
 /** Everything that can change the sample account. */
 export type BankAction =
   | { type: 'transfer'; payee: string; amount: number }
   | { type: 'bill'; bill: string }
   | { type: 'deposit'; months: number; amount: number; recurring: boolean }
   | { type: 'switch'; name: string; on: boolean }
+  | { type: 'request'; topic: string }
 
 /**
  * Carries out one action, in the browser or on the server. `action` is untrusted: only ids and a number are
  * taken from it, and every name, label, rate and bill amount comes from the pack.
  */
 export function applyAction(account: Account, pack: Pack, action: unknown): Refusal | null {
-  const { type, payee, amount, bill, months, recurring, name, on } = (action ?? {}) as Record<string, unknown>
+  const { type, payee, amount, bill, months, recurring, name, on, topic } = (action ?? {}) as Record<string, unknown>
   const { bank, ui } = pack
   if (type === 'transfer') {
     const to = bank.payees.find((p) => p.id === payee)
@@ -100,12 +117,17 @@ export function applyAction(account: Account, pack: Pack, action: unknown): Refu
     else account.cardSwitches.delete(name)
     return null
   }
+  if (type === 'request' && typeof topic === 'string' && [...CHEQUE_BOOKS, ...COMPLAINTS].includes(topic)) {
+    if (account.requests.includes(topic)) return 'alreadyAsked'
+    account.requests.push(topic)
+    return null
+  }
   return 'badRequest'
 }
 
 /** The part of the account the server keeps, in a form that can be sent as JSON. */
-export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches }: Account) =>
-  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches] })
+export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches, requests }: Account) =>
+  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches], requests: [...requests] })
 export type AccountState = ReturnType<typeof accountState>
 
 export function takeState(account: Account, state: AccountState) {

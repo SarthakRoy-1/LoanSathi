@@ -20,7 +20,7 @@ export function profile(page: BankPage): Node[] {
       el('strong', { textContent: name || bank.holder[lang] }), el('small', { textContent: `${t('customerId')} ${bank.customerId} · ${t('sampleData')}` })),
     innerTabs('profile', kyc ? 'kyc' : '', [['', t('personalTab')], ['kyc', t('kycTab')]]),
     el('div', { className: 'card details' }, terms(details)),
-    menu([['settings', t('navSettings'), '#settings'], ['bank', t('navAccounts'), '#accounts'], ['gauge', t('navScore'), '#score'], ['help', t('navHelp'), '#help']]),
+    menu([['settings', t('navSettings'), '#settings'], ['file', t('navServices'), '#services'], ['bank', t('navAccounts'), '#accounts'], ['gauge', t('navScore'), '#score'], ['help', t('navHelp'), '#help']]),
   ]
 }
 

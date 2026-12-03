@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../server/app.ts'
 import { bankApi } from '../server/bankApi.ts'
 import { openBank } from '../server/bankDb.ts'
+import { openAccount, statementCsv } from '../web/src/account.ts'
 import type { Pack } from '../web/src/journey.ts'
 
 const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
@@ -46,12 +47,28 @@ describe('bank database', () => {
     [{ type: 'transfer', payee: 'rina', amount: '10' }], [{ type: 'transfer', payee: 'rina', amount: -10 }],
     [{ type: 'transfer', payee: 'rina', amount: 99999 }], [{ type: 'bill', bill: "x'; DROP TABLE entries;--" }],
     [{ type: 'deposit', months: 7, amount: 5000, recurring: false }], [{ type: 'switch', name: 'other', on: true }],
-    [{ type: 'switch', name: 'lockCard', on: 'yes' }],
+    [{ type: 'switch', name: 'lockCard', on: 'yes' }], [{ type: 'request', topic: 'other' }],
   ])('refuses %j and changes nothing', (action) => {
     const bank = openBank(':memory:', pack)
     const before = bank.read()
     expect(bank.act(action).refusal).not.toBeNull()
     expect(bank.read()).toEqual(before)
+  })
+})
+
+describe('service requests', () => {
+  it('keeps each one once', () => {
+    const bank = openBank(':memory:', pack)
+    expect(bank.act({ type: 'request', topic: 'cheque25' }).refusal).toBeNull()
+    expect(bank.act({ type: 'request', topic: 'complaintApp' }).refusal).toBeNull()
+    expect(bank.act({ type: 'request', topic: 'cheque25' }).refusal).toBe('alreadyAsked')
+    expect(bank.read().requests).toEqual(['cheque25', 'complaintApp'])
+  })
+
+  it('puts the prototype notice and every entry in the statement file', () => {
+    const lines = statementCsv(pack, 'en', openAccount(pack.bank)).split('\r\n')
+    expect(lines[0]).toContain(pack.ui.prototypeTag.en)
+    expect(lines).toHaveLength(pack.bank.transactions.length + 2)
   })
 })
 

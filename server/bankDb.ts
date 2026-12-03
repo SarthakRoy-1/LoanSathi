@@ -12,6 +12,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS paid_bills (bill TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS deposits (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL, months INTEGER NOT NULL, maturity INTEGER NOT NULL, recurring INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS card_switches (name TEXT PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS requests (topic TEXT PRIMARY KEY);
 `
 
 export function openBank(path: string, pack: Pack) {
@@ -33,6 +34,7 @@ export function openBank(path: string, pack: Pack) {
       const addDeposit = db.prepare('INSERT INTO deposits (amount, months, maturity, recurring) VALUES (?, ?, ?, ?)')
       for (const d of after.deposits.slice(before.deposits.length)) addDeposit.run(d.amount, d.months, d.maturity, Number(d.recurring))
       for (const bill of after.paidBills) db.prepare('INSERT OR IGNORE INTO paid_bills (bill) VALUES (?)').run(bill)
+      for (const topic of after.requests) db.prepare('INSERT OR IGNORE INTO requests (topic) VALUES (?)').run(topic)
       db.exec('DELETE FROM card_switches')
       for (const name of after.cardSwitches) db.prepare('INSERT INTO card_switches (name) VALUES (?)').run(name)
       db.exec('COMMIT')
@@ -56,6 +58,7 @@ export function openBank(path: string, pack: Pack) {
       })),
       paidBills: new Set(rows('SELECT bill FROM paid_bills').map((r) => r.bill as string)),
       cardSwitches: new Set(rows('SELECT name FROM card_switches').map((r) => r.name as string)),
+      requests: rows('SELECT topic FROM requests ORDER BY rowid').map((r) => r.topic as string),
     }
   }
 

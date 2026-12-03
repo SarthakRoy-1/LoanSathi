@@ -11,6 +11,8 @@ import type { BankPage } from './bank.ts'
 import { openStore } from './bankStore.ts'
 import type { Store } from './bankStore.ts'
 import { sampleScore } from './score.ts'
+import { loginScreen } from './login.ts'
+import { markIdle, takeIdle, watchIdle } from './idle.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const header = document.querySelector<HTMLElement>('#site-header')!
@@ -28,6 +30,11 @@ let store: Store
 let sathi: ReturnType<typeof mountSathi> | undefined
 /** The sample score's meter animates once per application. */
 let scoreShown = false
+/** Nothing behind the sign-in is drawn until its button is pressed. A reload asks again. */
+let signedIn = false
+/** What follows the sign-in: the walkthrough, or the pointer to Sathi. */
+let afterSignIn = () => sathi?.invite()
+const idleOut = takeIdle()
 
 const t = (key: string) => pack.ui[key][lang]
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
@@ -218,6 +225,12 @@ const prototypeTag = () => el('p', { className: 'prototype-tag', textContent: t(
 
 function render() {
   document.documentElement.lang = lang
+  if (!signedIn) {
+    header.replaceChildren(prototypeTag())
+    footer.replaceChildren(...siteFooter(pack, lang, store.saved))
+    app.replaceChildren(loginScreen(pack, lang, idleOut, signIn))
+    return
+  }
   const screen = pack.screens[step]
   // The bank's pages are reachable before the application starts.
   const { tab, section } = step === 0 ? tabFrom(location.hash) : { tab: 'home' as const, section: '' }
@@ -274,16 +287,9 @@ function render() {
   sathi?.refresh()
 }
 
-try {
-  const response = await fetch('/journey.json')
-  if (!response.ok) throw new Error(`journey.json returned ${response.status}`)
-  pack = await response.json()
-  const errors = validatePack(pack)
-  if (errors.length) throw new Error(errors.join('; '))
-  // Every figure on the screens and from Sathi is worked out at this borrower's rate.
-  pack.terms.interestRate = rateFor(pack.terms, score)
-  store = await openStore(pack)
-  render()
+/** Sathi is added only now, so it is never on the sign-in screen. */
+function signIn() {
+  signedIn = true
   // A new page starts at its top, at once.
   window.onhashchange = () => {
     if (step !== 0) return
@@ -300,8 +306,30 @@ try {
     render()
   }
   sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values, score: () => score })
-  sathi.refresh()
-  welcome(pack, setLang, () => sathi?.invite())
+  render()
+  window.scrollTo(0, 0)
+  watchIdle(() => {
+    markIdle()
+    history.replaceState(null, '', location.pathname)
+    location.reload()
+  })
+  afterSignIn()
+}
+
+try {
+  const response = await fetch('/journey.json')
+  if (!response.ok) throw new Error(`journey.json returned ${response.status}`)
+  pack = await response.json()
+  const errors = validatePack(pack)
+  if (errors.length) throw new Error(errors.join('; '))
+  // Every figure on the screens and from Sathi is worked out at this borrower's rate.
+  pack.terms.interestRate = rateFor(pack.terms, score)
+  store = await openStore(pack)
+  render()
+  welcome(pack, setLang, (next) => {
+    if (signedIn) next()
+    else afterSignIn = next
+  }, () => sathi?.invite())
 } catch (error) {
   console.error(error)
   app.replaceChildren(el('p', { className: 'error page', textContent: 'The loan journey could not be loaded. Please reload the page.' }))

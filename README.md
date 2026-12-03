@@ -18,7 +18,7 @@ Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 
 Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's box.
 
-1. Choose **English** or **हिन्दी**, finish or skip the walkthrough, tap **Sathi**, then **Do it for me** and say "yes".
+1. Choose **English** or **हिन्दी**, press **Sign in as sample customer** (no password), finish or skip the walkthrough, tap **Sathi**, then **Do it for me** and say "yes".
 2. Tap **Use Sample Aadhar card** yourself, then say "ok" to continue.
 3. Answer the way people really talk:
 
@@ -37,7 +37,7 @@ Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's
 
 ## Live copy
 
-**https://loan-sathi-prototype.vercel.app** (open in Chrome; no login or keys).
+**https://loan-sathi-prototype.vercel.app** (open in Chrome; no password or keys; it shows the last version pushed to `main`).
 
 `vercel.json` builds the same app as static files on Vercel with the same security headers. The Docker setup above stays the reference.
 
@@ -48,11 +48,11 @@ Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's
 
 ## The app
 
-The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills, open a sample deposit and switch sample card controls, all kept in a SQLite database (`docker compose down -v` starts it afresh; on the static live link they reset on reload). Sathi cannot act on these pages. The voice journey is the business loan.
+The home page is a sample bank app (account, loans, cards, deposits, score, help and profile). Every account figure is made up and no money moves: you can send to saved sample payees, pay sample bills, open a sample deposit and switch sample card controls, order a cheque book, raise a sample complaint and download the statement, all kept in a SQLite database (`docker compose down -v` starts it afresh; on the static live link they reset on reload). Sathi cannot act on these pages. The voice journey is the business loan.
 
 ## Try this
 
-When the app opens, choose a language; a short walkthrough follows. Icons are Phosphor (duotone) and the 3D pictures are Microsoft Fluent Emoji, both MIT licensed.
+When the app opens, choose a language and press the sample sign-in button; a short walkthrough follows. Icons are Phosphor (duotone) and the 3D pictures are Microsoft Fluent Emoji, both MIT licensed.
 
 1. Tap **Sathi**, choose **Do it for me**, and say **yes** to start.
 2. **Sample Aadhaar:** press **Use Sample Aadhar card** yourself. No file is asked for. Sathi then offers Continue.

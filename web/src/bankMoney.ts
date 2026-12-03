@@ -1,5 +1,5 @@
 // The money pages: statement, send money, bills, deposits and cards. Sathi cannot act on any of them.
-import { CARD_SWITCHES, checkAmount, maturity, MIN_DEPOSIT, MIN_MONTHLY, recurringMaturity } from './account.ts'
+import { CARD_SWITCHES, checkAmount, maturity, MIN_DEPOSIT, MIN_MONTHLY, recurringMaturity, statementCsv } from './account.ts'
 import type { BankAction } from './account.ts'
 import { activity, button, carousel, empty, finder, innerTabs, menu, shortcut, tile, words } from './bankUi.ts'
 import type { BankPage } from './bankUi.ts'
@@ -50,7 +50,12 @@ export function accounts(page: BankPage): Node[] {
   const pick = chooser(filters, ([key]) => t(key), 0, ([, keep]) => list.replaceChildren(activity(page, account.entries.filter((e) => keep(e.amount)))))
   return [card(t('savings'), el('p', { className: 'figure', textContent: money.format(account.balance) }),
     el('p', { className: 'hint', textContent: `${pack.bank.account} · ${t('sampleData')}` })),
-    card(t('statement'), pick, list)]
+    card(t('statement'), pick, list, button(t('downloadStatement'), () => {
+      // The mark at the start lets spreadsheet programs read Hindi.
+      const file = URL.createObjectURL(new Blob(['\ufeff' + statementCsv(pack, page.lang, account)], { type: 'text/csv' }))
+      el('a', { href: file, download: 'kiranpath-prototype-statement.csv' }).click()
+      setTimeout(() => URL.revokeObjectURL(file), 1000)
+    }, 'button secondary'))]
 }
 
 /** Only saved sample payees can be chosen: there is no box for an account, UPI or mobile number. */

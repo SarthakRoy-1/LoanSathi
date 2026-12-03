@@ -105,7 +105,7 @@ function tour(pack: Pack, lang: Lang, greeting: Promise<boolean>, done: () => vo
 }
 
 /** Greets the customer in each language and asks which one they want. */
-export function welcome(pack: Pack, setLang: (lang: Lang) => void, done: () => void) {
+export function welcome(pack: Pack, setLang: (lang: Lang) => void, whenSignedIn: (next: () => void) => void, done: () => void) {
   const box = dialog('welcome')
   const choose = (lang: Lang) => {
     setLang(lang)
@@ -113,8 +113,8 @@ export function welcome(pack: Pack, setLang: (lang: Lang) => void, done: () => v
     // Sound is allowed now, because the customer has just tapped.
     const greeting = speak(pack.ui.welcomeSpoken[lang], lang)
     // The language is asked every time; the walkthrough only until it has been seen once.
-    if (tourSeen()) done()
-    else tour(pack, lang, greeting, done)
+    // It points at the home page, so it waits for the sign-in.
+    whenSignedIn(() => (tourSeen() ? done() : tour(pack, lang, greeting, done)))
   }
   const buttons = LANGS.map((lang) => {
     const button = el('button', { type: 'button', className: 'button', lang }, icon('languages'), el('span', { textContent: pack.languages[lang] }))

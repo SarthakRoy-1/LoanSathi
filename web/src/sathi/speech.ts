@@ -1,5 +1,6 @@
 // Browser speech (keyless mode). TypeScript has no types for recognition, so only what is used is declared.
 import type { Lang } from '../journey.ts'
+import { HEARD } from '../idle.ts'
 
 export const LOCALES: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
 
@@ -57,6 +58,8 @@ export function listen(lang: Lang, onText: (text: string) => void, onEnd: (error
   }
   recognition.onresult = (event) => {
     if (cancelled || delivered) return
+    // Hearing the user counts as activity for the idle timer.
+    globalThis.document?.dispatchEvent(new Event(HEARD))
     const results = Array.from(event.results)
     partial = joinResults(results.map((r) => r[0].transcript))
     if (results.every((r) => r.isFinal)) deliver(partial)

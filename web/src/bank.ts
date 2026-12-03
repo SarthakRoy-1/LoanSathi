@@ -2,6 +2,7 @@
 // All account details are made-up samples from the pack. No money exists and nothing is sent anywhere.
 import { accounts, bills, cards, deposits, pay } from './bankMoney.ts'
 import { alerts, help, profile, search, settings } from './bankMore.ts'
+import { services } from './bankServices.ts'
 import { activity, button, carousel, more, picture, shortcut, TAB_TITLES, tile, words } from './bankUi.ts'
 import type { BankPage, Tab } from './bankUi.ts'
 import { findOffer } from './journey.ts'
@@ -132,7 +133,7 @@ function home(page: BankPage): HTMLElement[] {
   const people = el('div', { className: 'people' }, ...pack.bank.payees.map((p) =>
     el('a', { href: `#pay/${p.id}` }, el('span', { className: 'initial', textContent: [...p.name[lang]][0] }), el('small', { textContent: p.name[lang] }))))
   const send = card(t('sendTitle'), el('a', { href: '#pay', className: 'search-link' }, icon('search'), el('span', { textContent: t('findPayee') })), people,
-    el('div', { className: 'tiles' }, shortcut('receipt', t('navBills'), '#bills'), shortcut('bank', t('statement'), '#accounts')))
+    el('div', { className: 'tiles' }, shortcut('receipt', t('navBills'), '#bills'), shortcut('bank', t('statement'), '#accounts'), shortcut('file', t('navServices'), '#services')))
 
   const due = pack.bank.bills.filter((b) => !account.paidBills.has(b.id)).slice(0, 3)
   const billCard = card(t('billsDue'), due.length
@@ -168,7 +169,7 @@ export function bankPage(page: BankPage): HTMLElement[] {
   const { pack, lang, tab, score } = page
   if (tab === 'home') return [...home(page), bottomBar(page)]
   const body = {
-    accounts, pay, bills, deposits, cards, loans, help, profile, settings, alerts, search,
+    accounts, pay, bills, deposits, cards, loans, help, profile, services, settings, alerts, search,
     score: () => [scoreCard(pack, lang, score)],
   }[tab](page)
   return [el('div', { className: 'page' }, ...body), bottomBar(page)]

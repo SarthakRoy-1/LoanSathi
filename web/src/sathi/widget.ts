@@ -487,6 +487,8 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   fab.addEventListener('pointerdown', () => (invite.hidden = true))
   invite.onclick = () => setOpen(true)
   addEventListener('resize', () => !invite.hidden && placeInvite())
+  // The bank's pages share one screen, so refresh() does not see these moves; the bubble would cover them.
+  addEventListener('hashchange', () => (invite.hidden = true))
 
   return {
     invite() {
