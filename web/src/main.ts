@@ -32,6 +32,10 @@ let store: Store
 let sathi: ReturnType<typeof mountSathi> | undefined
 /** The sample score's meter animates once per application. */
 let scoreShown = false
+/** Set while the signed loan is being recorded, so a second press cannot record it twice. */
+let signing = false
+/** Why the demo loan could not be recorded, as a ui key. */
+let loanRefusal: string | null = null
 /** Nothing behind the sign-in is drawn until it is passed. */
 let signedIn = false
 /** Whether there is a server with accounts, and who is signed in. */
@@ -82,7 +86,7 @@ function go(next: number) {
   app.querySelector('h1')?.focus({ preventScroll: true })
 }
 
-function submit() {
+async function submit() {
   const fields = pack.screens[step].fields
   let firstBad: HTMLElement | null = null
   for (const field of fields) {
@@ -102,7 +106,16 @@ function submit() {
   }
   // A choice list is focused through its first button.
   if (firstBad) (firstBad.tagName === 'SELECT' ? (firstBad.nextElementSibling!.firstElementChild as HTMLElement) : firstBad).focus()
-  else go(step + 1)
+  else {
+    // The last screen's button is the user's own e-sign, which Sathi can never press.
+    if (step === pack.screens.length - 1) {
+      if (signing) return
+      signing = true
+      loanRefusal = await store.act({ type: 'loan', amount: Number(values.loan_amount), months: Number(values.tenure), rate: pack.terms.interestRate })
+      signing = false
+    }
+    go(step + 1)
+  }
 }
 
 function control(field: Field): HTMLElement {
@@ -252,13 +265,17 @@ function render() {
   }
 
   if (!screen) {
-    const again = el('button', { type: 'button', className: 'button', textContent: t('restart') })
-    again.onclick = () => {
+    const leave = (hash: string) => () => {
       scoreShown = false
       values = {}
+      history.replaceState(null, '', location.pathname + location.search + hash)
       go(0)
     }
-    app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, el('img', { src: '/3d/party.png', alt: '', width: 120, height: 120 }), heading, el('p', { textContent: t('doneText') }), again)))
+    const again = el('button', { type: 'button', className: 'button secondary', textContent: t('restart') })
+    again.onclick = leave('')
+    const see = el('button', { type: 'button', className: 'button', textContent: t('seeLoan') })
+    see.onclick = leave('#loans/mine')
+    app.replaceChildren(el('div', { className: 'page' }, el('div', { className: 'card finished' }, el('img', { src: '/3d/party.png', alt: '', width: 120, height: 120 }), heading, el('p', { textContent: t('doneText') }), el('p', { textContent: t(loanRefusal ?? 'loanListed') }), ...(loanRefusal ? [] : [see]), again)))
     sathi?.refresh()
     return
   }
@@ -266,7 +283,7 @@ function render() {
   const form = el('form', { noValidate: true }, ...(screen.id === 'kfs' ? [kfsTable()] : []), ...screen.fields.map(control))
   form.onsubmit = (event) => {
     event.preventDefault()
-    submit()
+    void submit()
   }
   const intro = el('p', { className: 'intro', textContent: screen.explain[lang] })
 

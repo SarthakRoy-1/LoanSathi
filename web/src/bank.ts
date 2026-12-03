@@ -1,6 +1,7 @@
 // The bank app around the loan application: its header, home screen, bottom bar and page chooser.
 // All account details are made-up samples from the pack. No money exists and nothing is sent anywhere.
 import { bills } from './bankBills.ts'
+import { loans } from './bankLoans.ts'
 import { cards, offers } from './bankCards.ts'
 import { accounts, deposits, pay } from './bankMoney.ts'
 import { signOut } from './authClient.ts'
@@ -8,11 +9,10 @@ import { alerts, help, profile, search, settings } from './bankMore.ts'
 import { services } from './bankServices.ts'
 import { activity, button, carousel, more, picture, shortcut, TAB_TITLES, tile, words } from './bankUi.ts'
 import type { BankPage, Tab } from './bankUi.ts'
-import { findOffer } from './journey.ts'
 import { el } from './dom.ts'
 import { icon } from './icons.ts'
 import type { IconName } from './icons.ts'
-import { card, field, logo, money, scoreCard, steps, terms } from './site.ts'
+import { card, logo, money, scoreCard, terms } from './site.ts'
 
 export { TAB_TITLES, tabFrom } from './bankUi.ts'
 export type { BankPage, Tab } from './bankUi.ts'
@@ -149,28 +149,6 @@ function home(page: BankPage): HTMLElement[] {
     : el('p', { className: 'hint', textContent: t('noBills') }), more(t('navBills'), '#bills'))
   const recent = card(t('recentTitle'), activity(page, account.entries.slice(0, 3)), more(t('statement'), '#accounts'))
   return [balancePanel(page), el('div', { className: 'page sheet' }, ads, loan, send, billCard, recent, offers(page))]
-}
-
-function loans(page: BankPage): Node[] {
-  const { pack, lang } = page
-  const t = words(page)
-  const months = (value: number) => field(pack, 'tenure').options!.find((o) => o.value === String(value))!.label[lang]
-  const examples = pack.terms.examples.map((e) => findOffer(pack, String(e.amount), String(e.tenureMonths))!)
-  const rates = pack.terms.rates.map((r) => r.interestRate)
-  const periods = field(pack, 'tenure').options!.map((o) => Number(o.value))
-  const footnote = t('rateNote')
-    .replace('{low}', String(Math.min(...rates))).replace('{high}', String(Math.max(...rates)))
-    .replace('{short}', String(Math.min(...periods))).replace('{long}', String(Math.max(...periods)))
-  return [
-    el('ul', { className: 'offers' }, ...examples.map((o) => el('li', { className: 'card' },
-      el('div', {}, el('strong', { textContent: money.format(o.amount) }), el('span', { textContent: months(o.tenureMonths) })),
-      el('div', {}, el('strong', { textContent: money.format(o.kfs.emi) }), el('span', { textContent: t('perMonth') })),
-      el('small', { textContent: `${t('apr')} ${o.kfs.apr}% · ${t('totalPayable')} ${money.format(o.kfs.totalPayable)}` })))),
-    el('a', { href: '#', className: 'button', textContent: t('start') }),
-    card(t('simpleSteps'), steps([[t('stepTell'), t('stepTellText')], [t('stepCheck'), t('stepCheckText')], [t('stepSign'), t('stepSignText')]])),
-    card(t('importantTitle'), el('div', {}, more(t('safetyTitle'), '#help/safety'), more(t('faqTitle'), '#help/questions'), more(t('docsTitle'), '#help/papers')),
-      el('p', { className: 'hint', textContent: footnote })),
-  ]
 }
 
 export function bankPage(page: BankPage): HTMLElement[] {

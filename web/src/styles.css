@@ -1682,3 +1682,9 @@ button.link {
   body.home .site-footer { padding-bottom: var(--space-6); }
   body.home .sathi-fab { right: var(--space-5); bottom: var(--space-5); }
 }
+
+summary.link { cursor: pointer; }
+.schedule { overflow-x: auto; }
+.schedule table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+.schedule th, .schedule td { padding: var(--space-2) 4px; border-bottom: 1px solid var(--color-line); text-align: right; }
+.schedule tr.done { opacity: 0.55; }

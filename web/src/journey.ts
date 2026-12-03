@@ -194,6 +194,32 @@ export function findOffer(pack: Pack, amount: string, tenure: string): Offer | u
   return { amount: principal, tenureMonths: months, kfs: { emi, interestRate, apr, processingFee, gst, amountReceived, totalPayable: emi * months } }
 }
 
+/** A demo loan that has been taken. The rate and instalment are kept as they were on that day. */
+export interface Loan {
+  id: number
+  amount: number
+  months: number
+  rate: number
+  emi: number
+  /** Instalments paid so far. */
+  paid: number
+  closed: boolean
+}
+
+/** Month by month on the reducing balance. The last instalment clears whatever rounding has left. */
+export function schedule({ amount, months, rate, emi }: Loan) {
+  let left = amount
+  return Array.from({ length: months }, (_, i) => {
+    const interest = Math.round((left * rate) / 1200)
+    const principal = i === months - 1 ? left : Math.min(left, emi - interest)
+    left -= principal
+    return { pay: principal + interest, interest, principal, left }
+  })
+}
+
+/** The principal still owed. */
+export const outstanding = (loan: Loan) => (loan.closed ? 0 : loan.paid ? schedule(loan)[loan.paid - 1].left : loan.amount)
+
 /** The most that may be lent on this income over these months, after current EMIs, in whole hundreds. */
 export function maxLoan(pack: Pack, income: number, months: number, existing = 0): number {
   const { interestRate, incomeShare, maxAmount } = pack.terms

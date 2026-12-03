@@ -1,9 +1,12 @@
 // The sample bank account and its rules, used by the browser and the server. No money exists.
-import type { Bank, Lang, Pack, Text } from './journey.ts'
+import { findOffer, outstanding, schedule } from './journey.ts'
+import type { Bank, Lang, Loan, Pack, Text } from './journey.ts'
 
 export const MAX_PAYMENT = 100000
 export const MIN_DEPOSIT = 1000
 export const MIN_MONTHLY = 100
+/** So the demo database cannot be filled up. */
+export const MAX_LOANS = 5
 
 export interface Account {
   balance: number
@@ -26,14 +29,16 @@ export interface Account {
   /** Cards blocked until a new one is asked for, and daily limits that were changed. */
   blocked: string[]
   limits: Record<string, number>
+  /** Demo loans taken, oldest first. */
+  loans: Loan[]
 }
 
 export const openAccount = (bank: Bank): Account => ({
-  balance: bank.balance, entries: [...bank.transactions], paidBills: new Set(), deposits: [], cardSwitches: new Set(), requests: [], autopay: [], creditDue: bank.credit.due, points: bank.credit.points, blocked: [], limits: {}, alertsRead: false, summaryHidden: false,
+  balance: bank.balance, entries: [...bank.transactions], paidBills: new Set(), deposits: [], cardSwitches: new Set(), requests: [], autopay: [], creditDue: bank.credit.due, points: bank.credit.points, blocked: [], limits: {}, loans: [], alertsRead: false, summaryHidden: false,
 })
 
 /** The ui string key saying why money cannot leave the account. */
-export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked' | 'noPoints'
+export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked' | 'noPoints' | 'tooManyLoans' | 'loanClosed'
 
 export function checkAmount(account: Account, amount: number, least = 1): Refusal | null {
   if (!Number.isInteger(amount) || amount < least || amount > MAX_PAYMENT) return 'badAmount'
@@ -76,6 +81,41 @@ export function openRecurring(account: Account, monthly: number, plan: Bank['dep
   return refusal
 }
 
+/**
+ * Pays a demo loan out into the account. The rate must be one the pack offers, and every figure is worked out here.
+ */
+function takeLoan(account: Account, pack: Pack, amount: number, months: number, rate: number): Refusal | null {
+  if (!pack.terms.rates.some((r) => r.interestRate === rate)) return 'badRequest'
+  const offer = findOffer({ ...pack, terms: { ...pack.terms, interestRate: rate } }, String(amount), String(months))
+  if (!offer) return 'badRequest'
+  const id = (account.loans.at(-1)?.id ?? 0) + 1
+  if (account.loans.length >= MAX_LOANS) {
+    // The oldest finished loan makes room.
+    const old = account.loans.findIndex((l) => l.closed)
+    if (old < 0) return 'tooManyLoans'
+    account.loans.splice(old, 1)
+  }
+  account.loans.push({ id, amount, months, rate, emi: offer.kfs.emi, paid: 0, closed: false })
+  account.balance += offer.kfs.amountReceived
+  account.entries.unshift({ label: pack.ui.loanEntry, date: pack.ui.today, amount: offer.kfs.amountReceived })
+  return null
+}
+
+/** Pays the next instalment, or the whole of what is still owed. */
+function repay(account: Account, pack: Pack, id: unknown, whole: boolean): Refusal | null {
+  const loan = account.loans.find((l) => l.id === id)
+  if (!loan) return 'badRequest'
+  if (loan.closed) return 'loanClosed'
+  // Not through debit(): a loan can be larger than the most one payment may send.
+  const amount = whole ? outstanding(loan) : schedule(loan)[loan.paid].pay
+  if (amount > account.balance) return 'noFunds'
+  account.balance -= amount
+  account.entries.unshift({ label: whole ? pack.ui.prepayEntry : pack.ui.emiEntry, date: pack.ui.today, amount: -amount })
+  if (!whole) loan.paid++
+  loan.closed = whole || loan.paid === loan.months
+  return null
+}
+
 export const CARDS = ['debit', 'credit'] as const
 export type CardKind = (typeof CARDS)[number]
 export const CARD_SWITCHES = { debit: ['lockCard', 'onlinePayments', 'tapToPay'], credit: ['creditLock', 'creditOnline', 'creditTap'] }
@@ -108,13 +148,15 @@ export type BankAction =
   | { type: 'redeem'; reward: string }
   | { type: 'limit'; name: string; amount: number }
   | { type: 'block' | 'replace'; card: CardKind }
+  | { type: 'loan'; amount: number; months: number; rate: number }
+  | { type: 'emi' | 'prepay'; loan: number }
 
 /**
  * Carries out one action, in the browser or on the server. `action` is untrusted: only ids and a number are
  * taken from it, and every name, label, rate and bill amount comes from the pack.
  */
 export function applyAction(account: Account, pack: Pack, action: unknown): Refusal | null {
-  const { type, payee, amount, bill, months, recurring, name, on, topic, reward, card } = (action ?? {}) as Record<string, unknown>
+  const { type, payee, amount, bill, months, recurring, name, on, topic, reward, card, rate, loan } = (action ?? {}) as Record<string, unknown>
   const { bank, ui } = pack
   if (type === 'transfer') {
     const to = bank.payees.find((p) => p.id === payee)
@@ -169,12 +211,16 @@ export function applyAction(account: Account, pack: Pack, action: unknown): Refu
     if (type === 'block') account.blocked.push(card as string)
     return null
   }
+  if (type === 'loan') {
+    return typeof amount === 'number' && typeof months === 'number' && typeof rate === 'number' ? takeLoan(account, pack, amount, months, rate) : 'badRequest'
+  }
+  if (type === 'emi' || type === 'prepay') return repay(account, pack, loan, type === 'prepay')
   return 'badRequest'
 }
 
 /** The part of the account the server keeps, in a form that can be sent as JSON. */
-export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches, requests, autopay, creditDue, points, blocked, limits }: Account) =>
-  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches], requests: [...requests], autopay: [...autopay], creditDue, points, blocked: [...blocked], limits: { ...limits } })
+export const accountState = ({ balance, entries, paidBills, deposits, cardSwitches, requests, autopay, creditDue, points, blocked, limits, loans }: Account) =>
+  ({ balance, entries, paidBills: [...paidBills], deposits, cardSwitches: [...cardSwitches], requests: [...requests], autopay: [...autopay], creditDue, points, blocked: [...blocked], limits: { ...limits }, loans: loans.map((l) => ({ ...l })) })
 export type AccountState = ReturnType<typeof accountState>
 
 export function takeState(account: Account, state: AccountState) {

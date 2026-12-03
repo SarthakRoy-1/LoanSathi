@@ -9,6 +9,7 @@ import { bankApi } from '../server/bankApi.ts'
 import { openAuth } from '../server/auth.ts'
 import { openBank } from '../server/bankDb.ts'
 import { openAccount, statementCsv } from '../web/src/account.ts'
+import { findOffer, schedule } from '../web/src/journey.ts'
 import type { Pack } from '../web/src/journey.ts'
 
 const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
@@ -157,5 +158,53 @@ describe('bank API', () => {
     let last = 0
     for (let i = 0; i < 70 && last !== 429; i++) last = (await post('{"type":"drop"}')).status
     expect(last).toBe(429)
+  })
+})
+
+describe('demo loans', () => {
+  const rate = pack.terms.rates.at(-1)!.interestRate
+  const take = { type: 'loan', amount: 20000, months: 6, rate }
+  const offer = findOffer({ ...pack, terms: { ...pack.terms, interestRate: rate } }, '20000', '6')!
+
+  it('pays out what is received after charges', () => {
+    const { refusal, state } = openBank(':memory:', pack).act(1, take)
+    expect(refusal).toBeNull()
+    expect(state.balance).toBe(start + offer.kfs.amountReceived)
+    expect(state.loans).toEqual([{ id: 1, amount: 20000, months: 6, rate, emi: offer.kfs.emi, paid: 0, closed: false }])
+  })
+
+  it('takes no rate, amount or period the pack does not offer', () => {
+    const bank = openBank(':memory:', pack)
+    for (const wrong of [{ rate: 1 }, { amount: pack.terms.maxAmount + 1 }, { months: 7 }, { amount: '20000' }]) {
+      expect(bank.act(1, { ...take, ...wrong }).refusal).toBe('badRequest')
+    }
+    expect(bank.read(1).loans).toEqual([])
+  })
+
+  it('has a schedule that clears exactly the amount lent', () => {
+    const rows = schedule({ id: 1, amount: 20000, months: 6, rate, emi: offer.kfs.emi, paid: 0, closed: false })
+    expect(rows.reduce((sum, r) => sum + r.principal, 0)).toBe(20000)
+    expect(rows.at(-1)!.left).toBe(0)
+    expect(Math.abs(rows.at(-1)!.pay - offer.kfs.emi)).toBeLessThan(10)
+  })
+
+  it('closes after the last instalment or when paid off', () => {
+    const bank = openBank(':memory:', pack)
+    bank.act(1, take)
+    for (let i = 0; i < 6; i++) expect(bank.act(1, { type: 'emi', loan: 1 }).refusal).toBeNull()
+    expect(bank.read(1).loans[0]).toMatchObject({ paid: 6, closed: true })
+    expect(bank.act(1, { type: 'emi', loan: 1 }).refusal).toBe('loanClosed')
+    bank.act(1, take)
+    const before = bank.read(1).balance
+    expect(bank.act(1, { type: 'prepay', loan: 2 }).state.balance).toBe(before - 20000)
+    expect(bank.act(1, { type: 'prepay', loan: 9 }).refusal).toBe('badRequest')
+  })
+
+  it('keeps no more than five, dropping a closed one first', () => {
+    const bank = openBank(':memory:', pack)
+    for (let i = 0; i < 5; i++) bank.act(1, take)
+    expect(bank.act(1, take).refusal).toBe('tooManyLoans')
+    bank.act(1, { type: 'prepay', loan: 1 })
+    expect(bank.act(1, take).state.loans.map((l) => l.id)).toEqual([2, 3, 4, 5, 6])
   })
 })
