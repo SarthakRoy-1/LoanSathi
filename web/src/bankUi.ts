@@ -1,5 +1,6 @@
 // Small pieces shared by the bank pages.
 import type { Account } from './account.ts'
+import type { User } from './authClient.ts'
 import type { Store } from './bankStore.ts'
 import type { Lang, Pack } from './journey.ts'
 import { el } from './dom.ts'
@@ -34,8 +35,9 @@ export interface BankPage {
   score: number
   account: Account
   store: Store
-  /** The name typed into the loan form, if any. */
+  /** The name typed into the loan form, or else the signed-in name. */
   name: string
+  user: User | null
   askSathi(): void
   redraw(): void
   setLang(lang: Lang): void

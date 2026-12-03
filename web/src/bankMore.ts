@@ -7,14 +7,14 @@ import { icon } from './icons.ts'
 import { card, disclosure, rows, safetyRows, steps, terms } from './site.ts'
 
 export function profile(page: BankPage): Node[] {
-  const { pack, lang, name, section } = page
+  const { pack, lang, name, section, user } = page
   const t = words(page)
   const { bank } = pack
   const kyc = section === 'kyc'
   // Every value is made up and already masked.
   const details: [string, string][] = kyc
     ? [[t('aadhaarLabel'), bank.aadhaar], [t('panLabel'), bank.pan], [t('kycStatus'), t('sampleData')]]
-    : [[t('emailLabel'), bank.email], [t('mobileLabel'), bank.mobile], [t('birthLabel'), bank.birth], [t('savings'), bank.account]]
+    : [[t('emailLabel'), user?.email ?? bank.email], [t('mobileLabel'), user?.phone ?? bank.mobile], [t('birthLabel'), bank.birth], [t('savings'), bank.account]]
   return [
     el('div', { className: 'person' }, el('span', { className: 'face' }, icon('user')),
       el('strong', { textContent: name || bank.holder[lang] }), el('small', { textContent: `${t('customerId')} ${bank.customerId} · ${t('sampleData')}` })),

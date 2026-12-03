@@ -51,7 +51,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 
 ## 4. What to avoid
 
-- React or other UI frameworks, real accounts, real login. A demo database (Node's built-in SQLite, made-up data only) is allowed by the owner's decision of 2026-12-03.
+- React or other UI frameworks, real bank accounts. A demo database (Node's built-in SQLite) and demo sign-up and sign-in with email, phone and password are allowed by the owner's decision of 2026-12-03. Passwords are stored only as salted scrypt hashes, users are told to use made-up details, and Sathi is not loaded on the sign-in screens.
 - Any real Aadhaar, PAN, bank or personal data. The two document steps and the OTP use made-up samples behind buttons only the user presses; the app asks for no file and accepts no typed OTP.
 - Inventing loan terms or giving advice. Loan figures and the lending limit come only from the fixed formula and the numbers under `terms` in the journey pack, never from an AI model.
 - Claiming a real lender, KYC or e-sign integration. The demo is simulated and says so.
@@ -62,7 +62,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 ### Boundaries for AI
 
 **The product's AI must never:**
-- enter an OTP or PIN, e-sign, approve a mandate or tick consent
+- enter a password, OTP or PIN, e-sign, approve a mandate or tick consent
 - press a button without a clear spoken yes for that exact press (by the owner's decision of 2026-11-29, "ok", "sure", "go ahead" and their Hindi equivalents count as yes; "hmm", "अच्छा", a bare "जी", questions and silence do not)
 - write anything but ordinary form answers without that yes (in "do it for me", each answer is filled and shown as it is given; at the end every one is read back with its box lit, for a final check; "cancel" puts the boxes back)
 - act on anything outside the current screen's allowed actions

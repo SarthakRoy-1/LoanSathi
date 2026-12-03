@@ -1,6 +1,7 @@
 // The bank app around the loan application: its header, home screen, bottom bar and page chooser.
 // All account details are made-up samples from the pack. No money exists and nothing is sent anywhere.
 import { accounts, bills, cards, deposits, pay } from './bankMoney.ts'
+import { signOut } from './authClient.ts'
 import { alerts, help, profile, search, settings } from './bankMore.ts'
 import { services } from './bankServices.ts'
 import { activity, button, carousel, more, picture, shortcut, TAB_TITLES, tile, words } from './bankUi.ts'
@@ -23,7 +24,8 @@ function askLogout(page: BankPage) {
   const box = el('dialog', { className: 'logout' })
   box.append(el('span', { className: 'face' }, icon('power')), el('p', { textContent: t('logoutAsk') }),
     el('div', { className: 'pair' }, button(t('cancelButtonShort'), () => box.close(), 'button secondary'),
-      button(t('logoutButton'), () => {
+      button(t('logoutButton'), async () => {
+        await signOut()
         history.replaceState(null, '', location.pathname)
         location.reload()
       })))

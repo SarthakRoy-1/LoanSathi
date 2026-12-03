@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createApp } from './app.ts'
+import { openAuth } from './auth.ts'
 import { bankApi } from './bankApi.ts'
 import { openBank } from './bankDb.ts'
 
@@ -17,4 +18,4 @@ if (!existsSync(root)) {
 const pack = JSON.parse(readFileSync(new URL('../dist/journey.json', import.meta.url), 'utf8'))
 const bank = openBank(process.env.DB_PATH ?? fileURLToPath(new URL('../data/bank.db', import.meta.url)), pack)
 
-createApp(root, bankApi(bank)).listen(port, host, () => console.log(`Sathi is running at http://localhost:${port}`))
+createApp(root, bankApi(bank, openAuth(bank.db))).listen(port, host, () => console.log(`Sathi is running at http://localhost:${port}`))

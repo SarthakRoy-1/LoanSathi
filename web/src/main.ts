@@ -12,6 +12,8 @@ import { openStore } from './bankStore.ts'
 import type { Store } from './bankStore.ts'
 import { sampleScore } from './score.ts'
 import { loginScreen } from './login.ts'
+import { signOut, whoAmI } from './authClient.ts'
+import type { User } from './authClient.ts'
 import { markIdle, takeIdle, watchIdle } from './idle.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -30,8 +32,11 @@ let store: Store
 let sathi: ReturnType<typeof mountSathi> | undefined
 /** The sample score's meter animates once per application. */
 let scoreShown = false
-/** Nothing behind the sign-in is drawn until its button is pressed. A reload asks again. */
+/** Nothing behind the sign-in is drawn until it is passed. */
 let signedIn = false
+/** Whether there is a server with accounts, and who is signed in. */
+let server = false
+let user: User | null = null
 /** What follows the sign-in: the walkthrough, or the pointer to Sathi. */
 let afterSignIn = () => sathi?.invite()
 const idleOut = takeIdle()
@@ -227,8 +232,8 @@ function render() {
   document.documentElement.lang = lang
   if (!signedIn) {
     header.replaceChildren(prototypeTag())
-    footer.replaceChildren(...siteFooter(pack, lang, store.saved))
-    app.replaceChildren(loginScreen(pack, lang, idleOut, signIn))
+    footer.replaceChildren(...siteFooter(pack, lang, server))
+    app.replaceChildren(loginScreen(pack, lang, { server, idle: idleOut }, signIn))
     return
   }
   const screen = pack.screens[step]
@@ -268,7 +273,7 @@ function render() {
   if (step === 0) {
     if (tab !== 'home') heading.textContent = t(TAB_TITLES[tab])
     const askSathi = () => document.getElementById('sathi-button')?.click()
-    const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account: store.account, store, name: values.name ?? '', askSathi, redraw: render, setLang }
+    const page: BankPage = { pack, lang, tab, section, heading, start: form, score, account: store.account, store, user, name: values.name || user?.name || '', askSathi, redraw: render, setLang }
     app.replaceChildren(...bankPage(page))
     // After the page, because some pages put the title in the header.
     header.replaceChildren(prototypeTag(), bankHeader(page))
@@ -288,7 +293,9 @@ function render() {
 }
 
 /** Sathi is added only now, so it is never on the sign-in screen. */
-function signIn() {
+async function signIn(who: User | null) {
+  user = who
+  store = await openStore(pack)
   signedIn = true
   // A new page starts at its top, at once.
   window.onhashchange = () => {
@@ -308,8 +315,9 @@ function signIn() {
   sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values, score: () => score })
   render()
   window.scrollTo(0, 0)
-  watchIdle(() => {
+  watchIdle(async () => {
     markIdle()
+    await signOut()
     history.replaceState(null, '', location.pathname)
     location.reload()
   })
@@ -324,8 +332,11 @@ try {
   if (errors.length) throw new Error(errors.join('; '))
   // Every figure on the screens and from Sathi is worked out at this borrower's rate.
   pack.terms.interestRate = rateFor(pack.terms, score)
-  store = await openStore(pack)
-  render()
+  const session = await whoAmI()
+  server = session.server
+  // Still signed in from before a reload.
+  if (session.user) await signIn(session.user)
+  else render()
   welcome(pack, setLang, (next) => {
     if (signedIn) next()
     else afterSignIn = next

@@ -1644,6 +1644,19 @@ button.link {
 }
 
 /* Sample sign-in, and cards that stack full-width buttons. */
-.login { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.login { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: center; text-align: center; }
 .login .button { justify-self: stretch; }
 .card > .button + .button, .card > ul + .button { margin-top: 8px; }
+
+/* Sign in and create account. */
+.login form { justify-self: stretch; text-align: left; }
+.login .show { justify-self: start; align-self: flex-start; }
+.strength { display: flex; gap: 4px; }
+.strength i { flex: 1; height: 6px; border-radius: 3px; background: var(--color-line); }
+.strength i.on { background: var(--color-danger); }
+.strength[data-score='2'] i.on { background: var(--color-highlight); }
+.strength[data-score='3'] i.on, .strength[data-score='4'] i.on { background: var(--color-success); }
+.rules { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; color: var(--color-text-muted); }
+.rules li::before { content: '○ '; }
+.rules li.met { color: var(--color-success); }
+.rules li.met::before { content: '✓ '; }

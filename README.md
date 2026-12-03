@@ -2,7 +2,7 @@
 
 Sathi is a voice assistant inside a lender's mobile site. It helps a first-time borrower, such as a tailor or a shopkeeper, apply in Hindi or English and understand the loan before signing.
 
-Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. The loan form is not saved. Demo payments are kept in a demo database (made-up data only); your browser keeps a made-up credit score and a note that you have seen the walkthrough.
+Built for **India Runs on Voice** (Scaler × Wispr Flow). The lender shown, **Kiranpath Bank**, is made up: no loan, identity check or e-sign is real. The loan form is not saved. Sign-up details and demo payments are kept in a demo database (use made-up details only; passwords are stored as hashes); your browser keeps a made-up credit score and a note that you have seen the walkthrough.
 
 ## Run it (no keys needed)
 
@@ -18,7 +18,7 @@ Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 
 Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's box.
 
-1. Choose **English** or **हिन्दी**, press **Sign in as sample customer** (no password), finish or skip the walkthrough, tap **Sathi**, then **Do it for me** and say "yes".
+1. Choose **English** or **हिन्दी**, create an account with **made-up** details (on the static live link, press the sample button instead), finish or skip the walkthrough, tap **Sathi**, then **Do it for me** and say "yes".
 2. Tap **Use Sample Aadhar card** yourself, then say "ok" to continue.
 3. Answer the way people really talk:
 
@@ -37,7 +37,7 @@ Use Chrome with the microphone on. No microphone? Type the same lines in Sathi's
 
 ## Live copy
 
-**https://loan-sathi-prototype.vercel.app** (open in Chrome; no password or keys; it shows the last version pushed to `main`).
+**https://loan-sathi-prototype.vercel.app** (open in Chrome; no keys; it shows the last version pushed to `main`, and a static host has no accounts).
 
 `vercel.json` builds the same app as static files on Vercel with the same security headers. The Docker setup above stays the reference.
 
@@ -52,7 +52,7 @@ The home page is a sample bank app (account, loans, cards, deposits, score, help
 
 ## Try this
 
-When the app opens, choose a language and press the sample sign-in button; a short walkthrough follows. Icons are Phosphor (duotone) and the 3D pictures are Microsoft Fluent Emoji, both MIT licensed.
+When the app opens, choose a language and create an account with made-up details (or sign in); a short walkthrough follows. Icons are Phosphor (duotone) and the 3D pictures are Microsoft Fluent Emoji, both MIT licensed.
 
 1. Tap **Sathi**, choose **Do it for me**, and say **yes** to start.
 2. **Sample Aadhaar:** press **Use Sample Aadhar card** yourself. No file is asked for. Sathi then offers Continue.

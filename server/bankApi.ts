@@ -1,13 +1,16 @@
-// The only API: read the demo account, or ask for one change to it.
+// The API: sign up, sign in and out, and the signed-in customer's demo account.
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Auth, AuthError, SignedIn } from './auth.ts'
 import type { BankDb } from './bankDb.ts'
 
-const MAX_BODY = 1024
-const PER_MINUTE = 60
+const MAX_BODY = 2048
+const COOKIE = 'kp_session'
+const STATUS: Partial<Record<AuthError, number>> = { accountExists: 409, loginWrong: 401, tooManyTries: 429 }
 
-export function bankApi(bank: BankDb) {
+/** Counts requests per address. */
+function limiter(perMinute: number) {
   const seen = new Map<string, { count: number; until: number }>()
-  const tooFast = (who: string) => {
+  return (who: string) => {
     const now = Date.now()
     let entry = seen.get(who)
     if (!entry || entry.until < now) {
@@ -15,52 +18,108 @@ export function bankApi(bank: BankDb) {
       if (seen.size > 1000) seen.clear()
       seen.set(who, (entry = { count: 0, until: now + 60_000 }))
     }
-    return ++entry.count > PER_MINUTE
+    return ++entry.count > perMinute
   }
+}
+
+const tokenOf = (req: IncomingMessage) =>
+  req.headers.cookie?.split(';').map((c) => c.trim().split('=')).find(([name]) => name === COOKIE)?.[1] ?? ''
+
+export function bankApi(bank: BankDb, auth: Auth) {
+  const bankTooFast = limiter(60)
+  const authTooFast = limiter(20)
 
   /** Answers the request and returns true when the address is under /api/. */
   return (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>): boolean => {
     const path = (req.url ?? '').split('?')[0]
     if (!path.startsWith('/api/')) return false
-    const send = (status: number, body: unknown) => {
-      res.writeHead(status, { ...headers, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' })
+    const send = (status: number, body: unknown, cookie?: string) => {
+      res.writeHead(status, { ...headers, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', ...(cookie ? { 'Set-Cookie': cookie } : {}) })
       res.end(JSON.stringify(body))
     }
     const fail = (error: unknown) => {
-      console.error('bank api error', (error as Error).name)
+      // The name only: a message could carry something the user typed.
+      console.error('api error', (error as Error).name)
       send(500, { error: 'Something went wrong' })
     }
-    const change = (body: string) => {
-      let action: unknown
-      try {
-        action = JSON.parse(body)
-      } catch {
-        return send(400, { error: 'Bad request' })
-      }
-      try {
-        const result = bank.act(action)
-        send(result.refusal === 'badRequest' ? 400 : 200, result)
-      } catch (error) {
-        fail(error)
-      }
-    }
-    try {
-      if (path !== '/api/bank') send(404, { error: 'Not found' })
-      else if (req.method === 'GET') send(200, bank.read())
-      else if (req.method !== 'POST') send(405, { error: 'Method not allowed' })
+    // Secure is added over HTTPS, here or at a proxy in front.
+    const secure = 'encrypted' in req.socket || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''
+    const cookie = (value: string, extra = '') => `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/${secure}${extra}`
+
+    /** Reads a JSON body and hands it on, after the checks every change must pass. */
+    const withBody = (tooFast: (who: string) => boolean, run: (body: unknown) => void | Promise<void>) => {
       // Another site cannot send JSON here without being asked first, so only our own pages get through.
-      else if (req.headers['sec-fetch-site'] === 'cross-site') send(403, { error: 'Forbidden' })
-      else if (!req.headers['content-type']?.startsWith('application/json')) send(415, { error: 'JSON only' })
-      else if (tooFast(req.socket.remoteAddress ?? '')) send(429, { error: 'Too many requests' })
-      else {
-        let body = ''
-        let size = 0
-        req.on('data', (chunk: Buffer) => {
-          size += chunk.length
-          if (size <= MAX_BODY) body += chunk
-        })
-        req.on('end', () => (size > MAX_BODY ? send(413, { error: 'Too large' }) : change(body)))
-      }
+      if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'Forbidden' })
+      if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON only' })
+      if (tooFast(req.socket.remoteAddress ?? '')) return send(429, { error: 'tooManyTries' })
+      let body = ''
+      let size = 0
+      req.on('data', (chunk: Buffer) => {
+        size += chunk.length
+        if (size <= MAX_BODY) body += chunk
+      })
+      req.on('end', async () => {
+        if (size > MAX_BODY) return send(413, { error: 'Too large' })
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(body)
+        } catch {
+          return send(400, { error: 'Bad request' })
+        }
+        try {
+          await run(parsed)
+        } catch (error) {
+          fail(error)
+        }
+      })
+    }
+
+    const answer = (result: SignedIn | { error: AuthError }) =>
+      'error' in result ? send(STATUS[result.error] ?? 400, result) : send(200, { user: result.user }, cookie(result.token))
+
+    const routes: Record<string, Partial<Record<string, () => void>>> = {
+      '/api/auth/me': {
+        GET: () => {
+          const user = auth.user(tokenOf(req))
+          send(200, { user: user && { name: user.name, email: user.email, phone: user.phone } })
+        },
+      },
+      '/api/auth/signup': { POST: () => withBody(authTooFast, async (body) => answer(await auth.signup(body))) },
+      '/api/auth/login': {
+        POST: () => withBody(authTooFast, async (body) => {
+          const { identifier, password } = (body ?? {}) as Record<string, unknown>
+          answer(await auth.login(identifier, password))
+        }),
+      },
+      '/api/auth/logout': {
+        POST: () => withBody(authTooFast, () => {
+          auth.logout(tokenOf(req))
+          send(200, {}, cookie('', '; Max-Age=0'))
+        }),
+      },
+      '/api/bank': {
+        GET: () => {
+          const user = auth.user(tokenOf(req))
+          if (!user) return send(401, { error: 'Sign in first' })
+          send(200, bank.read(user.id))
+        },
+        POST: () => {
+          const user = auth.user(tokenOf(req))
+          if (!user) return send(401, { error: 'Sign in first' })
+          withBody(bankTooFast, (action) => {
+            const result = bank.act(user.id, action)
+            send(result.refusal === 'badRequest' ? 400 : 200, result)
+          })
+        },
+      },
+    }
+
+    try {
+      const route = Object.hasOwn(routes, path) ? routes[path] : undefined
+      const handler = route?.[req.method ?? '']
+      if (!route) send(404, { error: 'Not found' })
+      else if (!handler) send(405, { error: 'Method not allowed' })
+      else handler()
     } catch (error) {
       fail(error)
     }

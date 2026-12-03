@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../server/app.ts'
 import { bankApi } from '../server/bankApi.ts'
+import { openAuth } from '../server/auth.ts'
 import { openBank } from '../server/bankDb.ts'
 import { openAccount, statementCsv } from '../web/src/account.ts'
 import type { Pack } from '../web/src/journey.ts'
@@ -19,7 +20,7 @@ afterAll(() => rm(dir, { recursive: true, force: true }))
 
 describe('bank database', () => {
   it('starts from the made-up sample', () => {
-    const state = openBank(':memory:', pack).read()
+    const state = openBank(':memory:', pack).read(1)
     expect(state.balance).toBe(start)
     expect(state.entries).toEqual(pack.bank.transactions)
   })
@@ -27,14 +28,14 @@ describe('bank database', () => {
   it('still has every change after it is closed and opened again', () => {
     const path = join(dir, 'kept.db')
     const first = openBank(path, pack)
-    expect(first.act({ type: 'transfer', payee: 'rina', amount: 500 }).refusal).toBeNull()
-    expect(first.act({ type: 'bill', bill: 'phone' }).refusal).toBeNull()
-    expect(first.act({ type: 'deposit', months: 12, amount: 1000, recurring: false }).refusal).toBeNull()
-    expect(first.act({ type: 'switch', name: 'lockCard', on: true }).refusal).toBeNull()
-    const saved = first.read()
+    expect(first.act(1, { type: 'transfer', payee: 'rina', amount: 500 }).refusal).toBeNull()
+    expect(first.act(1, { type: 'bill', bill: 'phone' }).refusal).toBeNull()
+    expect(first.act(1, { type: 'deposit', months: 12, amount: 1000, recurring: false }).refusal).toBeNull()
+    expect(first.act(1, { type: 'switch', name: 'lockCard', on: true }).refusal).toBeNull()
+    const saved = first.read(1)
     first.close()
     const again = openBank(path, pack)
-    expect(again.read()).toEqual(saved)
+    expect(again.read(1)).toEqual(saved)
     expect(saved.balance).toBe(start - 500 - 299 - 1000)
     expect(saved.entries.map((e) => e.amount).slice(0, 3)).toEqual([-1000, -299, -500])
     expect(saved.paidBills).toEqual(['phone'])
@@ -50,19 +51,19 @@ describe('bank database', () => {
     [{ type: 'switch', name: 'lockCard', on: 'yes' }], [{ type: 'request', topic: 'other' }],
   ])('refuses %j and changes nothing', (action) => {
     const bank = openBank(':memory:', pack)
-    const before = bank.read()
-    expect(bank.act(action).refusal).not.toBeNull()
-    expect(bank.read()).toEqual(before)
+    const before = bank.read(1)
+    expect(bank.act(1, action).refusal).not.toBeNull()
+    expect(bank.read(1)).toEqual(before)
   })
 })
 
 describe('service requests', () => {
   it('keeps each one once', () => {
     const bank = openBank(':memory:', pack)
-    expect(bank.act({ type: 'request', topic: 'cheque25' }).refusal).toBeNull()
-    expect(bank.act({ type: 'request', topic: 'complaintApp' }).refusal).toBeNull()
-    expect(bank.act({ type: 'request', topic: 'cheque25' }).refusal).toBe('alreadyAsked')
-    expect(bank.read().requests).toEqual(['cheque25', 'complaintApp'])
+    expect(bank.act(1, { type: 'request', topic: 'cheque25' }).refusal).toBeNull()
+    expect(bank.act(1, { type: 'request', topic: 'complaintApp' }).refusal).toBeNull()
+    expect(bank.act(1, { type: 'request', topic: 'cheque25' }).refusal).toBe('alreadyAsked')
+    expect(bank.read(1).requests).toEqual(['cheque25', 'complaintApp'])
   })
 
   it('puts the prototype notice and every entry in the statement file', () => {
@@ -75,16 +76,21 @@ describe('service requests', () => {
 describe('bank API', () => {
   let server: ReturnType<typeof createApp>
   let url: string
+  let cookie: string
 
   beforeAll(async () => {
-    server = createApp(dir, bankApi(openBank(':memory:', pack)))
+    const bank = openBank(':memory:', pack)
+    const auth = openAuth(bank.db)
+    server = createApp(dir, bankApi(bank, auth))
+    const joined = await auth.signup({ name: 'Test Person', email: 'a@example.com', confirmEmail: 'a@example.com', phone: '9000000001', password: 'Blue-Kettle-42!x', confirmPassword: 'Blue-Kettle-42!x', consent: true })
+    cookie = `kp_session=${(joined as { token: string }).token}`
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/bank`
   })
   afterAll(() => server.close())
 
-  const post = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers, body })
-  const balance = async () => (await (await fetch(url)).json()).balance
+  const post = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: { ...headers, cookie }, body })
+  const balance = async () => (await (await fetch(url, { headers: { cookie } })).json()).balance
 
   it('takes money out only for a sound request', async () => {
     const res = await post(JSON.stringify({ type: 'transfer', payee: 'rina', amount: 100 }))
