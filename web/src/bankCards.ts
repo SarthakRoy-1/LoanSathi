@@ -122,8 +122,9 @@ export function cards(page: BankPage): Node[] {
   const view = page.section === 'credit' || page.section === 'rewards' ? page.section : ''
   const body = view === 'credit' ? creditCard(page) : view === 'rewards' ? rewards(page) : debitCard(page)
   return [innerTabs('cards', view, [['', t('debitCard')], ['credit', t('creditCard')], ['rewards', t('rewardsTab')]]),
-    offers(page), ...body,
+    ...body,
     menu([['help', t('navHelp'), '#help'], ['shield', t('safetyTitle'), '#help/safety']]),
+    offers(page),
     el('p', { className: 'secure' }, icon('shield'), el('span', { textContent: t('adSafetyText') })),
   ]
 }

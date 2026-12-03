@@ -7,8 +7,9 @@ import { accounts, deposits, pay } from './bankMoney.ts'
 import { signOut } from './authClient.ts'
 import { alerts, help, profile, search, settings } from './bankMore.ts'
 import { services } from './bankServices.ts'
-import { activity, button, carousel, more, picture, shortcut, TAB_TITLES, tile, words } from './bankUi.ts'
+import { activity, button, more, shortcut, TAB_TITLES, words } from './bankUi.ts'
 import type { BankPage, Tab } from './bankUi.ts'
+import { outstanding, schedule } from './journey.ts'
 import { el } from './dom.ts'
 import { icon } from './icons.ts'
 import type { IconName } from './icons.ts'
@@ -94,24 +95,18 @@ function balancePanel(page: BankPage): HTMLElement {
     label.textContent = shown ? money.format(account.balance) : t('viewBalance')
   }
 
-  const views: [IconName, string, () => HTMLElement][] = [
-    ['card', 'navCards', () => tile('gold', 'card', t('adCardTitle'), t('adCardText'), t('knowMore'), '#cards')],
-    ['wallet', 'navDeposits', () => tile('violet', 'wallet', t('adDepositTitle'), t('adDepositText'), t('openDeposit'), '#deposits')],
-    ['percent', 'navLoans', () => tile('sky', 'percent', t('heroAmount').replace('{amount}', money.format(pack.terms.maxAmount)),
-      t('heroRate').replace('{rate}', String(pack.terms.interestRate)), t('seeCharges'), '#loans')],
-    ['gauge', 'navScore', () => tile('rose', 'gauge', `${t('scoreTitle')}: ${page.score}`, t('scoreRange'), t('knowMore'), '#score')],
+  // The other things held with the bank, as figures that lead to their pages.
+  const owed = account.loans.reduce((sum, loan) => sum + outstanding(loan), 0)
+  const saved = account.deposits.reduce((sum, d) => sum + d.amount, 0)
+  const stats: [IconName, string, string, string, string][] = [
+    ['card', 'navCards', money.format(account.creditDue), t('outstanding'), '#cards/credit'],
+    ['wallet', 'navDeposits', money.format(saved), t('yourDeposits'), '#deposits'],
+    ['percent', 'navLoans', money.format(owed), t('outstanding'), '#loans/mine'],
+    ['gauge', 'navScore', String(page.score), t('sampleData'), '#score'],
   ]
-  const panel = el('div', { className: 'preview' })
-  const tabs = views.map(([glyph, key, view]) => {
-    const tab = el('button', { type: 'button' }, icon(glyph), el('span', { textContent: t(key) }))
-    tab.onclick = () => {
-      tabs.forEach((other) => other.setAttribute('aria-pressed', String(other === tab)))
-      panel.replaceChildren(view())
-    }
-    return tab
-  })
-  tabs[0].click()
-  const summary = el('div', { className: 'summary-box', hidden: account.summaryHidden }, el('div', { className: 'quick' }, ...tabs), panel)
+  const summary = el('div', { className: 'summary-box', hidden: account.summaryHidden }, el('div', { className: 'quick' },
+    ...stats.map(([glyph, key, figure, note, href]) => el('a', { href }, icon(glyph), el('span', { textContent: t(key) }),
+      el('b', { textContent: figure }), el('small', { textContent: note })))))
   const fold = button(t(account.summaryHidden ? 'showSummary' : 'hideSummary'), () => {
     account.summaryHidden = summary.hidden = !summary.hidden
     fold.textContent = t(summary.hidden ? 'showSummary' : 'hideSummary')
@@ -126,17 +121,9 @@ function balancePanel(page: BankPage): HTMLElement {
 function home(page: BankPage): HTMLElement[] {
   const { pack, lang, heading, start, account } = page
   const t = words(page)
-  const sathi = el('button', { type: 'button', className: 'ad ad-gold' },
-    el('span', {}, el('strong', { textContent: `${t('sathiName')} · ${t('voiceTitle')}` }), el('small', { textContent: t('voiceText') })),
-    el('img', { src: '/shop.svg', alt: '', width: 96, height: 53 }))
-  sathi.onclick = page.askSathi
-  const advert = (style: string, glyph: IconName, title: string, text: string, href: string) =>
-    el('a', { href, className: `ad ${style}` }, el('span', {}, el('strong', { textContent: t(title) }), el('small', { textContent: t(text) })), picture(glyph))
-  const ads = carousel([sathi, advert('ad-violet', 'card', 'adCardTitle', 'adCardText', '#cards'),
-    advert('ad-green', 'wallet', 'adDepositTitle', 'adDepositText', '#deposits'), advert('ad-rose', 'shield', 'adSafetyTitle', 'adSafetyText', '#help/safety')])
-
+  const sathi = button(`${t('sathiName')} · ${t('voiceTitle')}`, page.askSathi, 'button secondary')
   const loan = el('div', { className: 'card loan-ad' }, heading,
-    el('p', { className: 'intro', textContent: t('heroRate').replace('{rate}', String(pack.terms.interestRate)) }), start,
+    el('p', { className: 'intro', textContent: t('heroRate').replace('{rate}', String(pack.terms.interestRate)) }), start, sathi,
     more(t('seeCharges'), '#loans'))
 
   const people = el('div', { className: 'people' }, ...pack.bank.payees.map((p) =>
@@ -144,12 +131,15 @@ function home(page: BankPage): HTMLElement[] {
   const send = card(t('sendTitle'), el('a', { href: '#pay', className: 'search-link' }, icon('search'), el('span', { textContent: t('findPayee') })), people,
     el('div', { className: 'tiles' }, shortcut('receipt', t('navBills'), '#bills'), shortcut('bank', t('statement'), '#accounts'), shortcut('file', t('navServices'), '#services')))
 
-  const due = pack.bank.bills.filter((b) => !account.paidBills.has(b.id)).slice(0, 3)
-  const billCard = card(t('billsDue'), due.length
-    ? terms(due.map((b) => [`${b.name[lang]} · ${b.due[lang]}`, money.format(b.amount)]))
-    : el('p', { className: 'hint', textContent: t('noBills') }), more(t('navBills'), '#bills'))
-  const recent = card(t('recentTitle'), activity(page, account.entries.slice(0, 3)), more(t('statement'), '#accounts'))
-  return [balancePanel(page), el('div', { className: 'page sheet' }, ads, loan, send, billCard, recent, offers(page))]
+  // A running demo loan's next instalment is due too, ahead of the bills.
+  const instalments: [string, string][] = account.loans.filter((l) => !l.closed)
+    .map((l) => [`${t('loanName')} LN-${1000 + l.id}`, money.format(schedule(l)[l.paid].pay)])
+  const due: [string, string][] = [...instalments, ...pack.bank.bills.filter((b) => !account.paidBills.has(b.id)).slice(0, 4)
+    .map((b): [string, string] => [`${b.name[lang]} · ${b.due[lang]}`, money.format(b.amount)])]
+  const billCard = card(t('billsDue'), due.length ? terms(due) : el('p', { className: 'hint', textContent: t('noBills') }),
+    more(t('navBills'), '#bills'), ...(instalments.length ? [more(t('myLoans'), '#loans/mine')] : []))
+  const recent = card(t('recentTitle'), activity(page, account.entries.slice(0, 5)), more(t('statement'), '#accounts'))
+  return [balancePanel(page), el('div', { className: 'page sheet' }, loan, recent, billCard, send, offers(page))]
 }
 
 export function bankPage(page: BankPage): HTMLElement[] {

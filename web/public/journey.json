@@ -80,11 +80,11 @@
       "en": "Ready"
     },
     "listening": {
-      "hi": "सुन रहा हूँ",
+      "hi": "सुन रही हूँ",
       "en": "Listening"
     },
     "speaking": {
-      "hi": "बोल रहा हूँ",
+      "hi": "बोल रही हूँ",
       "en": "Speaking"
     },
     "paused": {
@@ -104,7 +104,7 @@
       "en": "I do not have the answer to that. Choose below or call the helpline."
     },
     "otpWarning": {
-      "hi": "OTP सिर्फ़ आप भरें। मैं कभी OTP नहीं पूछूँगा।",
+      "hi": "OTP सिर्फ़ आप भरें। मैं कभी OTP नहीं पूछूँगी।",
       "en": "Only you enter the OTP. I will never ask for it."
     },
     "noVoice": {
@@ -156,7 +156,7 @@
       "en": "Talk to the bank"
     },
     "feesFirst": {
-      "hi": "पहले लोन की रकम और महीने चुनें, फिर मैं फीस बताऊँगा।",
+      "hi": "पहले लोन की रकम और महीने चुनें, फिर मैं फीस बताऊँगी।",
       "en": "Choose the loan amount and months first, then I can tell you the fees."
     },
     "rupees": {
@@ -176,11 +176,11 @@
       "en": "Show me"
     },
     "modeDo": {
-      "hi": "ठीक है। मैं एक-एक करके सवाल पूछूँगा और हर जवाब साथ-साथ भरूँगा। आख़िर में आप सब जाँच लें।",
+      "hi": "ठीक है। मैं एक-एक करके सवाल पूछूँगी और हर जवाब साथ-साथ भरूँगी। आख़िर में आप सब जाँच लें।",
       "en": "Okay. I will ask one question at a time and fill each answer as you give it. At the end you check them all."
     },
     "modeGuide": {
-      "hi": "ठीक है, आप खुद भरें। मैं रास्ता दिखाऊँगा।",
+      "hi": "ठीक है, आप खुद भरें। मैं रास्ता दिखाऊँगी।",
       "en": "Okay. You fill it in and I will guide you."
     },
     "ask": {
@@ -643,14 +643,6 @@
     "monthsLabel": {
       "hi": "{months} महीने",
       "en": "{months} months"
-    },
-    "adCardTitle": {
-      "hi": "दुकान क्रेडिट कार्ड",
-      "en": "Shop credit card"
-    },
-    "adCardText": {
-      "hi": "माल और सामान के लिए। हेल्पलाइन से पूछें।",
-      "en": "For stock and supplies. Ask the helpline."
     },
     "adDepositTitle": {
       "hi": "सावधि जमा में बचत करें",
@@ -3079,28 +3071,27 @@
       }
     ],
     "bills": [
-      {"id": "power", "group": "utility", "icon": "zap", "name": {"hi": "बिजली", "en": "Electricity"}, "due": {"hi": "5 दिसंबर", "en": "5 Dec"}, "amount": 720},
-      {"id": "water", "group": "utility", "icon": "droplet", "name": {"hi": "पानी", "en": "Water"}, "due": {"hi": "12 दिसंबर", "en": "12 Dec"}, "amount": 180},
-      {"id": "gas", "group": "utility", "icon": "flame", "name": {"hi": "पाइप गैस", "en": "Piped gas"}, "due": {"hi": "14 दिसंबर", "en": "14 Dec"}, "amount": 950},
-      {"id": "lpg", "group": "utility", "icon": "flame", "name": {"hi": "एलपीजी सिलेंडर", "en": "LPG cylinder"}, "due": {"hi": "9 दिसंबर", "en": "9 Dec"}, "amount": 903},
-      {"id": "phone", "group": "telecom", "icon": "smartphone", "name": {"hi": "मोबाइल रिचार्ज", "en": "Mobile recharge"}, "due": {"hi": "8 दिसंबर", "en": "8 Dec"}, "amount": 299},
-      {"id": "postpaid", "group": "telecom", "icon": "smartphone", "name": {"hi": "मोबाइल पोस्टपेड", "en": "Mobile postpaid"}, "due": {"hi": "11 दिसंबर", "en": "11 Dec"}, "amount": 499},
+      {"id": "power", "group": "utility", "icon": "zap", "name": {"hi": "बिजली", "en": "Electricity"}, "due": {"hi": "19 दिसंबर", "en": "19 Dec"}, "amount": 720},
+      {"id": "water", "group": "utility", "icon": "droplet", "name": {"hi": "पानी", "en": "Water"}, "due": {"hi": "26 दिसंबर", "en": "26 Dec"}, "amount": 180},
+      {"id": "gas", "group": "utility", "icon": "flame", "name": {"hi": "पाइप गैस", "en": "Piped gas"}, "due": {"hi": "28 दिसंबर", "en": "28 Dec"}, "amount": 950},
+      {"id": "lpg", "group": "utility", "icon": "flame", "name": {"hi": "एलपीजी सिलेंडर", "en": "LPG cylinder"}, "due": {"hi": "23 दिसंबर", "en": "23 Dec"}, "amount": 903},
+      {"id": "phone", "group": "telecom", "icon": "smartphone", "name": {"hi": "मोबाइल रिचार्ज", "en": "Mobile recharge"}, "due": {"hi": "22 दिसंबर", "en": "22 Dec"}, "amount": 299},
+      {"id": "postpaid", "group": "telecom", "icon": "smartphone", "name": {"hi": "मोबाइल पोस्टपेड", "en": "Mobile postpaid"}, "due": {"hi": "25 दिसंबर", "en": "25 Dec"}, "amount": 499},
       {"id": "broadband", "group": "telecom", "icon": "tv", "name": {"hi": "ब्रॉडबैंड", "en": "Broadband"}, "due": {"hi": "15 दिसंबर", "en": "15 Dec"}, "amount": 699},
       {"id": "landline", "group": "telecom", "icon": "phone", "name": {"hi": "लैंडलाइन", "en": "Landline"}, "due": {"hi": "16 दिसंबर", "en": "16 Dec"}, "amount": 220},
       {"id": "dth", "group": "telecom", "icon": "tv", "name": {"hi": "टीवी रिचार्ज", "en": "TV recharge"}, "due": {"hi": "18 दिसंबर", "en": "18 Dec"}, "amount": 250},
       {"id": "cable", "group": "telecom", "icon": "tv", "name": {"hi": "केबल टीवी", "en": "Cable TV"}, "due": {"hi": "19 दिसंबर", "en": "19 Dec"}, "amount": 300},
-      {"id": "rent", "group": "home", "icon": "home", "name": {"hi": "दुकान का किराया", "en": "Shop rent"}, "due": {"hi": "1 दिसंबर", "en": "1 Dec"}, "amount": 3500},
-      {"id": "society", "group": "home", "icon": "home", "name": {"hi": "सोसाइटी रखरखाव", "en": "Society maintenance"}, "due": {"hi": "7 दिसंबर", "en": "7 Dec"}, "amount": 850},
+      {"id": "rent", "group": "home", "icon": "home", "name": {"hi": "दुकान का किराया", "en": "Shop rent"}, "due": {"hi": "15 दिसंबर", "en": "15 Dec"}, "amount": 3500},
+      {"id": "society", "group": "home", "icon": "home", "name": {"hi": "सोसाइटी रखरखाव", "en": "Society maintenance"}, "due": {"hi": "21 दिसंबर", "en": "21 Dec"}, "amount": 850},
       {"id": "property", "group": "home", "icon": "home", "name": {"hi": "संपत्ति कर", "en": "Property tax"}, "due": {"hi": "28 दिसंबर", "en": "28 Dec"}, "amount": 1450},
       {"id": "municipal", "group": "home", "icon": "receipt", "name": {"hi": "नगर निगम कर", "en": "Municipal tax"}, "due": {"hi": "24 दिसंबर", "en": "24 Dec"}, "amount": 640},
       {"id": "insurance", "group": "finance", "icon": "shield", "name": {"hi": "दुकान बीमा", "en": "Shop insurance"}, "due": {"hi": "20 दिसंबर", "en": "20 Dec"}, "amount": 600},
       {"id": "life", "group": "finance", "icon": "shield", "name": {"hi": "जीवन बीमा प्रीमियम", "en": "Life insurance premium"}, "due": {"hi": "22 दिसंबर", "en": "22 Dec"}, "amount": 1100},
       {"id": "health", "group": "finance", "icon": "shield", "name": {"hi": "स्वास्थ्य बीमा प्रीमियम", "en": "Health insurance premium"}, "due": {"hi": "23 दिसंबर", "en": "23 Dec"}, "amount": 950},
-      {"id": "loanemi", "group": "finance", "icon": "percent", "name": {"hi": "लोन की किस्त", "en": "Loan instalment"}, "due": {"hi": "5 दिसंबर", "en": "5 Dec"}, "amount": 2150},
-      {"id": "school", "group": "education", "icon": "cap", "name": {"hi": "स्कूल फ़ीस", "en": "School fees"}, "due": {"hi": "10 दिसंबर", "en": "10 Dec"}, "amount": 1200},
+      {"id": "school", "group": "education", "icon": "cap", "name": {"hi": "स्कूल फ़ीस", "en": "School fees"}, "due": {"hi": "24 दिसंबर", "en": "24 Dec"}, "amount": 1200},
       {"id": "college", "group": "education", "icon": "cap", "name": {"hi": "कॉलेज फ़ीस", "en": "College fees"}, "due": {"hi": "26 दिसंबर", "en": "26 Dec"}, "amount": 4500},
-      {"id": "tuition", "group": "education", "icon": "cap", "name": {"hi": "ट्यूशन फ़ीस", "en": "Tuition fees"}, "due": {"hi": "6 दिसंबर", "en": "6 Dec"}, "amount": 800},
-      {"id": "fastag", "group": "other", "icon": "card", "name": {"hi": "फ़ास्टैग रिचार्ज", "en": "FASTag recharge"}, "due": {"hi": "13 दिसंबर", "en": "13 Dec"}, "amount": 500},
+      {"id": "tuition", "group": "education", "icon": "cap", "name": {"hi": "ट्यूशन फ़ीस", "en": "Tuition fees"}, "due": {"hi": "20 दिसंबर", "en": "20 Dec"}, "amount": 800},
+      {"id": "fastag", "group": "other", "icon": "card", "name": {"hi": "फ़ास्टैग रिचार्ज", "en": "FASTag recharge"}, "due": {"hi": "27 दिसंबर", "en": "27 Dec"}, "amount": 500},
       {"id": "metro", "group": "other", "icon": "card", "name": {"hi": "मेट्रो कार्ड", "en": "Metro card"}, "due": {"hi": "17 दिसंबर", "en": "17 Dec"}, "amount": 200},
       {"id": "hospital", "group": "other", "icon": "receipt", "name": {"hi": "अस्पताल बिल", "en": "Hospital bill"}, "due": {"hi": "21 दिसंबर", "en": "21 Dec"}, "amount": 1350},
       {"id": "subscription", "group": "other", "icon": "bell", "name": {"hi": "सदस्यता शुल्क", "en": "Subscription"}, "due": {"hi": "27 दिसंबर", "en": "27 Dec"}, "amount": 149},
@@ -3135,8 +3126,8 @@
           "en": "Electricity bill due"
         },
         "body": {
-          "hi": "5 दिसंबर तक भरें।",
-          "en": "Due on 5 Dec."
+          "hi": "19 दिसंबर तक भरें।",
+          "en": "Due on 19 Dec."
         }
       },
       {

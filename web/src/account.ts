@@ -38,7 +38,7 @@ export const openAccount = (bank: Bank): Account => ({
 })
 
 /** The ui string key saying why money cannot leave the account. */
-export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked' | 'noPoints' | 'tooManyLoans' | 'loanClosed'
+export type Refusal = 'badAmount' | 'noFunds' | 'alreadyPaid' | 'badRequest' | 'alreadyAsked' | 'noPoints' | 'tooManyLoans' | 'loanClosed' | 'blockedText'
 
 export function checkAmount(account: Account, amount: number, least = 1): Refusal | null {
   if (!Number.isInteger(amount) || amount < least || amount > MAX_PAYMENT) return 'badAmount'
@@ -172,6 +172,7 @@ export function applyAction(account: Account, pack: Pack, action: unknown): Refu
     return recurring ? openRecurring(account, amount, plan, ui.recurringEntry, ui.today) : openDeposit(account, amount, plan, ui.depositEntry, ui.today)
   }
   if (type === 'switch' && typeof name === 'string' && Object.values(CARD_SWITCHES).flat().includes(name) && typeof on === 'boolean') {
+    if (account.blocked.includes(CARDS.find((c) => CARD_SWITCHES[c].includes(name))!)) return 'blockedText'
     if (on) account.cardSwitches.add(name)
     else account.cardSwitches.delete(name)
     return null
@@ -203,6 +204,7 @@ export function applyAction(account: Account, pack: Pack, action: unknown): Refu
     return null
   }
   if (type === 'limit' && typeof name === 'string' && Object.hasOwn(LIMITS, name) && typeof amount === 'number' && LIMITS[name].includes(amount)) {
+    if (account.blocked.includes('debit')) return 'blockedText'
     account.limits[name] = amount
     return null
   }
