@@ -316,7 +316,7 @@ async function signIn(who: User | null) {
   store = await openStore(pack)
   signedIn = true
   // A new page starts at its top, at once.
-  window.onhashchange = () => {
+  const showPage = () => {
     if (step !== 0) return
     render()
     window.scrollTo(0, 0)
@@ -324,13 +324,14 @@ async function signIn(who: User | null) {
     const { section } = tabFrom(location.hash)
     if (section) document.getElementById(section)?.scrollIntoView({ block: 'nearest' })
   }
-  /** Sathi works from the home page, where the Start button is. */
-  const showHome = () => {
-    if (step !== 0 || !location.hash) return
-    history.replaceState(null, '', location.pathname + location.search)
-    render()
+  window.onhashchange = showPage
+  /** The page is drawn before Sathi speaks about it, so it can light up a part of it. */
+  const open = (page: string) => {
+    history.pushState(null, '', page ? `#${page}` : location.pathname + location.search)
+    showPage()
   }
-  sathi = mountSathi({ pack, setLang, showHome, screen: () => pack.screens[step], lang: () => lang, values: () => values, score: () => score })
+  const bank = () => (step === 0 ? { account: store.account, away: tabFrom(location.hash).tab !== 'home' } : null)
+  sathi = mountSathi({ pack, setLang, bank, open, screen: () => pack.screens[step], lang: () => lang, values: () => values, score: () => score })
   render()
   window.scrollTo(0, 0)
   watchIdle(async () => {

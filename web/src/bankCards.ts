@@ -35,6 +35,7 @@ function blocking(page: BankPage, kind: CardKind): HTMLElement {
   const t = words(page)
   const blocked = page.account.blocked.includes(kind)
   const box = el('div', { className: 'card' })
+  box.dataset.sathi = 'block'
   const title = t(blocked ? 'replaceCard' : 'blockCard')
   box.append(el('h2', { textContent: title }), el('p', { className: 'hint', textContent: t(blocked ? 'blockedText' : 'blockHint') }),
     button(title, () => confirmInside(page, box, title, [[cardName(page, kind), cardNumber(page, kind)]],
@@ -46,8 +47,10 @@ function controls(page: BankPage, kind: CardKind): HTMLElement {
   const t = words(page)
   const { account } = page
   const blocked = account.blocked.includes(kind)
-  return card(t('cardControls'), ...CARD_SWITCHES[kind].map((key) =>
+  const box = card(t('cardControls'), ...CARD_SWITCHES[kind].map((key) =>
     bankSwitch(page, key, t(key), account.cardSwitches.has(key), (on) => ({ type: 'switch', name: key, on }), blocked)))
+  box.dataset.sathi = 'controls'
+  return box
 }
 
 function limit(page: BankPage, name: string, choices: number[]): HTMLElement {
@@ -74,8 +77,9 @@ function limit(page: BankPage, name: string, choices: number[]): HTMLElement {
 
 function debitCard(page: BankPage): Node[] {
   const t = words(page)
-  return [plastic(page, 'debit'), controls(page, 'debit'),
-    card(t('limitsTitle'), ...Object.entries(LIMITS).map(([name, choices]) => limit(page, name, choices))),
+  const limits = card(t('limitsTitle'), ...Object.entries(LIMITS).map(([name, choices]) => limit(page, name, choices)))
+  limits.dataset.sathi = 'limits'
+  return [plastic(page, 'debit'), controls(page, 'debit'), limits,
     card(t('cardStatement'), activity(page, page.account.entries.slice(0, 5)), el('a', { href: '#accounts', className: 'link', textContent: t('statement') })),
     blocking(page, 'debit')]
 }
@@ -85,6 +89,7 @@ function creditCard(page: BankPage): Node[] {
   const { account, pack, lang } = page
   const { credit } = pack.bank
   const pay = el('div', { className: 'card' }, el('h2', { textContent: t('payDue') }))
+  pay.dataset.sathi = 'cardpay'
   if (account.creditDue > 0) {
     const [field, input] = amountInput(t('amountLabel'))
     input.value = String(account.creditDue)
@@ -111,6 +116,7 @@ function rewards(page: BankPage): Node[] {
     const details: [string, string][] = [[t('pointsLabel'), String(reward.points)]]
     const redeem = button(t('redeemButton'), () => confirmInside(page, box, title, details, { type: 'redeem', reward: reward.id }, 'requestDone'))
     redeem.disabled = account.points < reward.points
+    box.dataset.sathi = 'redeem'
     box.append(el('h2', { textContent: title }), terms(details), redeem)
     return box
   })

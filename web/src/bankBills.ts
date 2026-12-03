@@ -30,6 +30,7 @@ function billCard(page: BankPage, bill: Bank['bills'][number]): HTMLElement {
   const { account, lang } = page
   const box = el('div', { className: 'card' })
   const details: [string, string][] = [[t('dueLabel'), bill.due[lang]], [t('amountLabel'), money.format(bill.amount)]]
+  box.dataset.sathi = 'bill'
   box.append(el('h2', { textContent: bill.name[lang] }), terms(details))
   if (account.paidBills.has(bill.id)) box.append(el('p', { className: 'paid', textContent: t('paidLabel') }))
   else {

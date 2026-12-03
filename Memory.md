@@ -85,6 +85,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-03: on `bank-app`: loan section. The user's own e-sign records a demo loan; Loans has offers, EMI calculator, My loans with repayment schedule, pay instalment and pay off. Checked end to end on a throwaway Docker build at 375px and 1280px; Hindi and a real voice run not checked. Only the business loan exists, because the pack has terms for no other. Next: Sathi on every bank page where the safety rules allow
 - 2026-12-03: on `bank-app`: full-window laptop layout (sign-in, sign-up, bank, application). Checked at 1440px and 375px in English. Design review given to the owner; its fixes are not started
 - 2026-12-03: on `bank-app`: design review fixes. Home is a dashboard, one row of offers instead of repeats, offers below card content, quieter tiles, even columns, shorter sign-up; a blocked card now refuses switch and limit changes on the server; the made-up "Loan instalment" bill removed and sample due dates moved to after 3 Dec; Sathi's Hindi made feminine. Checked at 1440px and 375px, home also in Hindi. Not done: Sathi on bank pages, investments, insurance, email verification, forgot password; Docker not rechecked
+- 2026-12-03: on `bank-app`: keyless Sathi on the bank pages (owner: opens pages straight away; only the user presses money and card buttons). Checked by typing in the built-in browser at 1440px (English) and 375px (Hindi); spoken input not tested. Keyed voice and AI (paid) waits for the Round 3 result
 
 ## In progress
 

@@ -10,6 +10,8 @@ import { perform } from './actions.ts'
 import { score } from './match.ts'
 import { isProtected } from './guard.ts'
 import { createSession } from './session.ts'
+import { bankAsk } from './bankVoice.ts'
+import type { Account } from '../account.ts'
 import type { Act, Context, Out } from './session.ts'
 import { normalize } from './text.ts'
 import { canListen, listen, speak, stopSpeaking } from './speech.ts'
@@ -22,8 +24,10 @@ export interface Host {
   values(): Record<string, string>
   score(): number
   setLang(lang: Lang): void
-  /** Returns to the page the application starts from. */
-  showHome(): void
+  /** The bank, while no application is open: the account, and whether a page other than home is shown. */
+  bank(): { account: Account; away: boolean } | null
+  /** Opens a bank page by what follows "#" in its address; empty is home. */
+  open(page: string): void
 }
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -101,6 +105,8 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   }
 
   const onOtp = () => document.activeElement?.id === 'otp'
+  /** True on a bank page other than home, where there is nothing for Sathi to press. */
+  const away = () => host.bank()?.away === true
 
   function setState(next: State) {
     state = next
@@ -121,7 +127,8 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   function allow() {
     document.querySelectorAll('.sathi-yours').forEach((node) => node.classList.remove('sathi-yours'))
     // While Sathi is folded away the page is the user's to use; buttons still need a spoken yes.
-    scrim.hidden = !open || minimized
+    // The bank's other pages stay usable: the buttons there are the user's.
+    scrim.hidden = !open || minimized || away()
     if (scrim.hidden) return
     const fields = host.screen()?.fields ?? []
     const pointed = document.querySelector('.sathi-highlight')
@@ -158,6 +165,21 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     if (!target) return
     clearHighlight()
     target.classList.add('sathi-highlight')
+    scroll(target)
+  }
+
+  /** Lights up part of a bank page, with the arrow if the button there is the user's. */
+  function spot(name: string, mine = false) {
+    const target = document.querySelector<HTMLElement>(`[data-sathi="${name}"]`)
+    if (!target) return
+    target.classList.add('sathi-highlight')
+    // On home the page is dimmed, so the part pointed at is lifted above it.
+    target.classList.add('sathi-yours')
+    if (mine) {
+      const control = target.querySelector<HTMLElement>('button, input') ?? target
+      control.dataset.point = t('youTap')
+      control.classList.add('sathi-point')
+    }
     scroll(target)
   }
 
@@ -226,7 +248,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
 
   /** Shows the buttons that match where the conversation is. */
   function showChoices() {
-    modes.hidden = session.mode !== null
+    modes.hidden = session.mode !== null || away()
     confirm.hidden = session.asking !== 'yesno'
     edit.hidden = session.asking !== 'change'
     undoButton.hidden = !undo
@@ -243,6 +265,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     const own = out.highlight ?? out.point
     if (own) point(own, Boolean(out.highlight))
     allow()
+    if (out.spot) spot(out.spot, out.mine)
     if (out.failed) fallback.hidden = false
     showChoices()
     caption.textContent = out.say
@@ -322,9 +345,21 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     const screen = host.screen()
     if (!screen) return
     note.textContent = ''
-    // Digits are hidden on the identity screen in case someone reads out an OTP.
-    heard.textContent = `${t('heard')}: ${screen.id === 'ekyc' ? text.replace(/\p{N}/gu, '•') : text}`
+    const bank = host.bank()
+    const asked = bank && bankAsk(host.pack, host.lang(), bank.account, host.score(), text)
+    // Digits are hidden on the identity screen, and with a secret, in case someone reads out an OTP.
+    heard.textContent = `${t('heard')}: ${screen.id === 'ekyc' || (asked && asked.secret) ? text.replace(/\p{N}/gu, '•') : text}`
     if (undo && score(normalize(text), host.pack.commands.undo)) return undoLast()
+    if (asked) {
+      session.drop()
+      if (asked.open !== undefined) host.open(asked.open)
+      undo = undefined
+      fallback.hidden = true
+      // A new loan starts from home with the usual question.
+      return void say(asked.apply ? session.enter(context()) : { say: asked.say, spot: asked.spot, mine: asked.mine })
+    }
+    // The loan conversation only works from home, where its button is.
+    if (bank?.away) return void say({ say: t('bvHint') })
     respond(session.hear(text, context()))
   }
 
@@ -400,7 +435,6 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
   }
 
   function setOpen(next: boolean) {
-    if (next) host.showHome()
     interrupt()
     invite.hidden = true
     const here = `${host.screen()?.id}:${host.lang()}`
@@ -425,10 +459,12 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
     if (!open) return
     close.focus()
     if (!canListen()) note.textContent = t('micUnavailable')
+    if (away()) return void say({ say: `${t('greeting')} ${t('bvHint')}` })
     // Opened again on the same step, the conversation carries on instead of starting over.
     if (session.mode !== null && closedOn === here) return void say(left ?? session.prompt(context()))
     const out = session.enter(context())
-    void say({ ...out, say: `${t('greeting')} ${out.say}` })
+    const hint = host.bank() ? ` ${t('bvHint')}` : ''
+    void say({ ...out, say: `${t('greeting')} ${out.say}${hint}` })
   }
 
   makeDraggable(fab, () => setOpen(true))
@@ -464,7 +500,7 @@ export function mountSathi(host: Host): { refresh(): void; invite(): void } {
 
   // After a step only the user may do (a sample, a consent tick), Sathi moves on, which also frees the next button.
   const moveOn = () => {
-    if (!open) return
+    if (!open || away()) return
     note.textContent = ''
     silences = 0
     void say(session.prompt(context()))

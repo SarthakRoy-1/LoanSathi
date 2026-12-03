@@ -6,6 +6,32 @@
     "en": "English"
   },
   "ui": {
+    "bvHint": {"hi": "बिल, कार्ड, बैलेंस या पैसे भेजने के बारे में पूछिए, या कहिए \"लोन चाहिए\"।", "en": "Ask me about your balance, bills, cards or sending money, or say \"apply for a loan\"."},
+    "bvYourPress": {"hi": "बटन आप खुद दबाइए। मैं कभी पैसे नहीं भेजती और कार्ड में बदलाव नहीं करती।", "en": "Press the button yourself. I never move money or change a card."},
+    "bvSecret": {"hi": "अपना OTP, PIN या पासवर्ड किसी को न बताएँ, मुझे भी नहीं।", "en": "Never tell anyone your OTP, PIN or password, not even me."},
+    "bvBalance": {"hi": "आपके नमूना खाते में {amount} हैं।", "en": "Your sample account has {amount}."},
+    "bvLastIn": {"hi": "पिछली प्रविष्टि: {name}, {amount} खाते में आए।", "en": "Latest entry: {name}, {amount} came in."},
+    "bvLastOut": {"hi": "पिछली प्रविष्टि: {name}, {amount} खाते से गए।", "en": "Latest entry: {name}, {amount} went out."},
+    "bvStatement": {"hi": "यह आपका स्टेटमेंट है।", "en": "Here is your statement."},
+    "bvBills": {"hi": "{count} नमूना बिल बाकी हैं।", "en": "Sample bills still due: {count}."},
+    "bvBill": {"hi": "{name} बिल: {amount}, आखिरी तारीख {date}।", "en": "{name} bill: {amount}, due {date}."},
+    "bvPaid": {"hi": "यह भरा जा चुका है।", "en": "It is already paid."},
+    "bvCards": {"hi": "यह आपका कार्ड पन्ना है।", "en": "Here is your card page."},
+    "bvCreditDue": {"hi": "क्रेडिट कार्ड का बकाया {amount} है, आखिरी तारीख {date}।", "en": "Your credit card has {amount} due by {date}."},
+    "bvPoints": {"hi": "आपके पास {points} पॉइंट हैं।", "en": "You have {points} reward points."},
+    "bvDeposits": {"hi": "यहाँ जमा की अवधि और नमूना दरें हैं।", "en": "Here are the deposit periods and sample rates."},
+    "bvDepositTotal": {"hi": "आपकी जमा {amount} है।", "en": "You have {amount} in deposits."},
+    "bvNoLoan": {"hi": "आपका कोई चालू लोन नहीं है।", "en": "You have no running loan."},
+    "bvLoan": {"hi": "चालू लोन: {count}। कुल बकाया {left}। अगली किस्त {next}।", "en": "Running loans: {count}. Still owed: {left}. Next instalment: {next}."},
+    "bvCalculator": {"hi": "रकम लिखिए और अवधि चुनिए, किस्त दिख जाएगी।", "en": "Type an amount and pick a period to see the instalment."},
+    "bvRates": {"hi": "ये लोन के नमूना विकल्प और शुल्क हैं।", "en": "Here are the sample loan options and charges."},
+    "bvSend": {"hi": "पाने वाला चुनिए और रकम लिखिए।", "en": "Pick who to pay and type the amount."},
+    "bvScore": {"hi": "आपका नमूना स्कोर {score} है।", "en": "Your sample score is {score}."},
+    "bvServices": {"hi": "यहाँ से चेक बुक या शिकायत का अनुरोध होता है।", "en": "Cheque book and complaint requests are here."},
+    "bvAlerts": {"hi": "ये आपकी सूचनाएँ हैं।", "en": "Here are your notifications."},
+    "bvProfile": {"hi": "यह आपकी प्रोफ़ाइल है, सब नमूना जानकारी।", "en": "Here is your profile, all sample details."},
+    "bvSettings": {"hi": "ये सेटिंग हैं।", "en": "Here are the settings."},
+    "bvHome": {"hi": "यह होम पन्ना है।", "en": "This is the home page."},
     "language": {
       "hi": "भाषा",
       "en": "Language"
@@ -468,10 +494,7 @@
       "hi": "साथी",
       "en": "Sathi"
     },
-    "sathiRole": {
-      "hi": "आपका लोन सहायक",
-      "en": "Your loan assistant"
-    },
+    "sathiRole": {"hi": "आपकी बैंक सहायक", "en": "Your bank helper"},
     "perMonth": {
       "hi": "हर महीने",
       "en": "a month"
@@ -2065,6 +2088,33 @@
       ]
     }
   ],
+  "bankVoice": {
+    "secret": {"hi": ["ओटीपी", "पिन", "पासवर्ड", "सीवीवी", "otp", "pin", "password", "cvv"], "en": ["otp", "o t p", "pin", "password", "cvv"]},
+    "apply": {"hi": ["लोन चाहिए", "लोन लेना", "लोन के लिए आवेदन", "नया लोन", "लोन अप्लाई", "loan chahiye"], "en": ["apply for a loan", "apply for loan", "i need a loan", "i want a loan", "want a loan", "need a loan", "new loan", "take a loan", "get a loan"]},
+    "calculator": {"hi": ["कैलकुलेटर", "ईएमआई कैलकुलेटर", "किस्त का हिसाब"], "en": ["calculator", "emi calculator", "loan calculator"]},
+    "myLoan": {"hi": ["मेरा लोन", "मेरे लोन", "मेरी किस्त", "किस्त भरो", "किस्त भरनी", "किस्त चुकानी", "लोन चुकाना", "लोन बंद करना", "बकाया लोन", "ईएमआई", "emi", "mera loan"], "en": ["my loan", "my loans", "my emi", "emi", "instalment", "installment", "prepay", "pay off", "repay", "loan balance", "outstanding loan"]},
+    "rates": {"hi": ["ब्याज दर", "लोन के विकल्प", "लोन के शुल्क", "लोन की दर"], "en": ["loan options", "loan rates", "interest rate", "loan charges", "loan offers"]},
+    "creditCard": {"hi": ["क्रेडिट कार्ड", "credit card"], "en": ["credit card"]},
+    "card": {"hi": ["कार्ड", "डेबिट कार्ड", "एटीएम कार्ड", "card"], "en": ["card", "cards", "debit card", "atm card"]},
+    "cardBlock": {"hi": ["कार्ड ब्लॉक", "कार्ड बंद", "कार्ड खो गया", "कार्ड गुम", "कार्ड चोरी", "ब्लॉक करो", "ब्लॉक करना", "block karo"], "en": ["block my card", "block card", "block the card", "block my credit card", "block my debit card", "lost my card", "card is lost", "card is stolen", "replace my card"]},
+    "cardControls": {"hi": ["कार्ड लॉक", "लॉक करो", "कार्ड की सीमा", "लिमिट", "ऑनलाइन पेमेंट", "टैप से भुगतान"], "en": ["lock my card", "lock card", "lock the card", "unlock my card", "card limit", "daily limit", "change limit", "online payments", "tap to pay"]},
+    "limit": {"hi": ["सीमा", "लिमिट"], "en": ["limit"]},
+    "rewards": {"hi": ["रिवॉर्ड", "इनाम", "पॉइंट", "कैशबैक"], "en": ["reward", "rewards", "reward points", "my points", "cashback", "redeem"]},
+    "recurring": {"hi": ["आवर्ती जमा", "रिकरिंग", "आरडी"], "en": ["recurring deposit", "recurring", "rd"]},
+    "deposit": {"hi": ["फिक्स्ड डिपॉजिट", "डिपॉजिट", "सावधि जमा", "एफडी", "मेरी जमा"], "en": ["fixed deposit", "deposit", "deposits", "fd"]},
+    "bills": {"hi": ["बिल", "रिचार्ज"], "en": ["bill", "bills", "recharge"]},
+    "services": {"hi": ["चेक बुक", "चेकबुक", "शिकायत"], "en": ["cheque book", "check book", "chequebook", "complaint", "services"]},
+    "complaint": {"hi": ["शिकायत"], "en": ["complaint"]},
+    "send": {"hi": ["पैसे भेजो", "पैसे भेजने", "पैसा भेजना", "पैसे भेजना", "ट्रांसफर", "paise bhejo"], "en": ["send money", "transfer", "send cash", "pay someone"]},
+    "statement": {"hi": ["स्टेटमेंट", "लेन देन", "हाल का लेनदेन", "लेनदेन", "पासबुक"], "en": ["statement", "transactions", "last transaction", "recent activity", "passbook"]},
+    "balance": {"hi": ["बैलेंस", "शेष राशि", "कितने पैसे हैं", "खाते में कितना", "balance"], "en": ["balance", "how much money do i have", "my account", "account"]},
+    "score": {"hi": ["स्कोर", "क्रेडिट स्कोर", "सिबिल"], "en": ["score", "credit score", "cibil"]},
+    "alerts": {"hi": ["सूचनाएँ", "नोटिफिकेशन", "अलर्ट"], "en": ["notifications", "notification", "alerts"]},
+    "profile": {"hi": ["प्रोफाइल", "मेरी जानकारी", "केवाईसी"], "en": ["profile", "my details", "kyc"]},
+    "settings": {"hi": ["सेटिंग", "सेटिंग्स"], "en": ["settings", "setting"]},
+    "home": {"hi": ["होम", "होम पेज", "मुख्य पन्ना", "वापस चलो"], "en": ["home", "home page", "go back", "main page"]},
+    "doing": {"hi": ["भरो", "भर दो", "भरना", "भरनी", "भुगतान करो", "चुकाना", "चुकानी", "भेजो", "भेजना", "भेजने", "खोलना है", "मंगवाना", "चाहिए", "करनी है", "करना है", "ट्रांसफर", "bharna", "bhejo"], "en": ["pay", "send", "transfer", "order", "redeem", "open a", "open new", "raise", "file", "request", "prepay", "repay", "make a", "block", "lock", "unlock", "replace", "change", "i want", "i need"]}
+  },
   "commands": {
     "step": {
       "hi": [

@@ -10,6 +10,7 @@ export const KFS_KEYS = ['emi', 'interestRate', 'apr', 'processingFee', 'gst', '
 
 export type Phrases = Record<Lang, string[]>
 export const COMMANDS = ['step', 'fees', 'help', 'question', 'doMode', 'guideMode', 'undo', 'change', 'cancel', 'unsure', 'pause', 'spell', 'again', 'wait', 'explain'] as const
+export const BANK_TOPICS = ['secret', 'apply', 'calculator', 'myLoan', 'rates', 'creditCard', 'card', 'cardBlock', 'cardControls', 'limit', 'rewards', 'recurring', 'deposit', 'bills', 'services', 'complaint', 'send', 'statement', 'balance', 'score', 'alerts', 'profile', 'settings', 'home', 'doing'] as const
 
 export interface Field {
   id: string
@@ -99,6 +100,8 @@ export interface Pack {
   languages: Text
   ui: Record<string, Text>
   commands: Record<(typeof COMMANDS)[number], Phrases>
+  /** What Sathi listens for on the bank pages, by topic. */
+  bankVoice: Record<(typeof BANK_TOPICS)[number], Phrases>
   screens: Screen[]
   terms: Terms
 }
@@ -116,6 +119,7 @@ export function validatePack(pack: Pack): string[] {
 
   for (const [key, value] of Object.entries(pack.ui)) text(value, `ui.${key}`)
   for (const key of COMMANDS) phrases(pack.commands?.[key], `commands.${key}`)
+  for (const key of BANK_TOPICS) phrases(pack.bankVoice?.[key], `bankVoice.${key}`)
   const ids = new Set<string>()
   for (const screen of pack.screens) {
     text(screen.title, `${screen.id}.title`)

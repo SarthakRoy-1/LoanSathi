@@ -41,6 +41,9 @@ export interface Out {
   acts?: Act[]
   /** Said after `say`, one part at a time, each with its own box lit up. */
   readback?: { fieldId?: string; text: string }[]
+  /** A part of a bank page to light up, by its data-sathi name; `mine` marks a button only the user may press. */
+  spot?: string
+  mine?: boolean
   /** True when nothing was understood, so the widget can offer buttons. */
   failed?: boolean
 }
@@ -489,6 +492,10 @@ export function createSession(pack: Pack) {
     readTerms,
     cancel,
     change: askWhich,
+    /** Forgets a waiting button, so a later "yes" cannot press it. */
+    drop() {
+      pending = null
+    },
     get mode() {
       return mode
     },

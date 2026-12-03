@@ -22,9 +22,13 @@ export function services(page: BankPage): Node[] {
     node.disabled = done
     return node
   }
+  const cheque = card(t('chequeTitle'), ...CHEQUE_BOOKS.map(ask))
+  const complaint = card(t('complaintTitle'), ...COMPLAINTS.map(ask))
+  cheque.dataset.sathi = 'cheque'
+  complaint.dataset.sathi = 'complaint'
   return [
-    card(t('chequeTitle'), ...CHEQUE_BOOKS.map(ask)),
-    card(t('complaintTitle'), ...COMPLAINTS.map(ask)),
+    cheque,
+    complaint,
     error,
     card(t('yourRequests'), account.requests.length
       ? terms(account.requests.map((topic, i) => [t(topic), reference(i)]))

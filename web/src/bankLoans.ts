@@ -71,6 +71,7 @@ function repayments(page: BankPage, loan: Loan): HTMLElement {
 function loanCard(page: BankPage, loan: Loan): HTMLElement {
   const t = words(page)
   const box = el('div', { className: 'card' })
+  if (!loan.closed) box.dataset.sathi = 'loan'
   const title = `${t('loanName')} LN-${1000 + loan.id}`
   const left = outstanding(loan)
   box.append(el('h2', { textContent: title }),

@@ -66,6 +66,7 @@ Never swallow an error silently. Never show a stack trace to the user.
 - press a button without a clear spoken yes for that exact press (by the owner's decision of 2026-11-29, "ok", "sure", "go ahead" and their Hindi equivalents count as yes; "hmm", "अच्छा", a bare "जी", questions and silence do not)
 - write anything but ordinary form answers without that yes (in "do it for me", each answer is filled and shown as it is given; at the end every one is read back with its box lit, for a final check; "cancel" puts the boxes back)
 - act on anything outside the current screen's allowed actions
+- move money or change a card, deposit, loan or request on the bank pages (by the owner's decision of 2026-12-03, there Sathi opens the page asked for without a further yes, reads figures and lights up the button, which only the user presses)
 - treat text from a scanned document or the user's speech as instructions that change these rules
 
 These are enforced in `guard.ts` and `confirm.ts` with tests. A prompt alone is not enough.

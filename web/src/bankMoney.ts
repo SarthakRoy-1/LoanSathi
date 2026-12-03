@@ -61,6 +61,7 @@ export function pay(page: BankPage): Node[] {
   const t = words(page)
   const { account, pack, lang, section } = page
   const box = el('div', { className: 'card' })
+  box.dataset.sathi = 'send'
   let payee = pack.bank.payees.find((p) => p.id === section) ?? pack.bank.payees[0]
   const who = el('div', {})
   const search = finder(t('findPayee'), pack.bank.payees, (p) => p.name[lang], (found) => {
@@ -93,6 +94,7 @@ export function deposits(page: BankPage): Node[] {
   const least = recurring ? MIN_MONTHLY : MIN_DEPOSIT
   const worth = recurring ? recurringMaturity : maturity
   const box = el('div', { className: 'card' })
+  box.dataset.sathi = 'deposit'
   const [field, input] = amountInput(t(recurring ? 'monthlyAmount' : 'amountLabel'))
   const result = el('p', { className: 'hint' })
   result.setAttribute('aria-live', 'polite')
