@@ -4,8 +4,8 @@ Not needed before building starts. Once it does, **update this after every task*
 
 ## Current state
 
-- **Last updated:** 2026-11-28
-- **Current phase:** Phase 4 built, plus the lender-site look; real-microphone test pending (only English tried)
+- **Last updated:** 2026-12-07
+- **Current phase:** Sathi is now a B2B service. This repo holds only Sathi: pairing, bank API, admin API and admin page (banks, pairing code, disconnect, disable, pack upload). Kiranpath Bank moved to its own private repo (SarthakRoy-1/Kiranpath-Bank) and was deleted from here. The voice engine in web/src/sathi stays here for the embeddable script, which is not built yet (its Account type still comes from web/src/account.ts). Admin text is English only.
 - **File being worked on:** none
 
 ## Completed

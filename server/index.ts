@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
+import { adminApi } from './admin.ts'
 import { createApp } from './app.ts'
-import { openAuth } from './auth.ts'
-import { bankApi } from './bankApi.ts'
-import { openBank } from './bankDb.ts'
 import { sathiApi } from './sathiApi.ts'
 import { openTenants } from './tenants.ts'
 
@@ -17,10 +18,13 @@ if (!existsSync(root)) {
   process.exit(1)
 }
 
-const pack = JSON.parse(readFileSync(new URL('../dist/journey.json', import.meta.url), 'utf8'))
-const bank = openBank(process.env.DB_PATH ?? fileURLToPath(new URL('../data/bank.db', import.meta.url)), pack)
+const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/sathi.db', import.meta.url))
+mkdirSync(dirname(dbPath), { recursive: true })
+const db = new DatabaseSync(dbPath)
+const tenants = openTenants(db)
+const admin = adminApi(db, tenants)
+if (await admin.seed(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD)) console.log('First admin created from .env.')
 
-const sathi = sathiApi(openTenants(bank.db))
-const demoBank = bankApi(bank, openAuth(bank.db))
-// Sathi's own routes come first: the demo bank answers anything else under /api/.
-createApp(root, (req, res, headers) => sathi(req, res, headers) || demoBank(req, res, headers)).listen(port, host, () => console.log(`Sathi is running at http://localhost:${port}`))
+const sathi = sathiApi(tenants)
+// The banks' routes first, then the admin site's.
+createApp(root, (req, res, headers) => sathi(req, res, headers) || admin(req, res, headers)).listen(port, host, () => console.log(`Sathi is running at http://localhost:${port}`))

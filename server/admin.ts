@@ -1,0 +1,140 @@
+// The admin side of Sathi: sign in, then manage banks (add, pairing code, disconnect, disable, pack).
+// Admins are kept with salted scrypt hashes; sessions are random tokens held in memory.
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { DatabaseSync } from 'node:sqlite'
+import type { Tenants } from './tenants.ts'
+
+const IDLE_MS = 15 * 60_000
+const LOCK_MS = 15 * 60_000
+const TRIES = 5
+const MAX_BODY = 600_000
+const MIN_PASSWORD = 12
+const COST = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 }
+const COOKIE = 'sathi_admin'
+
+const sha = (text: string) => createHash('sha256').update(text).digest('hex')
+const derive = (password: string, salt: Uint8Array) =>
+  new Promise<Buffer>((resolve, reject) => scrypt(password, salt, 32, COST, (error, key) => (error ? reject(error) : resolve(key))))
+
+export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number = Date.now) {
+  db.exec('CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, salt BLOB NOT NULL, hash BLOB NOT NULL)')
+  // shortcut: sessions and failed tries live in memory, so a restart signs everyone out; keep them in the database for several servers.
+  const sessions = new Map<string, { email: string; seen: number }>()
+  const failures = new Map<string, { count: number; until: number }>()
+  const noSalt = randomBytes(16)
+
+  /** The first admin comes from the server's own .env, never from a web page. */
+  async function seed(email: unknown, password: unknown) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.includes('@') || password.length < MIN_PASSWORD) return false
+    if ((db.prepare('SELECT COUNT(*) AS n FROM admins').get() as { n: number }).n) return false
+    const salt = randomBytes(16)
+    db.prepare('INSERT INTO admins (email, salt, hash) VALUES (?, ?, ?)').run(email.trim().toLowerCase(), salt, await derive(password, salt))
+    return true
+  }
+
+  async function login(email: unknown, password: unknown): Promise<string | 'wrong' | 'tooMany'> {
+    if (typeof email !== 'string' || typeof password !== 'string' || password.length > 200) return 'wrong'
+    const key = email.trim().toLowerCase().slice(0, 254)
+    let failed = failures.get(key)
+    if (failed && failed.until < now()) failed = undefined
+    if (failed && failed.count >= TRIES) return 'tooMany'
+    const row = db.prepare('SELECT * FROM admins WHERE email = ?').get(key) as { email: string; salt: Uint8Array; hash: Uint8Array } | undefined
+    const hash = await derive(password, row?.salt ?? noSalt)
+    if (!row || !timingSafeEqual(hash, row.hash)) {
+      if (failures.size > 1000) failures.clear()
+      failures.set(key, { count: (failed?.count ?? 0) + 1, until: now() + LOCK_MS })
+      return 'wrong'
+    }
+    failures.delete(key)
+    const token = randomBytes(32).toString('base64url')
+    sessions.set(sha(token), { email: row.email, seen: now() })
+    return token
+  }
+
+  const who = (req: IncomingMessage): string | null => {
+    const token = /(?:^|; )sathi_admin=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]
+    const hash = token && sha(token)
+    const session = hash ? sessions.get(hash) : undefined
+    if (!hash || !session) return null
+    if (now() - session.seen > IDLE_MS) return sessions.delete(hash), null
+    session.seen = now()
+    return session.email
+  }
+
+  const handler = (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>): boolean => {
+    const path = (req.url ?? '').split('?')[0]
+    if (!path.startsWith('/api/admin/')) return false
+    const send = (status: number, body: unknown, extra: Record<string, string> = {}) => {
+      res.writeHead(status, { ...headers, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', ...extra })
+      res.end(JSON.stringify(body))
+    }
+    const method = req.method ?? ''
+    const cookie = (value: string, age: number) => ({ 'Set-Cookie': `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${age}` })
+    const body = (run: (input: Record<string, unknown>) => void | Promise<void>) => {
+      // Same-site requests only: a JSON body cannot be sent by another site's form, and the cookie is SameSite=Strict.
+      if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON only' })
+      let text = ''
+      let size = 0
+      req.on('data', (chunk: Buffer) => {
+        size += chunk.length
+        if (size <= MAX_BODY) text += chunk
+      })
+      req.on('end', async () => {
+        if (size > MAX_BODY) return send(413, { error: 'Too large' })
+        try {
+          const parsed = text ? JSON.parse(text) : {}
+          await run(typeof parsed === 'object' && parsed ? (parsed as Record<string, unknown>) : {})
+        } catch (error) {
+          if (error instanceof SyntaxError) return send(400, { error: 'Bad request' })
+          console.error('admin api error', (error as Error).name)
+          send(500, { error: 'Something went wrong' })
+        }
+      })
+    }
+
+    if (path === '/api/admin/login' && method === 'POST') {
+      body(async ({ email, password }) => {
+        const result = await login(email, password)
+        if (result === 'tooMany') return send(429, { error: 'tooManyTries' })
+        if (result === 'wrong') return send(401, { error: 'loginWrong' })
+        send(200, { ok: true }, cookie(result, IDLE_MS / 1000))
+      })
+      return true
+    }
+    if (!who(req)) return send(401, { error: 'Sign in first' }), true
+
+    const bank = /^\/api\/admin\/banks\/(\d+)\/(code|disconnect|disable|pack)$/.exec(path)
+    if (path === '/api/admin/me' && method === 'GET') send(200, { ok: true })
+    else if (path === '/api/admin/logout' && method === 'POST') {
+      const token = /(?:^|; )sathi_admin=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]
+      if (token) sessions.delete(sha(token))
+      send(200, { ok: true }, cookie('', 0))
+    } else if (path === '/api/admin/banks' && method === 'GET') send(200, { banks: tenants.list() })
+    else if (path === '/api/admin/banks' && method === 'POST') {
+      body(({ name, origin }) => {
+        const added = tenants.add(name, origin)
+        send('error' in added ? 400 : 200, added)
+      })
+    } else if (bank && method === 'POST') {
+      const id = Number(bank[1])
+      const [, , action] = bank
+      if (action === 'code') {
+        const code = tenants.newCode(id)
+        // Shown once: only a hash is kept.
+        send(code ? 200 : 404, code ? { code, minutes: 10 } : { error: 'No such bank' })
+      } else if (action === 'pack') {
+        body(({ pack }) => {
+          const errors = typeof pack === 'string' ? tenants.setPack(id, pack) : ['pack must be text']
+          send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
+        })
+      } else {
+        if (action === 'disconnect') tenants.disconnect(id)
+        else tenants.disable(id)
+        send(200, { ok: true })
+      }
+    } else send(404, { error: 'Not found' })
+    return true
+  }
+  return Object.assign(handler, { seed })
+}

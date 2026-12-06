@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
-import type { BankApi } from './bankApi.ts'
+/** Answers a request and returns true, or returns false to let the next handler try. */
+export type Api = (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>) => boolean
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -38,7 +40,7 @@ export function resolveStatic(root: string, url: string): string | null {
   return file.startsWith(base + sep) ? file : null
 }
 
-export function createApp(root: string, api?: BankApi) {
+export function createApp(root: string, api?: Api) {
   return createServer(async (req, res) => {
     const send = (status: number, type: string, body: string | Buffer) => {
       res.writeHead(status, { ...HEADERS, 'Content-Type': type })
