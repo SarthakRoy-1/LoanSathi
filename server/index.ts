@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
@@ -24,6 +23,7 @@ const db = new DatabaseSync(dbPath)
 const tenants = openTenants(db)
 const admin = adminApi(db, tenants)
 if (await admin.seed(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD)) console.log('First admin created from .env.')
+else if (!admin.hasAdmin()) console.warn('No admin yet: set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) in .env and restart.')
 
 const sathi = sathiApi(tenants)
 // The banks' routes first, then the admin site's.

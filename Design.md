@@ -1,5 +1,7 @@
 # Sathi: Design system
 
+> **2026-12-07:** Sathi is now a B2B service and the Kiranpath demo bank moved to its own repository. Parts below about the bank screens describe the Round 2 build; README.md and Architecture.md section 3 show what this repo holds now.
+
 ## 1. Brand identity
 
 - **Name:** Sathi (साथी), "companion".

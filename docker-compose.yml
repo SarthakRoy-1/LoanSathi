@@ -1,9 +1,12 @@
 services:
   sathi:
     build: .
+    env_file:
+      - path: .env
+        required: false
     ports:
       - "3000:3000"
     volumes:
-      - bank-data:/app/data
+      - sathi-data:/app/data
 volumes:
-  bank-data:
+  sathi-data:

@@ -6,11 +6,24 @@ interface Bank { id: number; name: string; origin: string; status: 'waiting' | '
 const app = document.getElementById('app')!
 
 async function call(path: string, body?: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
-  const response = await fetch(`/api/admin/${path}`, body === undefined && !/^(login|logout)/.test(path)
-    ? undefined
-    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
-  return { status: response.status, data: await response.json().catch(() => ({})) }
+  try {
+    const response = await fetch(`/api/admin/${path}`, body === undefined
+      ? undefined
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return { status: response.status, data: await response.json().catch(() => ({})) }
+  } catch {
+    return { status: 0, data: { error: 'offline' } }
+  }
 }
+// What the server's error codes mean to a person.
+const WHY: Record<string, string> = {
+  badName: 'Give the bank a name (up to 80 characters).',
+  badOrigin: 'Use the exact web address only, like https://bank.example (http only for localhost), and one not already added.',
+  offline: 'Sathi cannot be reached. Check that the server is running.',
+  tooManyTries: 'Too many tries. Wait 15 minutes.',
+}
+const why = (data: Record<string, unknown>) =>
+  (data.errors as string[] | undefined)?.join(' ') ?? WHY[String(data.error)] ?? 'That did not work. Try again.'
 const say = (text: string, cls = 'error') => el('p', { className: cls, textContent: text, role: cls === 'error' ? 'alert' : 'status' })
 
 function loginView() {
@@ -24,9 +37,9 @@ function loginView() {
     el('button', { type: 'submit', textContent: 'Sign in' }), error)
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    const { status } = await call('login', { email: email.value, password: password.value })
+    const { status, data } = await call('login', { email: email.value, password: password.value })
     if (status === 200) return void start()
-    error.replaceChildren(say(status === 429 ? 'Too many tries. Wait 15 minutes.' : 'Wrong email or password.'))
+    error.replaceChildren(say(status === 401 ? 'Wrong email or password.' : why(data)))
   })
   app.replaceChildren(el('h1', { textContent: 'Sathi admin' }), form)
 }
@@ -34,16 +47,19 @@ function loginView() {
 async function banksView() {
   const { status, data } = await call('banks')
   if (status === 401) return loginView()
+  if (status !== 200) return void app.replaceChildren(el('h1', { textContent: 'Sathi admin' }), say(why(data)),
+    el('button', { textContent: 'Try again', onclick: start }))
   const banks = data.banks as Bank[]
   const notice = el('div')
   const act = (run: () => Promise<{ status: number; data: Record<string, unknown> }>, after?: (data: Record<string, unknown>) => Node) => async () => {
     const result = await run()
     if (result.status === 401) return loginView()
-    if (result.status >= 400) return void notice.replaceChildren(say(String(result.data.error ?? (result.data.errors as string[] | undefined)?.join(' ') ?? 'That did not work.')))
+    if (result.status !== 200) return void notice.replaceChildren(say(why(result.data)))
     notice.replaceChildren(...(after ? [after(result.data)] : []))
     if (!after) void banksView()
   }
 
+  const sure = (question: string, run: () => unknown) => () => { if (confirm(question)) void run() }
   const list = el('section', {}, el('h2', { textContent: 'Banks' }))
   if (!banks.length) list.append(el('p', { className: 'hint', textContent: 'No banks yet. Add one below.' }))
   for (const bank of banks) {
@@ -55,8 +71,8 @@ async function banksView() {
       el('button', { textContent: 'New pairing code', onclick: act(() => call(`banks/${bank.id}/code`, {}),
         (d) => say(`Code (shown once, valid ${d.minutes} minutes): ${d.code}`, 'note')) }),
       el('button', { className: 'quiet', textContent: 'Pack', onclick: () => { pack.hidden = !pack.hidden } }),
-      el('button', { className: 'quiet', textContent: 'Disconnect', onclick: act(() => call(`banks/${bank.id}/disconnect`, {})) }),
-      el('button', { className: 'danger', textContent: 'Disable', onclick: act(() => call(`banks/${bank.id}/disable`, {})) }),
+      el('button', { className: 'quiet', textContent: 'Disconnect', onclick: sure(`Disconnect ${bank.name}? Its key stops working until it pairs again.`, act(() => call(`banks/${bank.id}/disconnect`, {}))) }),
+      el('button', { className: 'danger', textContent: 'Disable', onclick: sure(`Disable ${bank.name}? Sathi stops on its pages until you make a new pairing code.`, act(() => call(`banks/${bank.id}/disable`, {}))) }),
       pack,
       el('button', { className: 'quiet', hidden: true, textContent: 'Save pack', onclick: act(() => call(`banks/${bank.id}/pack`, { pack: pack.value }), () => say('Pack saved.', 'note')) }))
     pack.addEventListener('input', () => { (pack.nextElementSibling as HTMLElement).hidden = false })

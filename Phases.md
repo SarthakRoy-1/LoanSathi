@@ -1,5 +1,7 @@
 # Sathi: Build phases
 
+> **2026-12-07:** Sathi is now a B2B service and the Kiranpath demo bank moved to its own repository. Parts below about the bank screens describe the Round 2 build; README.md and Architecture.md section 3 show what this repo holds now.
+
 Do one phase at a time, in order. A phase is finished only when its **Done when** checks pass. Then update [Memory.md](Memory.md). Feature IDs refer to [PRD.md](PRD.md).
 
 Deadline: **Nov 30, 11:59pm**, one submission.

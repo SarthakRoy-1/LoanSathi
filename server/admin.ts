@@ -12,6 +12,8 @@ const MAX_BODY = 600_000
 const MIN_PASSWORD = 12
 const COST = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 }
 const COOKIE = 'sathi_admin'
+// Each hash takes about 128 MB, so only a few run at once.
+const MOST_HASHING = 4
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 const derive = (password: string, salt: Uint8Array) =>
@@ -23,6 +25,7 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
   const sessions = new Map<string, { email: string; seen: number }>()
   const failures = new Map<string, { count: number; until: number }>()
   const noSalt = randomBytes(16)
+  let hashing = 0
 
   /** The first admin comes from the server's own .env, never from a web page. */
   async function seed(email: unknown, password: unknown) {
@@ -39,14 +42,18 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
     let failed = failures.get(key)
     if (failed && failed.until < now()) failed = undefined
     if (failed && failed.count >= TRIES) return 'tooMany'
+    // Forget only tries that ran out; clearing them all would let a flood of made-up names undo a lock.
+    if (failures.size > 1000) for (const [name, entry] of failures) if (entry.until < now()) failures.delete(name)
+    if (failures.size > 1000 || hashing >= MOST_HASHING) return 'tooMany'
     const row = db.prepare('SELECT * FROM admins WHERE email = ?').get(key) as { email: string; salt: Uint8Array; hash: Uint8Array } | undefined
-    const hash = await derive(password, row?.salt ?? noSalt)
+    hashing++
+    const hash = await derive(password, row?.salt ?? noSalt).finally(() => hashing--)
     if (!row || !timingSafeEqual(hash, row.hash)) {
-      if (failures.size > 1000) failures.clear()
       failures.set(key, { count: (failed?.count ?? 0) + 1, until: now() + LOCK_MS })
       return 'wrong'
     }
     failures.delete(key)
+    for (const [hash, session] of sessions) if (now() - session.seen > IDLE_MS) sessions.delete(hash)
     const token = randomBytes(32).toString('base64url')
     sessions.set(sha(token), { email: row.email, seen: now() })
     return token
@@ -70,7 +77,7 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
       res.end(JSON.stringify(body))
     }
     const method = req.method ?? ''
-    const cookie = (value: string, age: number) => ({ 'Set-Cookie': `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${age}` })
+    const cookie = (value: string, age: number) => ({ 'Set-Cookie': `${COOKIE}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=${age}` })
     const body = (run: (input: Record<string, unknown>) => void | Promise<void>) => {
       // Same-site requests only: a JSON body cannot be sent by another site's form, and the cookie is SameSite=Strict.
       if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON only' })
@@ -136,5 +143,6 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
     } else send(404, { error: 'Not found' })
     return true
   }
-  return Object.assign(handler, { seed })
+  const hasAdmin = () => Boolean(db.prepare('SELECT 1 FROM admins').get())
+  return Object.assign(handler, { seed, hasAdmin })
 }

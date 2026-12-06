@@ -5,7 +5,7 @@ Not needed before building starts. Once it does, **update this after every task*
 ## Current state
 
 - **Last updated:** 2026-12-07
-- **Current phase:** Sathi is now a B2B service. This repo holds only Sathi: pairing, bank API, admin API and admin page (banks, pairing code, disconnect, disable, pack upload). Kiranpath Bank moved to its own private repo (SarthakRoy-1/Kiranpath-Bank) and was deleted from here. The voice engine in web/src/sathi stays here for the embeddable script, which is not built yet (its Account type still comes from web/src/account.ts). Admin text is English only.
+- **Current phase:** Sathi is now a B2B service. This repo holds only Sathi: pairing, bank API, admin API and admin page (banks, pairing code, disconnect, disable, pack upload). Kiranpath Bank moved to its own private repo (SarthakRoy-1/Kiranpath-Bank) and was deleted from here. The voice engine in web/src/sathi stays here for the embeddable script, which is not built yet (its Account type still comes from web/src/account.ts). Admin text is English only. Audit of 2026-12-07 fixed: Docker build (copied a deleted file), admin lockout that a flood of made-up names could undo, unbounded scrypt runs, cookie without Secure, a disabled bank that could never be re-paired (a new code now undoes it), addresses pasted with a trailing slash, and an admin page that broke when the server was down. Unused Kiranpath pictures and logo removed; README and Architecture rewritten for the B2B repo. Docker itself not run (daemon was off); the runtime file set was run by hand.
 - **File being worked on:** none
 
 ## Completed

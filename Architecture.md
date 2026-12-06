@@ -2,7 +2,7 @@
 
 Requirements are in [PRD.md](PRD.md). This is the planned design; update it when the code differs.
 
-**Built so far: keyless mode only.** The keyed mode described here (Sarvam, Claude, every `/api` route, `sarvam.ts`, `claude.ts`) is **planned and not built**. The server only serves static files, and no AI model is called.
+**Built so far (2026-12-07):** the admin site, bank pairing and the bank API (section 3). Keyed mode (Sarvam speech, a model through OpenRouter) and the embeddable `sathi.js` are **planned and not built**; sections 1, 2 and 4 describe that plan. No AI model is called.
 
 ## 1. System overview
 
@@ -119,44 +119,33 @@ Languages are keys in the pack (`hi`, `en`). Adding one means adding its text, p
 
 ## 3. Folder and file structure
 
+As built on 2026-12-07. Sathi is a B2B service; the demo banks are separate repositories.
+
 ```
 Sathi/
-  docker-compose.yml
-  Dockerfile
-  .env.example            # variables the app reads (HOST, PORT); no secrets
-  .gitignore
-  .dockerignore
-  README.md
-  package.json
-  PRD.md  Architecture.md  Agents.md  Phases.md  Design.md  Memory.md  CONTEXT.md
-  web/
-    index.html
-    src/
-      main.ts             # draws every screen from the journey pack
-      journey.ts          # pack types, validation, field checks (shared contract)
-      score.ts            # sample credit score: random once, kept in the browser
-      dom.ts              # element helper
-      styles.css          # tokens from Design.md
-      sathi/
-        widget.ts         # button, panel, captions
-        speech.ts         # browser and server speech behind one interface
-        brain.ts          # rules (keyless) or /api/turn
-        confirm.ts        # yes / no matching
-        guard.ts          # intent validation
-        actions.ts        # applies an approved change, returns its undo
-        session.ts        # mode, pending confirmation, prompts, KFS check
-        plain.ts          # hesitant speech to the words that matter
-        capture.ts        # spoken words to a suggested value
-        numbers.ts        # spoken numbers to digits, Indian amount reading
-        text.ts           # text normalising for matching
-    public/
-      journey.json
+  docker-compose.yml  Dockerfile  .env.example  .gitignore  .dockerignore
+  README.md  PartnerBrief.md  PRD.md  Architecture.md  Agents.md  Phases.md  Design.md  Memory.md
   server/
-    index.ts              # static files and routes
-    sarvam.ts
-    claude.ts
-  tests/                  # guard, confirm, numbers, journey pack
+    index.ts              # opens data/sathi.db, makes the first admin from .env, starts the server
+    app.ts                # static files, security headers, hands /api/ requests to the handlers
+    tenants.ts            # banks: one-time pairing code, key worked out from the master secret, page tokens, packs
+    sathiApi.ts           # what a bank's server and pages call: /api/sathi/pair, /token, /pack
+    admin.ts              # admin sign-in and bank management: /api/admin/*
+  web/
+    index.html            # the admin site
+    src/
+      admin.ts  admin.css # admin page: banks, pairing codes, packs
+      journey.ts          # pack types and validation (also used by the server)
+      account.ts          # sample account shape the bank voice still reads; goes when sathi.js reads pages
+      dom.ts  icons.ts  idle.ts
+      sathi/              # voice engine for the coming sathi.js: speech, plain, capture, numbers,
+                          # brain, bankVoice, session, guard, confirm, actions, widget
+    public/
+      journey.json        # sample pack used by the tests
+  tests/
 ```
+
+The admin and bank handlers each answer only their own `/api/` prefix and return false otherwise, so `index.ts` chains them.
 
 ## 4. Tech stack
 

@@ -19,6 +19,10 @@ describe('adding a bank', () => {
     expect(tenants.add('', ORIGIN)).toEqual({ error: 'badName' })
     // Plain http is for the machine's own demos only.
     expect(tenants.add('Local', 'http://localhost:3001')).toMatchObject({ id: expect.any(Number) })
+    // A pasted trailing slash is the same address, so it is kept without it and counts as taken.
+    expect(tenants.add('Slash', 'https://slash.example/')).toMatchObject({ id: expect.any(Number) })
+    expect(tenants.list().at(-1)).toMatchObject({ origin: 'https://slash.example' })
+    expect(tenants.add('Again', 'https://slash.example')).toEqual({ error: 'badOrigin' })
   })
 })
 
@@ -114,5 +118,10 @@ describe('the bank server asks for a page token', () => {
     expect(ask(kit, { key: second.key })).toMatchObject({ token: expect.any(String) })
     kit.tenants.disable(kit.id)
     expect(ask(kit, { key: second.key })).toEqual({ error: 'badSignature' })
+    // A new code from the admin undoes a disable; the old key stays dead.
+    const third = kit.tenants.pair(kit.tenants.newCode(kit.id)!, ORIGIN) as { key: string }
+    expect(kit.tenants.list()[0]).toMatchObject({ status: 'connected' })
+    expect(ask(kit, { key: second.key })).toEqual({ error: 'badSignature' })
+    expect(ask(kit, { key: third.key })).toMatchObject({ token: expect.any(String) })
   })
 })

@@ -40,6 +40,7 @@ describe('admin API', () => {
     expect(login.status).toBe(200)
     const set = login.headers.get('set-cookie')!
     expect(set).toContain('HttpOnly')
+    expect(set).toContain('Secure')
     expect(set).toContain('SameSite=Strict')
     cookie = set.split(';')[0]
     const as = { cookie }
@@ -64,8 +65,9 @@ describe('admin API', () => {
     expect((await call('banks', undefined, as)).status).toBe(401)
   })
 
-  it('locks after repeated wrong passwords', async () => {
+  it('locks after repeated wrong passwords, and made-up names cannot undo the lock', async () => {
     for (let i = 0; i < 5; i++) await call('login', { email: 'owner@example.test', password: `wrong-password-${i}` })
+    await Promise.all(Array.from({ length: 30 }, (_, i) => call('login', { email: `x${i}@example.test`, password: 'nope-nope-nope' })))
     expect((await call('login', { email: 'owner@example.test', password: 'a-long-enough-password' })).status).toBe(429)
   })
 })

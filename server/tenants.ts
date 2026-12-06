@@ -23,7 +23,7 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 /** What a bank's server sends with its request, so Sathi can check it. */
 export const sign = (key: string, text: string) => mac(key, text)
 
-/** Only a bare web address: https, or plain http on this machine for demos. */
+/** Only a bare web address (a trailing slash is dropped): https, or plain http on this machine for demos. */
 function cleanOrigin(value: unknown): string | null {
   if (typeof value !== 'string') return null
   let url: URL
@@ -34,7 +34,7 @@ function cleanOrigin(value: unknown): string | null {
   }
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
   if (!(url.protocol === 'https:' || (url.protocol === 'http:' && local))) return null
-  return url.origin === value ? value : null
+  return url.origin === value.replace(/\/$/, '') ? url.origin : null
 }
 
 export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
@@ -66,11 +66,11 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
 
     list: () => (db.prepare('SELECT id, name, origin, status, paired FROM banks ORDER BY id').all() as Pick<Row, 'id' | 'name' | 'origin' | 'status' | 'paired'>[]),
 
-    /** A new one-time code, shown once to the admin. An earlier code stops working. */
+    /** A new one-time code, shown once to the admin. An earlier code stops working; a disabled bank may pair again. */
     newCode(id: number): string | null {
       if (!row(id)) return null
       const code = randomBytes(24).toString('base64url')
-      db.prepare('UPDATE banks SET code_hash = ?, code_expires = ? WHERE id = ?').run(sha(code), now() + CODE_MS, id)
+      db.prepare("UPDATE banks SET code_hash = ?, code_expires = ?, status = CASE status WHEN 'disabled' THEN 'waiting' ELSE status END WHERE id = ?").run(sha(code), now() + CODE_MS, id)
       return code
     },
 
@@ -81,7 +81,7 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
       const bank = typeof code === 'string' && code.length < 200
         ? db.prepare('SELECT * FROM banks WHERE code_hash = ? AND code_expires > ?').get(sha(code), now()) as Row | undefined
         : undefined
-      if (!bank || bank.origin !== origin || bank.status === 'disabled') {
+      if (!bank || bank.origin !== cleanOrigin(origin) || bank.status === 'disabled') {
         tries.push(now())
         return { error: 'badCode' }
       }

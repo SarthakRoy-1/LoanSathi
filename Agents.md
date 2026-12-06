@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Build Sathi for the Round 2 submission (**Nov 30, 11:59pm**): a loan-app voice assistant that runs with `docker compose up` and **no keys**. A working, safe, small product beats more features.
+Build Sathi for the finale (**13 Dec 2026**): a voice helper sold to banks (B2B). A bank pairs its own site with Sathi through the admin site; the demo banks live in separate repositories. Sathi runs with `docker compose up` and **no keys**. A working, safe, small product beats more features.
 
 ## 2. Before you start
 
@@ -22,10 +22,10 @@ After each task, update Memory.md.
 | TypeScript (strict) | All code |
 | Vite | Front-end build |
 | Node 22 built-ins (`http`, `fs`, `fetch`) | Server |
-| `@anthropic-ai/sdk` | Claude calls, server side only |
+| OpenRouter over `fetch` (owner's choice, 2026-12-07; model in `OPENROUTER_MODEL`) | Language model calls, server side only |
 | Web Speech API | Keyless speech |
 | Vitest | Tests |
-| Google Material Symbols (fonts.google.com/icons, Apache 2.0) saved as SVG files in the repo for anything new; existing inline Phosphor duotone SVGs and Microsoft Fluent 3D pictures (MIT) stay | Icons and pictures |
+| Google Material Symbols (fonts.google.com/icons, Apache 2.0) saved as SVG files in the repo for anything new; existing inline Phosphor duotone SVGs (MIT) stay | Icons and pictures |
 
 Pin exact versions and commit the lockfile. Ask before adding any other dependency.
 
