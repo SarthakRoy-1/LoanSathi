@@ -1,46 +1,102 @@
-// The admin site: sign in, then manage the banks Sathi serves. Text goes in with textContent only.
+// The admin site: sign in, then an app shell (sidebar and pages) for banks, settings, admins and activity.
+// Text goes in with textContent only.
 import './admin.css'
 import { el } from './dom.ts'
-import { call, say, why } from './adminCall.ts'
-import { banksSection } from './adminBanks.ts'
-import type { Bank } from './adminBanks.ts'
-import { activitySection, adminsSection, statusSection } from './adminPeople.ts'
+import { call, why } from './adminCall.ts'
+import { icon } from './adminIcons.ts'
+import type { IconName } from './adminIcons.ts'
+import { activityView } from './adminActivity.ts'
+import { bankView } from './adminBank.ts'
+import { banksView } from './adminBanks.ts'
+import { adminsView } from './adminPeople.ts'
+import { settingsView } from './adminSettings.ts'
+import { button, errorBanner } from './adminUi.ts'
 
 const app = document.getElementById('app')!
+const NAV: { path: string; label: string; icon: IconName }[] = [
+  { path: 'banks', label: 'Banks', icon: 'account_balance' }, { path: 'settings', label: 'Settings', icon: 'settings' },
+  { path: 'admins', label: 'Admins', icon: 'group' }, { path: 'activity', label: 'Activity', icon: 'history' },
+]
+const wordmark = () => el('div', { className: 'brand' }, el('span', { className: 'brand-mark' }, icon('mic', 18)), el('span', { className: 'brand-name', textContent: 'Sathi' }), el('span', { className: 'brand-tag', textContent: 'Admin' }))
 
-function loginView() {
-  const error = el('div')
-  const email = el('input', { type: 'email', id: 'login-email', autocomplete: 'username', required: true })
+function loginView(note = '') {
+  app.className = ''
+  document.title = 'Sign in · Sathi admin'
+  const email = el('input', { type: 'email', id: 'login-email', autocomplete: 'username', required: true, autofocus: true })
   const password = el('input', { type: 'password', id: 'login-password', autocomplete: 'current-password', required: true })
-  const form = el('form', { className: 'card' },
-    el('h2', { textContent: 'Sign in' }),
-    el('label', { htmlFor: email.id, textContent: 'Email' }), email,
-    el('label', { htmlFor: password.id, textContent: 'Password' }), password,
-    el('button', { type: 'submit', textContent: 'Sign in' }), error)
+  const error = el('div', { className: 'login-error' })
+  const submit = button('Sign in', 'primary wide')
+  submit.type = 'submit'
+  const form = el('form', { className: 'login-card' }, wordmark(),
+    el('h1', { textContent: 'Sign in' }),
+    el('p', { className: 'sub', textContent: 'Sathi is a voice helper that bank websites add to their pages. This is where you manage the banks it serves.' }),
+    ...(note ? [el('p', { className: 'login-note', role: 'status', textContent: note })] : []),
+    el('div', { className: 'field' }, el('label', { htmlFor: email.id, textContent: 'Email' }), email),
+    el('div', { className: 'field' }, el('label', { htmlFor: password.id, textContent: 'Password' }), password),
+    error, submit)
+  form.noValidate = true
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
+    error.replaceChildren()
+    if (!email.value || !password.value) return void error.replaceChildren(errorBanner('Enter your email and password.'))
+    submit.disabled = true
     const { status, data } = await call('login', { email: email.value, password: password.value })
+    submit.disabled = false
     if (status === 200) return void start()
-    error.replaceChildren(say(status === 401 ? 'Wrong email or password.' : why(data)))
+    error.replaceChildren(errorBanner(status === 401 ? 'Wrong email or password.' : why(data)))
   })
-  app.replaceChildren(el('h1', { textContent: 'Sathi admin' }), form)
+  app.replaceChildren(el('div', { className: 'login' }, form))
 }
 
-async function mainView() {
-  const { status, data } = await call('banks')
+function shell(me: string) {
+  app.className = 'app'
+  const content = el('main', { id: 'content', className: 'content', tabIndex: -1 })
+  const links = NAV.map((item) => el('a', { className: 'nav-link', href: `#/${item.path}` }, icon(item.icon, 20), el('span', { textContent: item.label })))
+  const toggle = el('button', { type: 'button', className: 'icon-btn menu-btn', ariaLabel: 'Menu' }, icon('menu', 24))
+  toggle.setAttribute('aria-expanded', 'false')
+  toggle.setAttribute('aria-controls', 'nav')
+  const side = el('div', { className: 'side', id: 'nav' },
+    el('nav', { ariaLabel: 'Main' }, ...links),
+    el('div', { className: 'who' }, el('span', { className: 'avatar', textContent: me.charAt(0).toUpperCase() }),
+      el('span', { className: 'who-email', title: me, textContent: me }),
+      el('button', { type: 'button', className: 'icon-btn', ariaLabel: 'Sign out', title: 'Sign out', onclick: async () => { await call('logout', {}); loginView() } }, icon('logout', 20))))
+  const setMenu = (open: boolean) => { app.classList.toggle('menu-open', open); toggle.setAttribute('aria-expanded', String(open)) }
+  toggle.addEventListener('click', () => setMenu(!app.classList.contains('menu-open')))
+  side.addEventListener('click', (event) => { if ((event.target as HTMLElement).closest('a')) setMenu(false) })
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && app.classList.contains('menu-open')) { setMenu(false); toggle.focus() } })
+
+  let first = true
+  const route = () => {
+    const [, path = 'banks', id] = location.hash.split('/')
+    const view = el('div', { className: 'view' })
+    content.replaceChildren(view)
+    const section = NAV.some((n) => n.path === path) ? path : 'banks'
+    links.forEach((link, i) => { if (NAV[i].path === section) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current') })
+    const label = NAV.find((n) => n.path === section)!.label
+    document.title = `${label} · Sathi admin`
+    if (section === 'banks' && /^\d+$/.test(id ?? '')) void bankView(view, Number(id))
+    else void ({ banks: banksView, settings: settingsView, admins: adminsView, activity: activityView })[section as 'banks'](view)
+    if (!first) content.focus({ preventScroll: true })
+    first = false
+    window.scrollTo(0, 0)
+  }
+  window.onhashchange = route
+  app.replaceChildren(el('a', { className: 'skip', href: '#content', onclick: (event: Event) => { event.preventDefault(); content.focus() }, textContent: 'Skip to content' }),
+    el('header', { className: 'topbar' }, wordmark(), toggle), side, content)
+  route()
+}
+
+async function start() {
+  app.classList.remove('menu-open')
+  const { status, data } = await call('admins')
   if (status === 401) return loginView()
-  if (status !== 200) return void app.replaceChildren(el('h1', { textContent: 'Sathi admin' }), say(why(data)),
-    el('button', { textContent: 'Try again', onclick: start }))
-  const notice = el('div')
-  const reload = () => void mainView()
-  const [{ data: keys }, admins, activity] = await Promise.all([call('status'), adminsSection(notice, reload, loginView), activitySection()])
-  // The connect steps need the public address, which arrives with the status.
-  const parts = banksSection(data.banks as Bank[], String(keys.publicUrl ?? ''), notice, reload)
-  app.replaceChildren(el('h1', { textContent: 'Sathi admin' }),
-    el('p', { className: 'hint', textContent: "Banks that use Sathi. A pairing code is shown once and is spent by the bank's server." }),
-    notice, ...parts, statusSection(keys), admins, activity,
-    el('button', { className: 'quiet', textContent: 'Sign out', onclick: async () => { await call('logout', {}); loginView() } }))
+  app.className = ''
+  if (status !== 200) return void app.replaceChildren(el('div', { className: 'login' }, el('div', { className: 'login-card' }, wordmark(), errorBanner(why(data), () => void start()))))
+  shell(String(data.me ?? ''))
 }
 
-const start = () => void mainView()
-start()
+window.addEventListener('sathi-signed-out', (event) => {
+  window.onhashchange = null
+  loginView((event as CustomEvent<string | undefined>).detail ?? 'You were signed out. Sign in again.')
+})
+void start()

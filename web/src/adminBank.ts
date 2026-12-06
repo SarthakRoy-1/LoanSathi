@@ -1,0 +1,174 @@
+// One bank: connect steps, settings, journey pack and the danger zone.
+import { el } from './dom.ts'
+import { call, why } from './adminCall.ts'
+import type { Result } from './adminCall.ts'
+import { icon } from './adminIcons.ts'
+import type { Bank } from './adminBanks.ts'
+import { clock, timeEl } from './adminTime.ts'
+import { button, codeBlock, confirmDialog, copyButton, emptyState, errorBanner, failField, field, pill, skeleton, stopOnError, switchRow, tabs, toast } from './adminUi.ts'
+
+type Settings = { voice: boolean; lang: string; helpline: string; name: string }
+const TEN_MINUTES = 10 * 60_000
+
+/** A list of what the server did not accept, one line each. */
+const problems = (lines: string[]) => el('div', { className: 'problems', role: 'alert' }, el('strong', { textContent: lines.length > 1 ? `${lines.length} things to fix` : 'One thing to fix' }),
+  el('ul', {}, ...lines.map((line) => el('li', { textContent: line }))))
+
+function connectPanel(bank: Bank, publicUrl: string) {
+  const envLines = `SATHI_URL=${publicUrl}\nSATHI_SITE_ID=${bank.id}\nSATHI_PAIRING_CODE=<paste the code from step 2>`
+  const script = `<script src="${publicUrl}/sathi.js" data-token="PAGE_TOKEN" defer></script>`
+
+  const box = el('div', { className: 'code-box', hidden: true })
+  let timer = 0
+  const showCode = (code: string) => {
+    window.clearInterval(timer)
+    const expires = Date.now() + TEN_MINUTES
+    const left = el('span', { className: 'countdown', textContent: clock(TEN_MINUTES) })
+    const copy = copyButton(() => code)
+    box.replaceChildren(
+      el('p', { className: 'code-label', textContent: 'Pairing code' }),
+      el('div', { className: 'code-row' }, el('output', { className: 'code-value', textContent: code }), copy),
+      el('p', { className: 'code-note' }, icon('warning', 16), el('span', { textContent: 'Shown once. Copy it now.' }),
+        el('span', { className: 'grow' }), document.createTextNode('Expires in '), left))
+    box.hidden = false
+    timer = window.setInterval(() => {
+      if (!box.isConnected) return window.clearInterval(timer)
+      const remaining = expires - Date.now()
+      if (remaining > 0) return void (left.textContent = clock(remaining))
+      window.clearInterval(timer)
+      box.classList.add('expired')
+      box.replaceChildren(el('p', { className: 'code-note' }, icon('warning', 16), el('span', { textContent: 'That code has expired. Make a new one.' })))
+    }, 1000)
+    box.classList.remove('expired')
+  }
+  const make = button(bank.status === 'waiting' ? 'Make a pairing code' : 'Make a new pairing code', 'primary', async (event) => {
+    const target = event.currentTarget as HTMLButtonElement
+    target.disabled = true
+    const { status, data } = await call(`banks/${bank.id}/code`, {})
+    target.disabled = false
+    if (status !== 200) return toast(why(data), 'error')
+    showCode(String(data.code))
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, 'key')
+
+  const step = (n: number, title: string, text: string, ...body: Node[]) =>
+    el('li', { className: 'step' }, el('span', { className: 'step-n', textContent: String(n) }),
+      el('div', { className: 'step-body' }, el('h3', { textContent: title }), el('p', { className: 'sub', textContent: text }), ...body))
+  return el('ol', { className: 'steps' },
+    step(1, "Add to the bank server's .env", 'Tell the bank server where Sathi is and which bank it is.', codeBlock(envLines)),
+    step(2, 'Make a pairing code', 'The bank server spends it once, within 10 minutes, to get its own key.', make, box),
+    step(3, 'Put the script on each page', 'The bank server asks Sathi for a page token and puts it in place of PAGE_TOKEN.', codeBlock(script)))
+}
+
+function settingsPanel(bank: Bank) {
+  const voice = switchRow('Voice', 'Off means typed questions only.')
+  const lang = el('select', {}, el('option', { value: 'en', textContent: 'English' }), el('option', { value: 'hi', textContent: 'Hindi' }))
+  const helpline = el('input', { maxLength: 80, placeholder: "Empty: the pack's helpline", autocomplete: 'off' })
+  const name = el('input', { maxLength: 30, placeholder: "Empty: the pack's name for Sathi", autocomplete: 'off' })
+  const save = button('Save settings', 'primary')
+  save.type = 'submit'
+  const errors = el('div')
+  const form = el('form', { className: 'form', noValidate: true }, voice.row,
+    field('Default language', lang, 'What Sathi speaks first. Visitors can switch.'),
+    field('Helpline', helpline, 'Shown when Sathi cannot help.'),
+    field('Name shown for Sathi', name),
+    errors, el('div', { className: 'form-foot' }, save))
+  const holder = el('div', {}, skeleton(4))
+  const load = async () => {
+    holder.replaceChildren(skeleton(4))
+    const { status, data } = await call(`banks/${bank.id}/settings`)
+    if (status !== 200) return void holder.replaceChildren(errorBanner(why(data), load))
+    const s = data as unknown as Settings
+    voice.input.checked = s.voice
+    lang.value = s.lang
+    helpline.value = s.helpline
+    name.value = s.name
+    holder.replaceChildren(form)
+  }
+  void load()
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    errors.replaceChildren(); failField(helpline); failField(name)
+    if (helpline.value.length > 80) return failField(helpline, 'Up to 80 characters.'), helpline.focus()
+    if (name.value.length > 30) return failField(name, 'Up to 30 characters.'), name.focus()
+    save.disabled = true
+    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value })
+    save.disabled = false
+    if (status === 200) return toast('Settings saved.')
+    const lines = (data.errors as string[] | undefined) ?? [why(data)]
+    errors.replaceChildren(problems(lines))
+  })
+  return holder
+}
+
+function packPanel(bank: Bank) {
+  const text = el('textarea', { rows: 14, spellcheck: false, className: 'mono', placeholder: '{ "id": "…", … }', ariaLabel: 'Journey pack JSON' })
+  const picked = el('span', { className: 'muted', textContent: 'No file chosen' })
+  const input = el('input', { type: 'file', accept: '.json,application/json', hidden: true })
+  const choose = button('Choose a .json file', 'ghost', () => input.click(), 'upload_file')
+  const errors = el('div')
+  const save = button('Save pack', 'primary')
+  save.type = 'submit'
+  input.addEventListener('change', () => {
+    const file = input.files?.[0]
+    if (!file) return
+    if (file.size > 500_000) return void errors.replaceChildren(problems(['That file is over 500 KB. A journey pack is smaller than that.']))
+    const reader = new FileReader()
+    reader.onload = () => { text.value = String(reader.result ?? ''); picked.textContent = file.name; errors.replaceChildren() }
+    reader.onerror = () => errors.replaceChildren(problems(['That file could not be read.']))
+    reader.readAsText(file)
+  })
+  const form = el('form', { className: 'form', noValidate: true },
+    el('p', { className: 'sub', textContent: "The journey pack holds the bank's steps, wording and figures. It is checked before it is kept, and saving replaces the old one." }),
+    el('div', { className: 'file-row' }, choose, picked, input), text, errors, el('div', { className: 'form-foot' }, save))
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    errors.replaceChildren()
+    if (!text.value.trim()) return void errors.replaceChildren(problems(['Choose a file or paste the pack first.']))
+    try { JSON.parse(text.value) } catch (error) { return void errors.replaceChildren(problems([`That is not valid JSON: ${(error as Error).message}`])) }
+    save.disabled = true
+    const { status, data } = await call(`banks/${bank.id}/pack`, { pack: text.value })
+    save.disabled = false
+    if (status === 200) return toast('Journey pack saved.')
+    errors.replaceChildren(problems((data.errors as string[] | undefined) ?? [why(data)]))
+  })
+  return form
+}
+
+function dangerPanel(bank: Bank, reload: (ok: string) => void) {
+  const row = (title: string, text: string, label: string, confirmTitle: string, confirmText: string, path: string, ok: string) =>
+    el('div', { className: 'danger-row' }, el('div', {}, el('h3', { textContent: title }), el('p', { className: 'sub', textContent: text })),
+      button(label, 'danger', async () => {
+        if (!(await confirmDialog(confirmTitle, confirmText, label))) return
+        const { status, data } = await call(`banks/${bank.id}/${path}`, {})
+        if (status !== 200) return toast(why(data), 'error')
+        reload(ok)
+      }))
+  return el('div', { className: 'danger-zone' },
+    row('Disconnect', "Ends the connection. The bank's key and page tokens stop working until it pairs again with a new code.", 'Disconnect',
+      `Disconnect ${bank.name}?`, 'Its key stops working until it pairs again.', 'disconnect', 'Bank disconnected.'),
+    row('Disable', 'Sathi stops on this bank\'s pages. A new pairing code turns it back on.', 'Disable',
+      `Disable ${bank.name}?`, 'Sathi stops on its pages until you make a new pairing code.', 'disable', 'Bank disabled.'))
+}
+
+export async function bankView(view: HTMLElement, id: number) {
+  const back = el('a', { className: 'crumb', href: '#/banks' }, icon('arrow_back', 16), document.createTextNode('Banks'))
+  const draw = async (ok = '') => {
+    view.replaceChildren(back, skeleton(5))
+    const [banks, keys] = await Promise.all([call('banks'), call('status')]) as Result[]
+    if (stopOnError(view, back, [banks, keys], () => void draw(), why)) return
+    const bank = (banks.data.banks as Bank[]).find((b) => b.id === id)
+    if (!bank) return void view.replaceChildren(back, emptyState('account_balance', 'Bank not found', 'It may have been removed.', el('a', { className: 'btn primary', href: '#/banks', textContent: 'All banks' })))
+    const head = el('div', { className: 'page-head' }, el('div', {},
+      el('div', { className: 'title-row' }, el('h1', { textContent: bank.name }), pill(bank.status)),
+      el('p', { className: 'sub' }, el('span', { className: 'mono', textContent: bank.origin }), document.createTextNode(` · site ${bank.id} · paired `),
+        bank.paired ? timeEl(bank.paired) : document.createTextNode('not yet'))))
+    view.replaceChildren(back, head, el('div', { className: 'card' }, tabs([
+      { id: 'connect', label: 'Connect', panel: connectPanel(bank, String(keys.data.publicUrl ?? '')) },
+      { id: 'settings', label: 'Settings', panel: settingsPanel(bank) },
+      { id: 'pack', label: 'Journey pack', panel: packPanel(bank) },
+      { id: 'danger', label: 'Danger zone', panel: dangerPanel(bank, (message) => void draw(message)) }])))
+    if (ok) toast(ok)
+  }
+  await draw()
+}

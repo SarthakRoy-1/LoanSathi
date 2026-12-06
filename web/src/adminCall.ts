@@ -1,5 +1,4 @@
-// What the admin pages share: calling the admin API and showing what came back. Text goes in with textContent only.
-import { el } from './dom.ts'
+// What the admin pages share: calling the admin API and turning its error codes into plain words.
 
 export type Result = { status: number; data: Record<string, unknown> }
 
@@ -8,6 +7,8 @@ export async function call(path: string, body?: unknown): Promise<Result> {
     const response = await fetch(`/api/admin/${path}`, body === undefined
       ? undefined
       : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    // A lost session anywhere sends the person back to the sign-in screen.
+    if (response.status === 401 && path !== 'login') window.dispatchEvent(new Event('sathi-signed-out'))
     return { status: response.status, data: await response.json().catch(() => ({})) }
   } catch {
     return { status: 0, data: { error: 'offline' } }
@@ -26,14 +27,3 @@ const WHY: Record<string, string> = {
 }
 export const why = (data: Record<string, unknown>) =>
   (data.errors as string[] | undefined)?.join('; ') ?? WHY[String(data.error)] ?? 'That did not work. Try again.'
-
-export const say = (text: string, cls = 'error') => el('p', { className: cls, textContent: text, role: cls === 'error' ? 'alert' : 'status' })
-
-/** Asks first, then runs: for anything that ends something. */
-export const sure = (question: string, run: () => unknown) => () => { if (confirm(question)) void run() }
-
-/** A labelled box. */
-export const field = (label: string, input: HTMLElement) => {
-  input.id = input.id || `f${Math.random().toString(36).slice(2)}`
-  return el('div', {}, el('label', { htmlFor: input.id, textContent: label }), input)
-}

@@ -111,3 +111,13 @@ Phone first: one column, at most 430px wide, centred. From 960px every screen fi
 | Small | 14 / 22 | 400 |
 
 Use `rem` units. Never below 14px. Line height stays generous for Devanagari marks. Format amounts as ₹1,25,000.
+
+## 10. Admin console (2026-12-07)
+
+The admin site (`web/index.html`, `web/src/admin*.ts`, `admin.css`) is a separate, quiet B2B look, not the bank look above. English only. System font stack, no external fonts or icons. Light and dark follow `prefers-color-scheme`.
+
+- **Shell:** 248px sidebar (Sathi mark, Banks, Settings, Admins, Activity, signed-in email, sign out). Under 900px it becomes a 56px top bar with a menu button. Hash routes: `#/banks`, `#/banks/ID`, `#/settings`, `#/admins`, `#/activity`.
+- **Tokens (CSS variables in `admin.css`):** `--bg #f4f6f8`, `--surface #fff`, `--ink #0f172a`, `--muted #566074`, `--line #e2e6ec`, `--accent #0f766e` (same teal as `--color-primary`), `--danger #b42318`; status pills use `--ok-*`, `--warn-*`, `--off-*` pairs. Dark values sit in the media query. Radius 9px controls, 10px inputs and 14px cards. Focus ring 2px `--focus`.
+- **Pieces (`adminUi.ts`):** buttons (primary, ghost, danger, small), pills, switch, fields with inline errors, `<dialog>` modals (Esc closes, focus returns), confirm dialog, toasts (`role=status`), tabs (arrow keys), skeletons, empty states, error banner with retry, code block with copy.
+- **Icons:** Google Material Symbols (Apache 2.0), path data copied into `adminIcons.ts` and built with `createElementNS`.
+- **Rules kept:** `textContent` only, no inline styles or scripts, touch targets 44px on narrow screens, `prefers-reduced-motion` respected.

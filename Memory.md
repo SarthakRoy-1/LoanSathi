@@ -130,3 +130,5 @@ Not needed before building starts. Once it does, **update this after every task*
 ## Confirmed
 
 - 2026-11-27: Round 1 complete (3 of 3); Round 2 build requirements recorded in CONTEXT.md
+
+- 2026-12-07: admin site redesigned as an app shell (sidebar, bank list and detail tabs, dialogs, toasts, Material Symbols icons, light and dark, mobile layout); same API; 505 tests. Checked in a real browser at 1440, 768 and 390px. Not pushed.
