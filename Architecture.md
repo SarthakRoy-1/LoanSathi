@@ -72,6 +72,8 @@ Sign up and sign in (`login.ts`, `authRules.ts`, `server/auth.ts`): email or mob
 
 Sathi on bank pages (`sathi/bankVoice.ts`): a pure function matches the words against `bankVoice` phrases in the journey pack, in a fixed order of topics, and returns the page to open, a sentence built from the account, and the part to light up. It returns no actions, so nothing there can be pressed or changed, and any waiting "yes" is dropped. Words with OTP, PIN, password or CVV are masked and answered with a warning. Unmatched words go to the loan conversation on home only.
 
+Banks as customers (`server/tenants.ts`, started 2026-12-07, owner's plan: Sathi is a B2B service): each bank is registered with a name and its web address. The admin makes a one-time pairing code (only its hash is kept, valid 10 minutes, ten wrong tries a minute stops guessing); the bank's server spends it from its registered address and receives a key that is worked out from a master secret and a counter, so no key is stored. The bank's server signs a request with that key to get a page token (15 minutes, checked against the page's web address). A key lives only on the bank's server, never in its pages. Disconnecting, disabling or pairing again changes the counter and ends the old key and tokens. Not yet built: the admin site, the embeddable script, per-bank packs.
+
 ### Journey pack shape
 
 ```json
