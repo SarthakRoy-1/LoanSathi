@@ -25,7 +25,7 @@ After each task, update Memory.md.
 | `@anthropic-ai/sdk` | Claude calls, server side only |
 | Web Speech API | Keyless speech |
 | Vitest | Tests |
-| Inline Phosphor duotone SVGs, Microsoft Fluent 3D pictures (both MIT, files in the repo) | Icons and pictures |
+| Google Material Symbols (fonts.google.com/icons, Apache 2.0) saved as SVG files in the repo for anything new; existing inline Phosphor duotone SVGs and Microsoft Fluent 3D pictures (MIT) stay | Icons and pictures |
 
 Pin exact versions and commit the lockfile. Ask before adding any other dependency.
 

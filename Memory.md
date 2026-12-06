@@ -115,6 +115,7 @@ Not needed before building starts. Once it does, **update this after every task*
 | 2026-11-29 | Sample score meter animates once per application (about 2 s), skipped for reduced motion | User asked |
 | 2026-11-29 | "ok", "sure", "go ahead", "ठीक है", "ঠিক আছে" and similar count as yes (user asked; loosens the earlier rule). A no word anywhere still wins; questions, hesitations and silence are not yes | Users answer this way |
 | 2026-11-30 | "That's fine", "I'm ready", "that's right" and their Hindi forms count as yes, as whole replies only (user asked) | Users answer this way |
+| 2026-12-07 | Kiranpath is kept apart from Sathi: its own folder `Desktop/Kiranpath`, own git, port 3001; Sathi stays on 3000. Kiranpath still carries its own copy of the Sathi widget until the embeddable script exists; Kiranpath files are not yet removed from this repo (needs the owner's OK). New icons and symbols come from Google Material Symbols (fonts.google.com/icons), saved as SVG files in the repo, not loaded from Google at run time (user asked; replaces Phosphor for new work) | Banks are separate customers of Sathi |
 
 ## Known problems
 
