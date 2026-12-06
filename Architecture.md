@@ -126,26 +126,30 @@ Sathi/
   docker-compose.yml  Dockerfile  .env.example  .gitignore  .dockerignore
   README.md  PartnerBrief.md  PRD.md  Architecture.md  Agents.md  Phases.md  Design.md  Memory.md
   server/
-    index.ts              # opens data/sathi.db, makes the first admin from .env, starts the server
-    app.ts                # static files, security headers, hands /api/ requests to the handlers
-    tenants.ts            # banks: one-time pairing code, key worked out from the master secret, page tokens, packs
-    sathiApi.ts           # what a bank's server and pages call: /api/sathi/pair, /token, /pack
-    admin.ts              # admin sign-in and bank management: /api/admin/*
+    index.ts              # opens data/sathi.db, checks SATHI_PUBLIC_URL, makes the first admin from .env, starts the server
+    app.ts                # static files (admin site and dist/sathi.js), security headers, hands /api/ requests to the handlers
+    config.ts             # the public address (validated) and which keys are set (never their values)
+    tenants.ts            # banks: one-time pairing code, key worked out from the master secret, page tokens, packs, settings
+    sathiApi.ts           # what a bank's server and pages call: /api/sathi/pair, /token, /pack (pack and settings)
+    admin.ts              # admin sign-in, banks, settings, status, admins, password, activity: /api/admin/*
+    activity.ts           # the log of admin actions (kind of action and bank number only)
   web/
     index.html            # the admin site
     src/
-      admin.ts  admin.css # admin page: banks, pairing codes, packs
-      journey.ts          # pack types and validation (also used by the server)
-      account.ts          # sample account shape the bank voice still reads; goes when sathi.js reads pages
+      admin.ts  adminCall.ts  adminBanks.ts  adminPeople.ts  admin.css   # admin page: sign-in, banks, status, admins, activity
+      journey.ts          # pack types, the optional site section, validation (also used by the server)
       dom.ts  icons.ts  idle.ts
-      sathi/              # voice engine for the coming sathi.js: speech, plain, capture, numbers,
-                          # brain, bankVoice, session, guard, confirm, actions, widget
+      embed/              # sathi.js: main.ts (reads its own script tag, fetches the pack), panel.ts (button and card in a Shadow DOM),
+                          # siteVoice.ts (what was said to a reply), page.ts (open a page, read text, find an element), embed.css
+      sathi/              # speech, plain, numbers, match, text, brain, capture, session, guard, confirm: shared with the loan conversation
     public/
       journey.json        # sample pack used by the tests
   tests/
 ```
 
-The admin and bank handlers each answer only their own `/api/` prefix and return false otherwise, so `index.ts` chains them.
+`vite build` makes the admin site and `vite build --mode embed` adds `dist/sathi.js`: one classic script (IIFE) with a fixed name, its CSS inside it, loaded by a plain script tag on a bank's page. The admin and bank handlers each answer only their own `/api/` prefix and return false otherwise, so `index.ts` chains them. The server needs only `server/` and `web/src/journey.ts` at run time.
+
+On a bank page: the script finds Sathi's address from its own `src`, fetches `/api/sathi/pack` with the page token (CORS answers only the bank's registered address), and mounts. Pages are opened with a hash change or a same-site path (a pending note in `sessionStorage` names the figure to show after a load); figures are read with `textContent`; buttons are lit by a box drawn in the Shadow DOM. Nothing on the bank's page is clicked or typed into.
 
 ## 4. Tech stack
 

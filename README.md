@@ -14,27 +14,31 @@ Without Docker (Node 22.18 or newer): `npm ci`, `npm run build`, `npm start`.
 
 Before the first start, copy `.env.example` to `.env` and set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more). The first admin is made from these on start; no web page can make one. Then open http://localhost:3000 and sign in.
 
+**Its public address.** Set `SATHI_PUBLIC_URL` (for example `https://sathi.example`) to the address bank pages will load Sathi from. It must be https (http only for localhost) and Sathi refuses to start if it is not. The admin site shows it in each bank's "Connect steps", and `https://sathi.example/sathi.js` is the script a bank page loads. Left empty it is `http://localhost:PORT`. Behind a proxy or host that ends TLS, keep `HOST=0.0.0.0` and let the proxy forward to Sathi's port; Sathi itself speaks plain http.
+
 ## What is built
 
 | Part | What it does |
 |---|---|
-| Admin site (`/`) | Sign in; add a bank by name and exact web address; make a one-time pairing code (shown once, valid 10 minutes); upload the bank's journey pack (checked before it is kept); disconnect or disable a bank (a new code undoes a disable) |
-| Bank API (`/api/sathi/`) | `pair`: the bank's server spends the code and gets a key. `token`: the bank's server signs a request with the key and gets a 15-minute page token. `pack`: a page with a token fetches its bank's pack |
-| Voice engine (`web/src/sathi/`) | Understands hesitant speech, Indian number words and yes/no, and answers from the pack. The safety gate (`guard.ts`, `confirm.ts`) decides what Sathi may do |
+| Admin site (`/`) | Sign in; add a bank by name and exact web address; make a one-time pairing code (shown once, valid 10 minutes); upload the bank's journey pack (checked before it is kept); disconnect or disable a bank (a new code undoes a disable); per bank: the connection steps to give its developer, and settings (voice on or off, first language, helpline, name). Also: whether the Sarvam and OpenRouter keys are set (never their values), adding and removing admins, changing your own password, and the last 100 actions |
+| Bank API (`/api/sathi/`) | `pair`: the bank's server spends the code and gets a key. `token`: the bank's server signs a request with the key and gets a 15-minute page token. `pack`: a page with a token fetches its bank's pack and settings |
+| `sathi.js` (`/sathi.js`) | The one script a bank page loads: `<script src="https://SATHI/sathi.js" data-token="PAGE_TOKEN" defer></script>`. It shows Sathi inside a Shadow DOM. Sathi opens the pack's pages, reads its figures aloud and lights up its buttons. It never clicks or types on the page and stops listening on password and OTP boxes. Keyless: browser speech and typed questions |
+| Voice engine (`web/src/sathi/`, `web/src/embed/`) | Browser speech, hesitant-speech clean-up, Indian number words, yes/no, and matching what was said against the pack's `site` section. `guard.ts` and `confirm.ts` still gate the loan-form conversation (`session.ts`), which `sathi.js` does not use yet |
 
 How a bank connects is written for bank developers in `PartnerBrief.md`.
 
 ## Not built yet
 
-- The script a bank page loads to show Sathi (`sathi.js`). Until then the voice engine runs in tests only.
-- Speech and language model through Sarvam and OpenRouter (keys go in `.env`, server side only).
-- Admin settings, activity log, and adding or removing admins after the first.
+- Speech and language model through Sarvam and OpenRouter (keys go in `.env`, server side only). The admin site only shows whether the keys are set.
+- The loan-form conversation ("do it for me") on a bank's pages: `sathi.js` helps with pages, figures and buttons only.
+- Dragging the Sathi button, and a real microphone test on a bank page (only typed questions were tried).
 
 ## Safety
 
 - The key a bank gets lives only on the bank's server. Only a hash of a pairing code is kept, and no key is stored: keys are worked out from a secret in Sathi's database.
 - A page token works only from the bank's registered address, and stops when the bank is disconnected or disabled.
 - Admin passwords are kept as salted scrypt hashes. The sign-in cookie cannot be read by the page, is sent only to Sathi's own site, and ends after 15 idle minutes. Five wrong passwords lock that email for 15 minutes.
+- On a bank's page Sathi can only open a page of the pack's own site, read the text of a listed element, and draw a box over it. The script has no click or typing code, and a test fails if one is added. Its look is in a Shadow DOM; it needs no inline styles, so a bank's `style-src` need not change.
 - A pack cannot unlock what Sathi must never do: OTP, PIN, password, consent, mandate, e-sign and money buttons stay the customer's own, whatever the pack says.
 
 ## Tests

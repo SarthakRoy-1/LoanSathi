@@ -2,12 +2,12 @@
 
 You are helping build **demo bank websites** for a hackathon finale (13 Dec 2026). Another team member owns **Sathi**, a voice assistant sold to banks as a B2B service. You do **not** build Sathi and you do **not** have its code. Each demo bank is its own site, in its own folder or repository, with its own layout. Sathi connects to it from outside, the way it would connect to a real bank.
 
-Read the whole file before you start. Anything marked **provisional** is not built yet on the Sathi side; do not guess it, leave a clearly marked place for it.
+Read the whole file before you start. Everything here is built and tested on the Sathi side.
 
 ## 1. What you build, per bank
 1. **A bank website** with its own look and layout (different from the other demo banks), phone and laptop. All data is made up. A visible "Prototype" label on every page and a note that nothing is real. No real bank names, logos, Aadhaar, PAN or account numbers.
 2. **A small server** (Node is fine) that serves the site and holds the Sathi key. A static-only site cannot hold the key, because anything in a web page can be read by any visitor.
-3. **A journey pack** (`journey.json`): the description of the bank that Sathi loads (see section 4).
+3. **A journey pack** (`journey.json`): the description of the bank that Sathi loads, including its `site` section (see section 4).
 4. **A `.env`** with the Sathi connection values (section 5). `.env` is never committed; commit a `.env.example` with the names only.
 
 ## 2. Rules for the site (Sathi depends on these)
@@ -40,43 +40,117 @@ Rules the validator enforces (a bad pack is rejected with a clear message):
 
 A full working example is in the Sathi owner's repo (`web/public/journey.json`) and in `BankPartnerGuide.md`, which explains the pack field by field. Ask the owner for a copy of both. They are reference only; do not copy Kiranpath's look.
 
-**Provisional: readable figures for outside banks.** Sathi cannot read your bank's database. For each page, also list the elements whose text may be read aloud, in a file `readables.json`:
-`[{ "page": "bills", "selector": "#power-amount", "label": { "hi": "...", "en": "..." } }]`. The owner will confirm the final format; write it now so it is ready.
-
-Loan figures (EMI, fees, GST, the lending limit) come only from the numbers in `terms`, never from a model. Give real-looking made-up numbers there, and show the same ones on screen.
-
-## 5. Connecting to Sathi (provisional, owner is building it)
-The bank keeps these in its **`.env`** (names fixed, values from the Sathi admin site):
+**Readable figures, pages and buttons: the `site` section.** Sathi cannot read your bank's database, so the pack says what is on your pages. Add one `site` section to `journey.json` (it replaces the proposed `readables.json`):
+```json
+"site": {
+  "pages": [
+    { "id": "bills", "path": "/#bills", "title": { "hi": "बिल", "en": "Bills" },
+      "phrases": { "hi": ["बिल"], "en": ["bills", "my bills"] } }
+  ],
+  "readables": [
+    { "page": "bills", "selector": "#power-due", "label": { "hi": "बिजली का बिल", "en": "Electricity bill" },
+      "phrases": { "hi": ["बिजली"], "en": ["power bill"] } }
+  ],
+  "buttons": [
+    { "page": "bills", "selector": "#pay-power", "label": { "hi": "बिजली बिल भरें", "en": "Pay electricity bill" } }
+  ],
+  "protect": ["#otp"]
+}
 ```
-SATHI_URL=            # where Sathi runs, for example http://localhost:3000
+- A **page** has an `id`, a `path` and a `title` and `phrases` in both languages. `path` is a hash on the page that is open (`"#bills"`), a path on your own site (`"/cards"`), or both (`"/#bills"`). **Never another site**: the validator refuses it, and Sathi checks again before it moves.
+- A **readable** is a figure Sathi may read aloud. Sathi opens its `page` and reads the **text** of the element. `selector` is `#` plus a stable id, nothing else (no classes, no `a, b`).
+- A **button** is something Sathi may **light up and point at**. Sathi never presses it, whatever it is. A control not listed here is customer-only too.
+- `label` is both the name shown and, with `phrases`, what people say to ask for it. `phrases` on readables and buttons is optional; give more words people really use.
+- `protect` lists extra boxes (an OTP box, a PIN box) where Sathi stops listening. Password boxes and `autocomplete="one-time-code"` boxes are always protected.
+- The page must be showing when Sathi looks: Sathi waits up to 2 seconds for the element to appear after it opens the page.
+- A pack that has a `site` section needs only `bankVoice.secret` from the `bankVoice` list. It also needs these `ui` texts (the sample pack has them all): `sathiName`, `sathiOpen`, `sathiClose`, `mic`, `typeLabel`, `send`, `privacy`, `heard`, `ready`, `listening`, `speaking`, `paused`, `micDenied`, `micUnavailable`, `tapMic`, `noMatch`, `noVoice`, `didNotHear`, `helpline`, `greeting`, `bvHint`, `bvYourPress`, `bvSecret`, `otpWarning`, `language`, `youTap`, `siteOpen` (uses `{page}`), `siteRead` (uses `{label}` and `{value}`), `siteMissing`.
+
+Loan figures (EMI, fees, GST, the lending limit) come only from the numbers in `terms`, never from a model. Give real-looking made-up numbers there, and show the same ones on screen. The loan form conversation is not part of `sathi.js` yet: Sathi on your site helps with pages, figures and buttons only.
+
+## 5. Connecting to Sathi
+The bank keeps these in its **`.env`** (names fixed, values from the Sathi admin site, which also shows them for your bank under "Connect steps"):
+```
+SATHI_URL=            # Sathi's public address, for example https://sathi.example (http://localhost:3000 on a laptop)
 SATHI_SITE_ID=        # number the admin site shows for this bank
 SATHI_PAIRING_CODE=   # one-time code from the admin site, valid 10 minutes
 ```
-How it works (this part is built and tested on the Sathi side):
+How it works:
 1. The admin registers the bank with its **exact web address** (an origin such as `https://bank-one.example` or `http://localhost:3001`, no path). Plain http is allowed only for localhost.
 2. The admin makes a one-time code. The bank puts it in `.env` and starts its server.
 3. The bank's **server** spends the code **from the registered address** and receives a **key**. It saves the key in a local file (gitignored) so a restart does not need a new code. If the file is lost, ask the admin for a new code.
-4. To show Sathi on a page, the bank's server asks Sathi for a **page token** (valid 15 minutes). The request carries a timestamp in milliseconds, a body, and a signature: `HMAC-SHA256(key, "<timestamp>.<body>")`, hex. The timestamp must be within 5 minutes of Sathi's clock.
-5. The page loads Sathi's script and gives it the token. Tokens work only from the registered address and stop when the bank is disconnected or disabled.
+4. For each page that shows Sathi, the bank's server asks Sathi for a **page token** (valid 15 minutes) and puts it in the page.
+5. The page loads `sathi.js` from Sathi. Tokens work only from the registered address and stop when the bank is disconnected or disabled.
 
 The key stays on the server. **Never put the key or the code in a page, a log or git.**
 
-**Provisional, do not invent:** the exact HTTP addresses for pairing and tokens (`/api/...`), the script address and its attributes, and a ready-made connector snippet. The owner will send the snippet; leave a `// SATHI CONNECTOR GOES HERE` placeholder in the server and a `<!-- SATHI SCRIPT TAG GOES HERE -->` in the page template. Allow the Sathi address in the site's security headers (script and connections) and allow the microphone for your own pages (`Permissions-Policy: microphone=(self)`).
+**The two calls** (both `POST`, JSON, up to 2 KB):
+- `POST {SATHI_URL}/api/sathi/pair` with `{ "code": "...", "origin": "https://bank-one.example" }` gives `{ "siteId": 1, "key": "..." }`. A wrong code, an expired code or a wrong origin all give 400. Too many tries gives 429.
+- `POST {SATHI_URL}/api/sathi/token` with `{ "siteId": 1, "stamp": "<ms since 1970>", "body": "{}", "signature": "<hex>" }` gives `{ "token": "...", "expires": <ms> }`. `signature` is the hex of `HMAC-SHA256(key, stamp + "." + body)`. `stamp` must be within 5 minutes of Sathi's clock. A wrong signature gives 401.
+
+**The connector** (Node 22, no packages). Save as `sathi.js` in your server, call `await pairIfNeeded()` once at start, and `await pageToken()` for each page:
+```js
+import { createHmac } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+
+const { SATHI_URL, SATHI_SITE_ID, SATHI_PAIRING_CODE } = process.env
+const ORIGIN = 'https://bank-one.example' // exactly the address the admin registered
+const KEY_FILE = '.sathi-key'             // add this name to .gitignore
+let key = existsSync(KEY_FILE) ? readFileSync(KEY_FILE, 'utf8').trim() : ''
+const post = (path, body) => fetch(`${SATHI_URL}/api/sathi/${path}`, {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+})
+
+export async function pairIfNeeded() {
+  if (key || !SATHI_PAIRING_CODE) return
+  const response = await post('pair', { code: SATHI_PAIRING_CODE, origin: ORIGIN })
+  if (!response.ok) throw new Error(`Sathi pairing failed (${response.status}); ask the admin for a new code`)
+  key = (await response.json()).key
+  writeFileSync(KEY_FILE, key, { mode: 0o600 })
+}
+
+export async function pageToken() {
+  if (!key) return '' // not paired: the page simply has no Sathi
+  const stamp = String(Date.now())
+  const body = '{}'
+  const signature = createHmac('sha256', key).update(`${stamp}.${body}`).digest('hex')
+  const response = await post('token', { siteId: Number(SATHI_SITE_ID), stamp, body, signature })
+  return response.ok ? (await response.json()).token : ''
+}
+```
+If Sathi is down `pageToken()` fails: catch it and send the page without the script tag. The bank must work without Sathi.
+
+**The script tag**, in every page that should show Sathi, with the token your server just got:
+```html
+<script src="https://sathi.example/sathi.js" data-token="PAGE_TOKEN" defer></script>
+```
+- Use the plain tag above: no `type="module"`, no `async`. Put your server's token in `data-token`; do not build it in the browser.
+- The script takes Sathi's address from its own `src`, so nothing else needs configuring. It shows a round "Sathi" button at the bottom right. Its look is kept inside a Shadow DOM, so your CSS cannot change it and it cannot change yours.
+- If the token is missing, wrong or expired, or Sathi cannot be reached, nothing is shown and one line goes to the browser console. Your page is not affected.
+- A token lasts 15 minutes and is used once, when the page loads. A page left open longer keeps working.
+
+**Security headers on your pages** (replace `https://sathi.example` with Sathi's address):
+- `Content-Security-Policy`: add Sathi's address to `script-src` (to load the script) and to `connect-src` (for the pack request). Nothing else is needed: Sathi adds its look without inline styles, and loads no images, fonts or frames.
+  Example: `script-src 'self' https://sathi.example; connect-src 'self' https://sathi.example`
+- `Permissions-Policy: microphone=(self)` so Sathi can listen. The browser's own speech service does the listening and may send audio to its maker (Google, in Chrome); Sathi says so on screen. If you do not allow the microphone, customers can still type.
+- Sathi sends no cookies and sets none on your site. It keeps one short note in `sessionStorage` while it moves to another of your pages, naming only the page or figure to show next.
+
+**What Sathi does on your pages, in code, whatever the pack says:** it opens the pages the pack lists, reads the text of the listed figures, and lights up listed buttons with a box and "You tap this". It never clicks, never types into anything, and stops listening whenever a password or OTP box has focus. Settings the admin chooses for your bank (voice on or off, first language, helpline, name) reach the page with the pack.
 
 ## 6. Do and do not
 - Do keep each bank's code separate from Sathi's. Do not ask for, copy or change Sathi's code.
 - Do not build voice, AI or a "Sathi" feature into the bank. Your bank must work fully **without** Sathi.
 - Do not add real branding, real data, real payment, or real e-sign claims.
 - Do not commit `.env`, keys, pairing codes or the saved key file.
-- Do not guess any provisional detail above; ask the owner.
+- Do not guess anything this file does not say; ask the owner.
 
 ## 7. Checklist before handing a bank over
 - [ ] Looks clearly different from the other demo banks, on phone and laptop, with a "Prototype" label on every page
 - [ ] Every control has a unique `#id`; each page has its own address
-- [ ] Figures that may be read aloud sit in elements with ids, and are in `readables.json`
+- [ ] Figures that may be read aloud sit in elements with ids, and are in the pack's `site.readables`
 - [ ] Pack validates; every control in the pack exists on the page
 - [ ] Every money, consent, OTP and submit control is `protected`
 - [ ] Hindi and English both read naturally
 - [ ] `.env.example` lists names only; `.env`, key file and codes are gitignored
 - [ ] The bank runs and is fully usable with no Sathi
-- [ ] Tell the owner: the bank's exact web address and port, and where the pack and `readables.json` are
+- [ ] The server sends the CSP and `Permissions-Policy` lines from section 5, and the page works with Sathi's script blocked
+- [ ] Tell the owner: the bank's exact web address and port, and where the pack is
