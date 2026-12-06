@@ -88,6 +88,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-03: on `bank-app`: keyless Sathi on the bank pages (owner: opens pages straight away; only the user presses money and card buttons). Checked by typing in the built-in browser at 1440px (English) and 375px (Hindi); spoken input not tested. Keyed voice and AI (paid) waits for the Round 3 result
 - 2026-12-03: on `bank-app`: in the bank Sathi greets as a general helper and asks about the loan only after the user does (says "loan", "do it for me", "start", or presses the home page's apply-by-speaking button) (owner)
 - 2026-12-07: on `bank-app`: first piece of Sathi as a B2B service: `server/tenants.ts` (bank list, one-time pairing code, bank key, page tokens) with tests. `.env` made with empty key names (owner fills in Sarvam and OpenRouter keys; model `minimax/minimax-m4`, name not yet confirmed on OpenRouter). Next: embeddable script, admin site, per-bank packs (teammate writes the demo banks' packs)
+- 2026-12-07: on `bank-app`: bank-facing HTTP routes (pair, token, pack) in `server/sathiApi.ts`, per-bank pack storage with `validatePack`, wired into `server/index.ts`. Partner brief written in `PartnerBrief.md` (not committed). Next: admin site (register banks, codes, pack upload), then the embeddable script. Port 3000 was held by another process when the preview started, so it ran on 3001
 
 ## In progress
 

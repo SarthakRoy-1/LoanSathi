@@ -74,6 +74,8 @@ Sathi on bank pages (`sathi/bankVoice.ts`): a pure function matches the words ag
 
 Banks as customers (`server/tenants.ts`, started 2026-12-07, owner's plan: Sathi is a B2B service): each bank is registered with a name and its web address. The admin makes a one-time pairing code (only its hash is kept, valid 10 minutes, ten wrong tries a minute stops guessing); the bank's server spends it from its registered address and receives a key that is worked out from a master secret and a counter, so no key is stored. The bank's server signs a request with that key to get a page token (15 minutes, checked against the page's web address). A key lives only on the bank's server, never in its pages. Disconnecting, disabling or pairing again changes the counter and ends the old key and tokens. Not yet built: the admin site, the embeddable script, per-bank packs.
 
+Bank-facing routes (`server/sathiApi.ts`, all JSON, answered before the demo bank's own): `POST /api/sathi/pair` {code, origin} gives {siteId, key}; `POST /api/sathi/token` {siteId, stamp, body, signature} gives a page token, where the signature is HMAC-SHA256 of `stamp.body` with the key, in hex, and the stamp is within five minutes; `GET /api/sathi/pack` with `Authorization: Bearer <token>` returns that bank's journey pack, and CORS allows only the web address the token was made for (the browser's first question is answered for any connected bank's address). A bank's pack is checked by `validatePack` when stored (`setPack`, at most 500 KB) and a refused pack changes nothing. The pack cannot unlock the never-list: `guard.ts` still treats those controls as the user's alone. There is no way yet to register a bank or make a code except in code; the admin site is next.
+
 ### Journey pack shape
 
 ```json

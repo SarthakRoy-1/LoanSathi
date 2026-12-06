@@ -3,12 +3,15 @@
 // are worked out from a master secret and a counter, so no key is stored.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
+import { validatePack } from '../web/src/journey.ts'
+import type { Pack } from '../web/src/journey.ts'
 
 const CODE_MS = 10 * 60_000
 const TOKEN_MS = 15 * 60_000
 const STAMP_MS = 5 * 60_000
 const TRIES = 10
 const TRY_WINDOW_MS = 60_000
+const MAX_PACK = 500_000
 
 export type TenantError = 'badName' | 'badOrigin' | 'badCode' | 'tooManyTries' | 'badSignature'
 export type Status = 'waiting' | 'connected' | 'disabled'
@@ -38,7 +41,7 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS banks (id INTEGER PRIMARY KEY, name TEXT NOT NULL, origin TEXT NOT NULL UNIQUE, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0,
-      code_hash TEXT, code_expires INTEGER NOT NULL DEFAULT 0, paired INTEGER);
+      code_hash TEXT, code_expires INTEGER NOT NULL DEFAULT 0, paired INTEGER, pack TEXT);
   `)
   // The master secret is made on first run and stays in the database.
   const stored = db.prepare("SELECT value FROM meta WHERE name = 'master'").get() as { value: string } | undefined
@@ -104,6 +107,34 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
       const bank = row(Number(id))
       if (!bank || !signature || bank.status !== 'connected' || bank.origin !== origin || bank.version !== Number(version) || Number(expires) < now()) return null
       return same(mac(master, `token:${tokenPart(bank, Number(expires))}`), signature) ? { siteId: bank.id } : null
+    },
+
+    /** True for the web address of a bank that is connected, so a browser's first question can be answered. */
+    knows: (origin: unknown) => typeof origin === 'string' && Boolean(db.prepare("SELECT 1 FROM banks WHERE origin = ? AND status = 'connected'").get(origin)),
+
+    /** Keeps the bank's journey pack if it is sound; otherwise says why not and keeps the old one. */
+    setPack(id: number, text: string): string[] {
+      if (!row(id)) return ['no such bank']
+      if (text.length > MAX_PACK) return ['pack is too large']
+      let pack: Pack
+      try {
+        pack = JSON.parse(text) as Pack
+      } catch {
+        return ['pack is not valid JSON']
+      }
+      let errors: string[]
+      try {
+        errors = validatePack(pack)
+      } catch {
+        return ['pack has the wrong shape']
+      }
+      if (!errors.length) db.prepare('UPDATE banks SET pack = ? WHERE id = ?').run(JSON.stringify(pack), id)
+      return errors
+    },
+
+    pack(id: number): Pack | null {
+      const stored = db.prepare('SELECT pack FROM banks WHERE id = ?').get(id) as { pack: string | null } | undefined
+      return stored?.pack ? (JSON.parse(stored.pack) as Pack) : null
     },
 
     /** Ends the connection: tokens and the key stop working until the bank is paired again. */
