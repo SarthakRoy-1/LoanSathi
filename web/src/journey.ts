@@ -93,7 +93,7 @@ export interface Bank {
   alerts: { title: Text; body: Text }[]
 }
 
-/** One page of a bank's own site. `path` is "#name" or a path on the same site such as "/bills". */
+/** One page of a bank's own site. `path` is "#name", a path on the same site such as "/bills", or both such as "/#bills". */
 export interface SitePage { id: string; path: string; title: Text; phrases: Phrases }
 /** A figure Sathi may read out, or a button it may light up (never press). `selector` is "#id". Phrases default to the label. */
 export interface SiteItem { page: string; selector: string; label: Text; phrases?: Phrases }
@@ -106,7 +106,7 @@ export interface Settings { voice: boolean; lang: Lang; helpline: string; name: 
 /** Texts the embeddable script needs when a pack has a `site` section. */
 export const SITE_UI = ['sathiName', 'sathiOpen', 'sathiClose', 'mic', 'typeLabel', 'send', 'privacy', 'heard', 'ready', 'listening', 'speaking', 'paused', 'micDenied', 'micUnavailable', 'tapMic',
   'noMatch', 'noVoice', 'didNotHear', 'helpline', 'greeting', 'bvHint', 'bvYourPress', 'bvSecret', 'otpWarning', 'language', 'youTap', 'siteOpen', 'siteRead', 'siteMissing'] as const
-const SITE_PATH = /^(#[\w\-/]*|\/(?!\/)[\w\-./~]*)$/
+const SITE_PATH = /^(#[\w\-/]*|\/(?!\/)[\w\-./~]*(#[\w\-/]*)?)$/
 const SITE_SELECTOR = /^#[A-Za-z_][\w-]*$/
 export const isSiteSelector = (value: unknown): value is string => typeof value === 'string' && SITE_SELECTOR.test(value)
 

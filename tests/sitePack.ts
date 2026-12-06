@@ -1,0 +1,21 @@
+// A made-up bank pack with a site section, for the tests: the sample pack plus the pages, figures and buttons of a small site.
+import { readFileSync } from 'node:fs'
+import type { Pack } from '../web/src/journey.ts'
+
+export function sitePack(): Pack {
+  const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+  pack.site = {
+    pages: [
+      { id: 'home', path: '#home', title: { hi: 'होम', en: 'Home' }, phrases: { hi: ['होम'], en: ['home'] } },
+      { id: 'bills', path: '/#bills', title: { hi: 'बिल', en: 'Bills' }, phrases: { hi: ['बिल'], en: ['bills', 'my bills'] } },
+      { id: 'cards', path: '/cards', title: { hi: 'कार्ड', en: 'Cards' }, phrases: { hi: ['कार्ड'], en: ['cards', 'my card'] } },
+    ],
+    readables: [
+      { page: 'home', selector: '#balance', label: { hi: 'बैलेंस', en: 'Balance' } },
+      { page: 'bills', selector: '#power-due', label: { hi: 'बिजली का बिल', en: 'Electricity bill' }, phrases: { hi: ['बिजली'], en: ['power bill', 'electricity'] } },
+    ],
+    buttons: [{ page: 'bills', selector: '#pay-power', label: { hi: 'बिजली बिल भरें', en: 'Pay electricity bill' }, phrases: { hi: ['बिजली भरना'], en: ['pay my power bill'] } }],
+    protect: ['#otp'],
+  }
+  return pack
+}

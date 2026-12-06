@@ -470,6 +470,18 @@
       "hi": "India Runs on Voice के लिए बना प्रोटोटाइप। Kiranpath Bank असली बैंक या ऋणदाता नहीं है; यहाँ कोई खाता, लोन, पहचान जाँच या ई-साइन असली नहीं है।",
       "en": "A prototype built for India Runs on Voice. Kiranpath Bank is not a real bank or lender; no account, loan, identity check or e-sign here is real."
     },
+    "siteOpen": {
+      "hi": "{page} खोल रही हूँ।",
+      "en": "Opening {page}."
+    },
+    "siteRead": {
+      "hi": "{label}: {value}।",
+      "en": "{label}: {value}."
+    },
+    "siteMissing": {
+      "hi": "यह मुझे इस पेज पर नहीं दिख रहा।",
+      "en": "I cannot see that on this page."
+    },
     "ratesTitle": {
       "hi": "लोन के विकल्प और शुल्क",
       "en": "Loan options and charges"

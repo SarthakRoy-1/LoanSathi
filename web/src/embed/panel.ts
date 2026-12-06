@@ -1,0 +1,252 @@
+// Sathi's button and small card on a bank's page, inside a Shadow DOM so the bank's styles and Sathi's never mix.
+// It opens the pack's pages, reads figures aloud and lights up buttons. It never clicks or types on the page.
+import css from './embed.css?inline'
+import { LANGS } from '../journey.ts'
+import type { Lang, Pack, Settings } from '../journey.ts'
+import { el } from '../dom.ts'
+import { icon } from '../icons.ts'
+import { canListen, listen, speak, stopSpeaking } from '../sathi/speech.ts'
+import { isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
+import { fill, keyOf, replyFor, siteAsk } from './siteVoice.ts'
+import type { SiteReply } from './siteVoice.ts'
+
+type State = 'ready' | 'listening' | 'speaking' | 'paused'
+
+export function mountSathi(pack: Pack, settings: Settings) {
+  const site = pack.site!
+  let lang: Lang = settings.lang
+  let open = false
+  let micOn = false
+  let state: State = 'ready'
+  let turn = 0 // Changes whenever pending speech or listening must be ignored.
+  let silences = 0
+  let cancelListening = () => {}
+  let ringed: HTMLElement | null = null
+  const helpline = settings.helpline || pack.helpline
+  const t = (key: string, words: Record<string, string> = {}) => fill(pack.ui[key]?.[lang] ?? '', words)
+  const name = () => settings.name || t('sathiName')
+  const canMic = () => settings.voice && canListen()
+
+  const host = el('div', { id: 'sathi-root' })
+  const root = host.attachShadow({ mode: 'open' })
+  // A constructed sheet is not blocked by a bank's style-src; a <style> element would be.
+  try {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    root.adoptedStyleSheets = [sheet]
+  } catch {
+    root.append(el('style', { textContent: css }))
+  }
+
+  const fab = el('button', { type: 'button', className: 'fab' })
+  const title = el('strong', { className: 'title' })
+  const status = el('span', { className: 'status', role: 'status' })
+  const dot = el('span', { className: 'dot' })
+  dot.setAttribute('aria-hidden', 'true')
+  const close = el('button', { type: 'button', className: 'round' }, icon('close'))
+  const languages = el('div', { className: 'languages' })
+  const heard = el('p', { className: 'heard' })
+  const caption = el('p', { className: 'caption' })
+  caption.setAttribute('aria-live', 'polite')
+  const note = el('p', { className: 'note' })
+  const privacy = el('p', { className: 'privacy' })
+  const input = el('input', { type: 'text', maxLength: 200, autocomplete: 'off' })
+  const send = el('button', { type: 'submit', className: 'round' }, icon('send'))
+  const mic = el('button', { type: 'button', className: 'round mic' }, icon('mic'))
+  const panel = el('section', { className: 'panel', hidden: true },
+    el('div', { className: 'head' }, dot, title, status, close),
+    languages, heard, caption, note,
+    el('form', {}, input, send, mic), privacy)
+  panel.setAttribute('role', 'dialog')
+  // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
+  const ring = el('div', { className: 'ring', hidden: true })
+  root.append(ring, panel, fab)
+
+  const place = () => {
+    if (!ringed || ring.hidden) return
+    const box = ringed.getBoundingClientRect()
+    Object.assign(ring.style, { left: `${box.left - 6}px`, top: `${box.top - 6}px`, width: `${box.width + 12}px`, height: `${box.height + 12}px` })
+  }
+  addEventListener('scroll', place, true)
+  addEventListener('resize', place)
+  function light(node: HTMLElement | null, mine = false) {
+    ringed = node
+    ring.hidden = !node
+    ring.dataset.label = mine ? t('youTap') : ''
+    if (!node) return
+    node.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    place()
+  }
+
+  function setState(next: State) {
+    state = next
+    status.textContent = t(next)
+    mic.setAttribute('aria-pressed', String(micOn))
+    panel.dataset.state = next
+  }
+  function interrupt() {
+    turn++
+    cancelListening()
+    stopSpeaking()
+  }
+
+  async function say(text: string) {
+    // The mic is off while Sathi speaks, so it never hears itself.
+    interrupt()
+    const mine = turn
+    caption.textContent = text
+    if (!settings.voice) return setState('ready')
+    setState('speaking')
+    const spoken = await speak(text, lang)
+    if (mine !== turn) return
+    if (!spoken) note.textContent = t('noVoice')
+    hear()
+  }
+
+  function hear() {
+    if (!open || !micOn) return setState('ready')
+    if (isSecretBox(document.activeElement, site.protect)) return setState('paused')
+    const mine = ++turn
+    let answered = false
+    setState('ready')
+    cancelListening = listen(
+      lang,
+      (text) => {
+        if (mine !== turn) return
+        answered = true
+        silences = 0
+        void handle(text)
+      },
+      (error) => {
+        if (mine !== turn || answered) return
+        if (error && error !== 'no-speech' && error !== 'aborted') {
+          micOn = false
+          note.textContent = t(error === 'not-allowed' ? 'micDenied' : 'micUnavailable')
+          return setState('ready')
+        }
+        if (++silences >= 4) {
+          micOn = false
+          note.textContent = t('tapMic')
+          return setState('ready')
+        }
+        if (silences % 2 === 0) return void say(`${t('didNotHear')} ${t('bvHint')}`)
+        setTimeout(() => mine === turn && hear(), 150)
+      },
+      () => mine === turn && setState('listening'),
+    )
+  }
+
+  /** Does what a reply says: go to its page, then read or light what it names. */
+  async function act(reply: SiteReply, arrived = false) {
+    light(null)
+    if (reply.kind === 'say') return say(reply.say)
+    // On arriving from another page load, this page is already open, so it is not opened again.
+    if (!arrived && openPage(reply.page.path, () => remember(keyOf(reply))) === 'refused') return say(t('siteMissing'))
+    if (reply.kind === 'page') return say(t('siteOpen', { page: reply.page.title[lang] }))
+    const label = reply.item.label[lang]
+    const node = await waitFor(reply.item.selector)
+    if (!node) return say(t('siteMissing'))
+    if (reply.kind === 'light') {
+      light(node, true)
+      return say(`${label}. ${t('bvYourPress')}`)
+    }
+    light(node)
+    return say(t('siteRead', { label, value: readText(node) }))
+  }
+
+  async function handle(text: string) {
+    note.textContent = ''
+    const reply = siteAsk(pack, lang, text, helpline)
+    // Digits are hidden when a secret was named, in case someone read out an OTP.
+    heard.textContent = `${t('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
+    await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
+  }
+
+  function relabel() {
+    fab.replaceChildren(icon('mic'), el('span', { textContent: name() }))
+    fab.setAttribute('aria-label', `${t('sathiOpen')}`)
+    close.setAttribute('aria-label', t('sathiClose'))
+    mic.setAttribute('aria-label', t('mic'))
+    mic.hidden = !canMic()
+    send.setAttribute('aria-label', t('send'))
+    input.placeholder = t('typeLabel')
+    input.setAttribute('aria-label', t('typeLabel'))
+    title.textContent = name()
+    panel.setAttribute('aria-label', name())
+    privacy.textContent = t('privacy')
+    languages.replaceChildren(...LANGS.map((code) => {
+      const button = el('button', { type: 'button', textContent: pack.languages[code] })
+      button.setAttribute('aria-pressed', String(code === lang))
+      button.onclick = () => {
+        lang = code
+        relabel()
+        void say(t('bvHint'))
+      }
+      return button
+    }))
+    status.textContent = t(state)
+  }
+
+  function setOpen(next: boolean, greet = true) {
+    interrupt()
+    open = next
+    micOn = next && canMic()
+    silences = 0
+    panel.hidden = !open
+    fab.hidden = open
+    heard.textContent = caption.textContent = note.textContent = input.value = ''
+    light(null)
+    state = 'ready'
+    relabel()
+    setState('ready')
+    if (!open) return fab.focus()
+    input.focus()
+    if (!canListen() && settings.voice) note.textContent = t('micUnavailable')
+    if (greet) void say(`${t('greeting')} ${t('bvHint')}`)
+  }
+
+  fab.onclick = () => setOpen(true)
+  close.onclick = () => setOpen(false)
+  panel.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false))
+  mic.onclick = () => {
+    interrupt()
+    micOn = !micOn
+    silences = 0
+    note.textContent = ''
+    if (micOn) return hear()
+    note.textContent = t('tapMic')
+    setState('ready')
+  }
+  panel.querySelector('form')!.onsubmit = (event) => {
+    event.preventDefault()
+    const text = input.value.trim()
+    input.value = ''
+    if (text) void handle(text)
+  }
+
+  // Never listen while the customer enters a password or OTP.
+  document.addEventListener('focusin', (event) => {
+    if (!open || !isSecretBox(event.target, site.protect)) return
+    interrupt()
+    caption.textContent = t('otpWarning')
+    setState('paused')
+    if (settings.voice) void speak(t('otpWarning'), lang)
+  })
+  document.addEventListener('focusout', (event) => {
+    if (open && isSecretBox(event.target, site.protect)) setTimeout(() => state === 'paused' && hear())
+  })
+
+  relabel()
+  setState('ready')
+  document.body.append(host)
+
+  return {
+    /** Carries on after a page load that Sathi itself started: opens the card and does the one thing left. */
+    resume(key: string) {
+      const reply = replyFor(pack, key)
+      if (!reply) return
+      setOpen(true, false)
+      void act(reply, true)
+    },
+  }
+}

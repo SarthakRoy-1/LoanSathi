@@ -1,0 +1,100 @@
+// Sathi on a bank's own site: matching what was said, where a page address may lead, and what the page code may never do.
+import { readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { validatePack } from '../web/src/journey.ts'
+import { resolvePath } from '../web/src/embed/page.ts'
+import { keyOf, replyFor, siteAsk } from '../web/src/embed/siteVoice.ts'
+import { sitePack } from './sitePack.ts'
+
+const pack = sitePack()
+const ask = (text: string, lang: 'hi' | 'en' = 'en') => siteAsk(pack, lang, text, '1800 000 000')
+
+describe('matching what was said', () => {
+  it('opens a page, reads a figure and lights a button', () => {
+    expect(ask('open my bills')).toMatchObject({ kind: 'page', page: { id: 'bills' } })
+    expect(ask('what is my balance')).toMatchObject({ kind: 'read', item: { selector: '#balance' }, page: { id: 'home' } })
+    expect(ask('बिजली का बिल कितना है', 'hi')).toMatchObject({ kind: 'read', item: { selector: '#power-due' } })
+    expect(ask('I want to pay my power bill')).toMatchObject({ kind: 'light', item: { selector: '#pay-power' } })
+  })
+
+  it('prefers the most specific thing named: a button over a figure over a page', () => {
+    expect(ask('pay electricity bill')).toMatchObject({ kind: 'light' })
+    expect(ask('electricity bill')).toMatchObject({ kind: 'read' })
+    expect(ask('bills')).toMatchObject({ kind: 'page' })
+  })
+
+  it('knows nothing it was not given', () => {
+    expect(ask('tell me a joke')).toBeNull()
+    expect(ask('')).toBeNull()
+  })
+
+  it('answers the helpline and refuses to hear secrets, whatever the pack lists', () => {
+    expect(ask('helpline number')).toMatchObject({ kind: 'say' })
+    expect(ask('helpline number') && (ask('helpline number') as { say: string }).say).toContain('1800 000 000')
+    expect(ask('my otp is 123456')).toMatchObject({ kind: 'say', secret: true })
+  })
+
+  it('carries a reply across a page load by a short name, without any speech in it', () => {
+    for (const text of ['open my bills', 'what is my balance', 'I want to pay my power bill']) {
+      const reply = ask(text)!
+      expect(keyOf(reply)).not.toContain(text)
+      expect(replyFor(pack, keyOf(reply))).toEqual(reply)
+    }
+    expect(replyFor(pack, 'read:#nothing')).toBeNull()
+    expect(replyFor(pack, 'bogus')).toBeNull()
+  })
+})
+
+describe('where a page address may lead', () => {
+  const here = 'https://bank.example'
+  it('stays on the bank\'s own site', () => {
+    expect(resolvePath('#bills', here)).toEqual({ hash: '#bills' })
+    expect(resolvePath('/cards', here)).toEqual({ path: '/cards' })
+    expect(resolvePath('/a/b-c.html', here)).toEqual({ path: '/a/b-c.html' })
+  })
+
+  it('refuses another site, however it is written', () => {
+    for (const bad of ['//evil.example', 'https://evil.example/', 'http://bank.example/x', '/\\evil.example', '\\\\evil.example', 'javascript:alert(1)', 'cards', '#a b', '#"><x', ''])
+      expect(resolvePath(bad, here)).toBeNull()
+  })
+})
+
+describe('the site section of a pack', () => {
+  const check = (change: (p: ReturnType<typeof sitePack>) => void) => {
+    const copy = sitePack()
+    change(copy)
+    return validatePack(copy).join(' | ')
+  }
+  it('accepts a good one, and a pack with no site section as before', () => {
+    expect(validatePack(pack)).toEqual([])
+  })
+  it('needs only the secret words in bankVoice once there is a site', () => {
+    expect(check((p) => { p.bankVoice = { secret: p.bankVoice.secret } as typeof p.bankVoice })).toBe('')
+  })
+  it('refuses unsafe or broken entries with the reason', () => {
+    expect(check((p) => { p.site!.pages[0].path = '//evil.example' })).toContain('path')
+    expect(check((p) => { p.site!.pages[0].path = 'https://evil.example' })).toContain('path')
+    expect(check((p) => { p.site!.readables[0].selector = 'div > .x' })).toContain('selector')
+    expect(check((p) => { p.site!.buttons![0].selector = '#a, #b' })).toContain('selector')
+    expect(check((p) => { p.site!.readables[0].page = 'nope' })).toContain('no such page')
+    expect(check((p) => { p.site!.pages[1].id = 'home' })).toContain('unique')
+    expect(check((p) => { delete (p.site!.readables[0].label as Partial<Record<'hi' | 'en', string>>).hi })).toContain('missing hi text')
+    expect(check((p) => { p.site!.protect = ['input[type=password]'] })).toContain('protect')
+    expect(check((p) => { delete p.ui.siteOpen })).toContain('ui.siteOpen')
+    expect(check((p) => { p.site!.pages = [] })).toContain('1 to 50')
+  })
+})
+
+// Sathi may open pages, read text and light things up. It may never press or type on a bank's page.
+describe('what the page code cannot do', () => {
+  const files = readdirSync(new URL('../web/src/embed/', import.meta.url)).filter((f) => f.endsWith('.ts'))
+  it('has no click, no typing into the page, no innerHTML, no outside address', () => {
+    expect(files).toContain('page.ts')
+    for (const file of files) {
+      const code = readFileSync(new URL(`../web/src/embed/${file}`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')
+      expect(code, file).not.toMatch(/\.click\(|dispatchEvent|\.submit\(|requestSubmit|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/)
+      // Only page.ts touches the bank's page, and it never reads or writes a box's value.
+      if (file === 'page.ts') expect(code).not.toMatch(/\.value\b/)
+    }
+  })
+})
