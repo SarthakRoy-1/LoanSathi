@@ -93,6 +93,23 @@ export interface Bank {
   alerts: { title: Text; body: Text }[]
 }
 
+/** One page of a bank's own site. `path` is "#name" or a path on the same site such as "/bills". */
+export interface SitePage { id: string; path: string; title: Text; phrases: Phrases }
+/** A figure Sathi may read out, or a button it may light up (never press). `selector` is "#id". Phrases default to the label. */
+export interface SiteItem { page: string; selector: string; label: Text; phrases?: Phrases }
+/** How Sathi finds its way around a bank's own site. `protect` lists more boxes (like an OTP box) where Sathi must not listen. */
+export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[] }
+
+/** What the admin chooses per bank; the page reads these with the pack. An empty helpline or name means the pack's own. */
+export interface Settings { voice: boolean; lang: Lang; helpline: string; name: string }
+
+/** Texts the embeddable script needs when a pack has a `site` section. */
+export const SITE_UI = ['sathiName', 'sathiOpen', 'sathiClose', 'mic', 'typeLabel', 'send', 'privacy', 'heard', 'ready', 'listening', 'speaking', 'paused', 'micDenied', 'micUnavailable', 'tapMic',
+  'noMatch', 'noVoice', 'didNotHear', 'helpline', 'greeting', 'bvHint', 'bvYourPress', 'bvSecret', 'otpWarning', 'language', 'youTap', 'siteOpen', 'siteRead', 'siteMissing'] as const
+const SITE_PATH = /^(#[\w\-/]*|\/(?!\/)[\w\-./~]*)$/
+const SITE_SELECTOR = /^#[A-Za-z_][\w-]*$/
+export const isSiteSelector = (value: unknown): value is string => typeof value === 'string' && SITE_SELECTOR.test(value)
+
 export interface Pack {
   bank: Bank
   app: string
@@ -104,6 +121,8 @@ export interface Pack {
   bankVoice: Record<(typeof BANK_TOPICS)[number], Phrases>
   screens: Screen[]
   terms: Terms
+  /** Optional: the bank's own pages, for the embeddable script. */
+  site?: Site
 }
 
 /** Returns a list of problems; an empty list means the pack is safe to use. */
@@ -119,7 +138,8 @@ export function validatePack(pack: Pack): string[] {
 
   for (const [key, value] of Object.entries(pack.ui)) text(value, `ui.${key}`)
   for (const key of COMMANDS) phrases(pack.commands?.[key], `commands.${key}`)
-  for (const key of BANK_TOPICS) phrases(pack.bankVoice?.[key], `bankVoice.${key}`)
+  // A pack with a site section needs only the secret words: pages, figures and buttons come from the site section.
+  for (const key of pack.site ? (['secret'] as const) : BANK_TOPICS) phrases(pack.bankVoice?.[key], `bankVoice.${key}`)
   const ids = new Set<string>()
   for (const screen of pack.screens) {
     text(screen.title, `${screen.id}.title`)
@@ -164,7 +184,33 @@ export function validatePack(pack: Pack): string[] {
   if (!tenures(pack).length) errors.push('tenure: needs month options')
   for (const { amount, tenureMonths } of examples ?? [])
     if (!findOffer(pack, String(amount), String(tenureMonths))) errors.push(`example ${amount} over ${tenureMonths} months is not offered`)
+  if (pack.site) validateSite(pack, errors, text, phrases)
   return errors
+}
+
+function validateSite(pack: Pack, errors: string[], text: (value: Text | undefined, where: string) => void, phrases: (value: Phrases | undefined, where: string) => void) {
+  const { pages, readables, buttons = [], protect = [] } = pack.site!
+  for (const key of SITE_UI) if (!pack.ui[key]) errors.push(`ui.${key}: needed when the pack has a site section`)
+  if (!Array.isArray(pages) || !pages.length || pages.length > 50) errors.push('site.pages: give 1 to 50 pages')
+  if (!Array.isArray(readables) || readables.length > 200 || buttons.length > 100 || protect.length > 50) return void errors.push('site: too many entries')
+  const ids = new Set<string>()
+  for (const page of pages) {
+    if (!/^[\w-]{1,40}$/.test(page.id) || ids.has(page.id)) errors.push(`site.${page.id}: id must be unique, letters, digits, - or _`)
+    ids.add(page.id)
+    if (typeof page.path !== 'string' || !SITE_PATH.test(page.path)) errors.push(`site.${page.id}.path: use "#name" or a path on the same site such as "/bills"`)
+    text(page.title, `site.${page.id}.title`)
+    phrases(page.phrases, `site.${page.id}`)
+  }
+  for (const [kind, list] of [['readables', readables], ['buttons', buttons]] as const) {
+    for (const [i, item] of list.entries()) {
+      const where = `site.${kind}.${i}`
+      if (!ids.has(item.page)) errors.push(`${where}: no such page`)
+      if (!isSiteSelector(item.selector)) errors.push(`${where}.selector: use "#id"`)
+      text(item.label, `${where}.label`)
+      if (item.phrases) phrases(item.phrases, where)
+    }
+  }
+  for (const selector of protect) if (!isSiteSelector(selector)) errors.push('site.protect: use "#id"')
 }
 
 /** The yearly interest rate a credit score earns. */

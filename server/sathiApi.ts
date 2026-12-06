@@ -1,4 +1,4 @@
-// What a bank's server and pages can ask of Sathi: pair with a code, get a page token, fetch the bank's pack.
+// What a bank's server and pages can ask of Sathi: pair with a code, get a page token, fetch the bank's pack and settings.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Tenants, TenantError } from './tenants.ts'
 
@@ -78,7 +78,7 @@ export function sathiApi(tenants: Tenants) {
         const site = pageSite()
         const pack = site && tenants.pack(site.siteId)
         if (!pack) send(401, { error: 'Not allowed' })
-        else send(200, pack, cors())
+        else send(200, { pack, settings: tenants.settings(site.siteId) }, cors())
       }
     } else send(404, { error: 'Not found' })
     return true

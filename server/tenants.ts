@@ -3,8 +3,8 @@
 // are worked out from a master secret and a counter, so no key is stored.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { validatePack } from '../web/src/journey.ts'
-import type { Pack } from '../web/src/journey.ts'
+import { LANGS, validatePack } from '../web/src/journey.ts'
+import type { Lang, Pack, Settings } from '../web/src/journey.ts'
 
 const CODE_MS = 10 * 60_000
 const TOKEN_MS = 15 * 60_000
@@ -14,6 +14,9 @@ const TRY_WINDOW_MS = 60_000
 const MAX_PACK = 500_000
 
 export type TenantError = 'badName' | 'badOrigin' | 'badCode' | 'tooManyTries' | 'badSignature'
+const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '' }
+const PLAIN = /^[\p{L}\p{N} +\-().,/]*$/u
+
 export type Status = 'waiting' | 'connected' | 'disabled'
 interface Row { id: number; name: string; origin: string; status: Status; version: number; code_hash: string | null; code_expires: number; paired: number | null }
 
@@ -24,7 +27,7 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 export const sign = (key: string, text: string) => mac(key, text)
 
 /** Only a bare web address (a trailing slash is dropped): https, or plain http on this machine for demos. */
-function cleanOrigin(value: unknown): string | null {
+export function cleanOrigin(value: unknown): string | null {
   if (typeof value !== 'string') return null
   let url: URL
   try {
@@ -39,6 +42,7 @@ function cleanOrigin(value: unknown): string | null {
 
 export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS bank_settings (bank_id INTEGER PRIMARY KEY, json TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS banks (id INTEGER PRIMARY KEY, name TEXT NOT NULL, origin TEXT NOT NULL UNIQUE, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0,
       code_hash TEXT, code_expires INTEGER NOT NULL DEFAULT 0, paired INTEGER, pack TEXT);
@@ -140,6 +144,28 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
     /** Ends the connection: tokens and the key stop working until the bank is paired again. */
     disconnect(id: number) {
       db.prepare("UPDATE banks SET status = 'waiting', version = version + 1, code_hash = NULL WHERE id = ? AND status = 'connected'").run(id)
+    },
+
+    settings(id: number): Settings | null {
+      if (!row(id)) return null
+      const stored = db.prepare('SELECT json FROM bank_settings WHERE bank_id = ?').get(id) as { json: string } | undefined
+      return { ...DEFAULTS, ...(stored ? JSON.parse(stored.json) : {}) }
+    },
+
+    /** Keeps the settings if every field is sound; otherwise says which are not and keeps the old ones. */
+    setSettings(id: number, input: unknown): string[] {
+      if (!row(id)) return ['no such bank']
+      const { voice, lang, helpline, name } = (input ?? {}) as Record<string, unknown>
+      const errors: string[] = []
+      if (typeof voice !== 'boolean') errors.push('voice must be on or off')
+      if (!LANGS.includes(lang as Lang)) errors.push('language must be hi or en')
+      if (typeof helpline !== 'string' || helpline.length > 80 || !PLAIN.test(helpline)) errors.push('helpline: up to 80 letters, digits, spaces and + - ( ) . , /')
+      if (typeof name !== 'string' || name.length > 30 || !PLAIN.test(name)) errors.push('name: up to 30 letters, digits and spaces')
+      if (!errors.length) {
+        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim() }
+        db.prepare('INSERT INTO bank_settings (bank_id, json) VALUES (?, ?) ON CONFLICT (bank_id) DO UPDATE SET json = excluded.json').run(id, JSON.stringify(clean))
+      }
+      return errors
     },
 
     disable(id: number) {

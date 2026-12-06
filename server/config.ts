@@ -1,0 +1,14 @@
+// Sathi's own settings from the environment: the public address, and which keys are set.
+import { cleanOrigin } from './tenants.ts'
+
+/** The address bank pages load sathi.js from: https, or plain http on this machine. Throws a clear message if it is not. */
+export function publicUrl(value: string | undefined, port: number): string {
+  if (!value?.trim()) return `http://localhost:${port}`
+  const clean = cleanOrigin(value.trim())
+  if (!clean) throw new Error(`SATHI_PUBLIC_URL must be a bare web address such as https://sathi.example (http only for localhost), not "${value}".`)
+  return clean
+}
+
+/** What the admin site may know about the keys: set or not, never the value. */
+export const keyStatus = (env: Record<string, string | undefined>, url: string) =>
+  ({ sarvam: Boolean(env.SARVAM_API_KEY), openrouter: Boolean(env.OPENROUTER_API_KEY), publicUrl: url })

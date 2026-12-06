@@ -82,7 +82,10 @@ describe('over HTTP', () => {
     const good = await asked(ORIGIN)
     expect(good.status).toBe(200)
     expect(good.headers.get('access-control-allow-origin')).toBe(ORIGIN)
-    expect((await good.json()).app).toBe(pack.app)
+    const served = await good.json()
+    expect(served.pack.app).toBe(pack.app)
+    // The admin's settings travel with the pack.
+    expect(served.settings).toEqual({ voice: true, lang: 'en', helpline: '', name: '' })
     const other = await asked('https://lookalike.example')
     expect(other.status).toBe(401)
     expect(other.headers.get('access-control-allow-origin')).toBeNull()

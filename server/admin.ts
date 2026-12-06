@@ -1,8 +1,9 @@
-// The admin side of Sathi: sign in, then manage banks (add, pairing code, disconnect, disable, pack).
+// The admin side of Sathi: sign in, then manage banks (add, pairing code, disconnect, disable, pack, settings), admins and the activity log.
 // Admins are kept with salted scrypt hashes; sessions are random tokens held in memory.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
+import { openActivity } from './activity.ts'
 import type { Tenants } from './tenants.ts'
 
 const IDLE_MS = 15 * 60_000
@@ -19,8 +20,9 @@ const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 const derive = (password: string, salt: Uint8Array) =>
   new Promise<Buffer>((resolve, reject) => scrypt(password, salt, 32, COST, (error, key) => (error ? reject(error) : resolve(key))))
 
-export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number = Date.now) {
+export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number = Date.now, status: () => object = () => ({})) {
   db.exec('CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, salt BLOB NOT NULL, hash BLOB NOT NULL)')
+  const activity = openActivity(db, now)
   // shortcut: sessions and failed tries live in memory, so a restart signs everyone out; keep them in the database for several servers.
   const sessions = new Map<string, { email: string; seen: number }>()
   const failures = new Map<string, { count: number; until: number }>()
@@ -58,6 +60,11 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
     sessions.set(sha(token), { email: row.email, seen: now() })
     return token
   }
+
+  /** Signs an admin out everywhere, e.g. after removal or a new password. */
+  const endSessions = (email: string) => { for (const [hash, session] of sessions) if (session.email === email) sessions.delete(hash) }
+  const validEmail = (email: unknown): email is string => typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email)
+  const goodPassword = (password: unknown): password is string => typeof password === 'string' && password.length >= MIN_PASSWORD && password.length <= 200
 
   const who = (req: IncomingMessage): string | null => {
     const token = /(?:^|; )sathi_admin=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]
@@ -104,14 +111,18 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
       body(async ({ email, password }) => {
         const result = await login(email, password)
         if (result === 'tooMany') return send(429, { error: 'tooManyTries' })
-        if (result === 'wrong') return send(401, { error: 'loginWrong' })
+        if (result === 'wrong') {
+          if (typeof email === 'string') activity.log(email.trim().toLowerCase(), 'sign-in failed')
+          return send(401, { error: 'loginWrong' })
+        }
         send(200, { ok: true }, cookie(result, IDLE_MS / 1000))
       })
       return true
     }
-    if (!who(req)) return send(401, { error: 'Sign in first' }), true
+    const me = who(req)
+    if (!me) return send(401, { error: 'Sign in first' }), true
 
-    const bank = /^\/api\/admin\/banks\/(\d+)\/(code|disconnect|disable|pack)$/.exec(path)
+    const bank = /^\/api\/admin\/banks\/(\d+)\/(code|disconnect|disable|pack|settings)$/.exec(path)
     if (path === '/api/admin/me' && method === 'GET') send(200, { ok: true })
     else if (path === '/api/admin/logout' && method === 'POST') {
       const token = /(?:^|; )sathi_admin=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]
@@ -121,25 +132,81 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
     else if (path === '/api/admin/banks' && method === 'POST') {
       body(({ name, origin }) => {
         const added = tenants.add(name, origin)
+        if ('id' in added) activity.log(me, 'bank added', added.id)
         send('error' in added ? 400 : 200, added)
       })
+    } else if (bank && method === 'GET' && bank[2] === 'settings') {
+      const settings = tenants.settings(Number(bank[1]))
+      send(settings ? 200 : 404, settings ?? { error: 'No such bank' })
     } else if (bank && method === 'POST') {
       const id = Number(bank[1])
       const [, , action] = bank
       if (action === 'code') {
         const code = tenants.newCode(id)
+        if (code) activity.log(me, 'new code', id)
         // Shown once: only a hash is kept.
         send(code ? 200 : 404, code ? { code, minutes: 10 } : { error: 'No such bank' })
       } else if (action === 'pack') {
         body(({ pack }) => {
           const errors = typeof pack === 'string' ? tenants.setPack(id, pack) : ['pack must be text']
+          if (!errors.length) activity.log(me, 'pack saved', id)
+          send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
+        })
+      } else if (action === 'settings') {
+        body((input) => {
+          const errors = tenants.setSettings(id, input)
+          if (!errors.length) activity.log(me, 'settings changed', id)
           send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
         })
       } else {
         if (action === 'disconnect') tenants.disconnect(id)
         else tenants.disable(id)
+        activity.log(me, action === 'disconnect' ? 'disconnected' : 'disabled', id)
         send(200, { ok: true })
       }
+    } else if (path === '/api/admin/status' && method === 'GET') send(200, status())
+    else if (path === '/api/admin/activity' && method === 'GET') send(200, { activity: activity.recent() })
+    else if (path === '/api/admin/admins' && method === 'GET') {
+      send(200, { admins: (db.prepare('SELECT email FROM admins ORDER BY id').all() as { email: string }[]).map((a) => a.email), me })
+    } else if (path === '/api/admin/admins' && method === 'POST') {
+      body(async ({ email, password }) => {
+        if (!validEmail(email) || !goodPassword(password)) return send(400, { error: 'badAdmin' })
+        const clean = email.trim().toLowerCase()
+        if (db.prepare('SELECT 1 FROM admins WHERE email = ?').get(clean)) return send(400, { error: 'badAdmin' })
+        const salt = randomBytes(16)
+        db.prepare('INSERT INTO admins (email, salt, hash) VALUES (?, ?, ?)').run(clean, salt, await derive(password, salt))
+        activity.log(me, 'admin added')
+        send(200, { ok: true })
+      })
+    } else if (path === '/api/admin/admins/remove' && method === 'POST') {
+      body(({ email }) => {
+        const clean = typeof email === 'string' ? email.trim().toLowerCase() : ''
+        const count = (db.prepare('SELECT COUNT(*) AS n FROM admins').get() as { n: number }).n
+        // Never yourself, and never the last one: nobody could sign in afterwards.
+        if (clean === me || count <= 1) return send(400, { error: 'cannotRemove' })
+        if (!db.prepare('DELETE FROM admins WHERE email = ?').run(clean).changes) return send(404, { error: 'No such admin' })
+        endSessions(clean)
+        activity.log(me, 'admin removed')
+        send(200, { ok: true })
+      })
+    } else if (path === '/api/admin/password' && method === 'POST') {
+      body(async ({ current, next }) => {
+        if (!goodPassword(next)) return send(400, { error: 'badAdmin' })
+        let failed = failures.get(me)
+        if (failed && failed.until < now()) failed = undefined
+        if (failed && failed.count >= TRIES) return send(429, { error: 'tooManyTries' })
+        const row = db.prepare('SELECT * FROM admins WHERE email = ?').get(me) as { salt: Uint8Array; hash: Uint8Array }
+        if (typeof current !== 'string' || current.length > 200 || !timingSafeEqual(await derive(current, row.salt), row.hash)) {
+          failures.set(me, { count: (failed?.count ?? 0) + 1, until: now() + LOCK_MS })
+          return send(403, { error: 'passwordWrong' })
+        }
+        failures.delete(me)
+        const salt = randomBytes(16)
+        db.prepare('UPDATE admins SET salt = ?, hash = ? WHERE email = ?').run(salt, await derive(next, salt), me)
+        endSessions(me)
+        activity.log(me, 'password changed')
+        send(200, { ok: true }, cookie('', 0))
+      })
     } else send(404, { error: 'Not found' })
     return true
   }
