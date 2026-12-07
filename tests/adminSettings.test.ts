@@ -46,8 +46,8 @@ describe('the public address', () => {
 
 describe('settings per bank', () => {
   it('start with defaults, validate every field, and keep the old ones when refused', async () => {
-    expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual({ voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, buttonDrag: false, sarvam: false, ai: false })
-    const good = { voice: false, lang: 'hi', helpline: '1800 123 4567', name: 'Sathi', buttonSide: 'left', buttonOffset: 80, buttonDrag: true, sarvam: true, ai: true }
+    expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual({ voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, buttonDrag: false, voiceChoice: false, sarvam: false, ai: false })
+    const good = { voice: false, lang: 'hi', helpline: '1800 123 4567', name: 'Sathi', buttonSide: 'left', buttonOffset: 80, buttonDrag: true, voiceChoice: true, sarvam: true, ai: true }
     expect((await call(`banks/${bankId}/settings`, good, owner)).status).toBe(200)
     expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual(good)
     for (const bad of [{ ...good, voice: 'yes' }, { ...good, lang: 'bn' }, { ...good, helpline: '<b>' }, { ...good, name: 'x'.repeat(31) }, { ...good, helpline: 5 }, { ...good, buttonSide: 'top' }, { ...good, buttonOffset: 201 }, { ...good, buttonOffset: -1 }, { ...good, buttonOffset: 1.5 }, { ...good, buttonOffset: '20' }, { ...good, buttonDrag: 'yes' }, { ...good, sarvam: 'on' }, { ...good, ai: 1 }, null]) {
@@ -63,7 +63,7 @@ describe('settings per bank', () => {
 describe('button position settings', () => {
   it('are kept when an older form leaves them out', async () => {
     const before = await json(await call(`banks/${bankId}/settings`, undefined, owner))
-    const { buttonSide, buttonOffset, buttonDrag, ...older } = before
+    const { buttonSide, buttonOffset, buttonDrag, voiceChoice, ...older } = before
     expect((await call(`banks/${bankId}/settings`, { ...older, name: 'Older' }, owner)).status).toBe(200)
     expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual({ ...before, name: 'Older' })
   })

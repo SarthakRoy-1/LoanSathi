@@ -10,7 +10,7 @@ import type { Box } from './fill.ts'
 import { startForm } from './forms.ts'
 import type { Flow, Turn } from './forms.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
-import { cloudListen, cloudSpeak, stopCloudSpeech, VOICED, watchBargeIn } from './cloud.ts'
+import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
@@ -27,6 +27,25 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   // What the customer is speaking: any Indian language. Hindi and English come from the pack; for the others Sathi's sentences are translated.
   let tongue: string = settings.lang
   const translations = new Map<string, string>()
+  // The voice and tone a visitor picked on the bank's settings page, kept in their browser. Used only when the bank allows the choice.
+  const chooses = Boolean(cloud && settings.sarvam && settings.voiceChoice)
+  let voice = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sathi-voice') ?? 'null') as { speaker?: unknown; tone?: unknown } | null
+      return VOICES.some((v) => v.id === saved?.speaker) && TONES.includes(saved?.tone as string) ? (saved as { speaker: string; tone: string }) : { speaker: 'shubh', tone: 'friendly' }
+    } catch {
+      return { speaker: 'shubh', tone: 'friendly' }
+    }
+  })()
+  if (chooses) {
+    // The bank's own page reads this to show its "Sathi voice and tone" choice, only once Sathi is connected and the bank allowed it.
+    Object.assign(window, { sathi: { voices: VOICES, tones: TONES, get: () => ({ ...voice }), set: (next: { speaker: string; tone: string }) => {
+      if (!VOICES.some((v) => v.id === next?.speaker) || !TONES.includes(next?.tone)) return false
+      voice = { speaker: next.speaker, tone: next.tone }
+      try { localStorage.setItem('sathi-voice', JSON.stringify(voice)) } catch { /* private browsing: kept until the page closes */ }
+      return true
+    } } })
+  }
   let open = false
   let micOn = false
   let state: State = 'ready'
@@ -148,7 +167,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (other && !(cloud && cloudVoice && VOICED.includes(tongue))) spoken = false
     else if (cloud && cloudVoice) {
       try {
-        await cloudSpeak(cloud, text, tongue)
+        await cloudSpeak(cloud, text, tongue, chooses ? voice : undefined)
         spoken = true
       } catch {
         if (mine !== turn) return
@@ -234,7 +253,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** Does what a reply says: go to its page, then read or light what it names. */
   async function act(reply: SiteReply, arrived = false) {
     light(null)
-    if (reply.kind === 'say') return say(reply.say)
+    if (reply.kind === 'say') {
+      // The bank's own wording in the customer's language, when it wrote one, is used instead of a translation.
+      if (reply.native?.[tongue]) translations.set(`${tongue}|${reply.say}`, reply.native[tongue])
+      return say(reply.say)
+    }
     // On arriving from another page load, this page is already open, so it is not opened again.
     if (!arrived && openPage(reply.page.path, () => remember(keyOf(reply))) === 'refused') return say(t('siteMissing'))
     if (reply.kind === 'page') return say(t('siteOpen', { page: reply.page.title[lang] }))

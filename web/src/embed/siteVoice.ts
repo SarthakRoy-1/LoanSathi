@@ -6,7 +6,7 @@ import { ABOUT_CUES, WORDS } from './strings.ts'
 import type { Lang, Pack, Phrases, SiteForm, SiteItem, SitePage } from '../journey.ts'
 
 export type SiteReply =
-  | { kind: 'say'; say: string; secret?: boolean }
+  | { kind: 'say'; say: string; secret?: boolean; native?: Record<string, string> }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
@@ -43,7 +43,7 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
   const asked = intent.startsWith('faq:') ? pack.site?.faq?.find((q) => q.id === intent.slice(4)) : undefined
-  if (asked) return { kind: 'say', say: asked.answer[lang] }
+  if (asked) return { kind: 'say', say: asked.answer[lang], native: asked.answers }
   if (intent === 'help') return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
   return replyFor(pack, intent)
 }
@@ -69,7 +69,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
     ...(site.buttons ?? []).map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 2 : 3, reply: { kind: 'light', page: page(item.page), item } as SiteReply })),
     ...site.readables.map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 3 : 2, reply: { kind: 'read', page: page(item.page), item } as SiteReply })),
     ...forms.filter((f) => f.label || f.phrases).map((form) => ({ points: score(said, named(form.label ?? page(form.page).title, form.phrases)), rank: 4, reply: { kind: 'form', page: page(form.page), form } as SiteReply })),
-    ...(site.faq ?? []).map((q) => ({ points: score(said, named(q.question, q.phrases)), rank: 5, reply: { kind: 'say', say: q.answer[lang] } as SiteReply })),
+    ...(site.faq ?? []).map((q) => ({ points: score(said, named(q.question, q.phrases)), rank: 5, reply: { kind: 'say', say: q.answer[lang], native: q.answers } as SiteReply })),
     ...site.pages.map((p) => ({ points: score(said, named(p.title, p.phrases)), rank: 1, reply: { kind: 'page', page: p } as SiteReply })),
   ]
   const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points : (a, b) => b.points - a.points || b.rank - a.rank)

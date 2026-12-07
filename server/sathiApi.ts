@@ -5,7 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Lang } from '../web/src/journey.ts'
 import { readBody } from './body.ts'
 import { clientIp } from './ip.ts'
-import { MAX_ASK, MAX_AUDIO, MAX_SAY, openKeyed, tongueOf, VOICED } from './keyed.ts'
+import { MAX_ASK, MAX_AUDIO, MAX_SAY, openKeyed, speakerOk, toneOk, tongueOf, VOICED } from './keyed.ts'
 import type { Keyed } from './keyed.ts'
 import type { Tenants, TenantError } from './tenants.ts'
 
@@ -125,7 +125,10 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       if (route === 'tts') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY || !VOICED.includes(lang)) return send(400, { error: 'Bad request' }, cors())
         if (await overCap(site.siteId)) return
-        const result = await keyed.speak(text, lang)
+        // A voice and tone are used only when the bank allowed visitors to choose; anything else means the standard voice.
+        const { speaker, tone } = input
+        const picked = settings.voiceChoice && speakerOk(speaker) && toneOk(tone)
+        const result = picked ? await keyed.speak(text, lang, speaker, tone) : await keyed.speak(text, lang)
         if ('error' in result) return send(FAILED[result.error], { error: result.error }, cors())
         res.writeHead(200, { ...headers, 'Cache-Control': 'no-store', 'Content-Type': result.type, ...cors() })
         return void res.end(result.audio)

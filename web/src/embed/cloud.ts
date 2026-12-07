@@ -6,6 +6,13 @@ import type { TokenSource } from './token.ts'
 
 export const TIMEOUT_MS = 8000
 /** The languages Sarvam's voice can speak, besides Hindi and English which browsers speak too. */
+/** Voices a visitor may pick when the bank allows it: Sarvam bulbul:v3 speakers, and the pace each tone means. */
+export const VOICES = [
+  ...['ritu', 'priya', 'neha', 'pooja', 'kavya', 'simran'].map((id) => ({ id, gender: 'female' })),
+  ...['shubh', 'aditya', 'rahul', 'rohan', 'amit', 'dev'].map((id) => ({ id, gender: 'male' })),
+]
+export const TONES = ['calm', 'friendly', 'brisk']
+export interface Voice { speaker: string; tone: string }
 export const VOICED = ['en', 'hi', 'bn', 'ta', 'te', 'gu', 'kn', 'ml', 'mr', 'pa', 'od']
 export type Cloud = ReturnType<typeof openCloud>
 
@@ -35,8 +42,8 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
       if (typeof out !== 'string') throw new Error('sathi translate answer')
       return out
     },
-    async tts(text: string, lang: string): Promise<Blob> {
-      return (await call('tts', json({ text, lang }))).blob()
+    async tts(text: string, lang: string, voice?: Voice): Promise<Blob> {
+      return (await call('tts', json({ text, lang, ...voice }))).blob()
     },
     async understand(utterance: string, lang: string, page: string): Promise<string> {
       const { intent, lang: said } = (await (await call('understand', json({ utterance, lang, page }))).json()) as { intent?: unknown; lang?: unknown }
@@ -144,9 +151,9 @@ export function stopCloudSpeech() {
 }
 
 /** Plays the server's voice. Resolves when it has finished (or was stopped); throws when it could not be fetched or played. */
-export async function cloudSpeak(cloud: Cloud, text: string, lang: string): Promise<void> {
+export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice?: Voice): Promise<void> {
   stopCloudSpeech()
-  const url = URL.createObjectURL(await cloud.tts(text, lang))
+  const url = URL.createObjectURL(await cloud.tts(text, lang, voice))
   const audio = new Audio(url)
   await new Promise<void>((resolve, reject) => {
     const finish = () => {

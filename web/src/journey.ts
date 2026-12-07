@@ -99,7 +99,8 @@ export interface SitePage { id: string; path: string; title: Text; phrases: Phra
 export interface SiteItem { page: string; selector: string; label: Text; phrases?: Phrases }
 /** How Sathi finds its way around a bank's own site. `protect` lists more boxes (like an OTP box) where Sathi must not listen. */
 /** A question customers ask, with the bank's own answer. Sathi only ever says this text; the model just picks which one fits. */
-export interface SiteFaq { id: string; question: Text; answer: Text; phrases?: Phrases }
+/** `answers` may add the bank's own wording in other languages by short code ("bn", "ta" ...); the AI's translation is used only when there is none. */
+export interface SiteFaq { id: string; question: Text; answer: Text; phrases?: Phrases; answers?: Record<string, string> }
 export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[]; forms?: SiteForm[]; faq?: SiteFaq[] }
 
 export const FORM_FIELD_TYPES = ['text', 'number', 'select'] as const
@@ -124,6 +125,8 @@ export const looksSecret = (selector: string) => SECRET_NAME.test(selector.slice
 export interface Settings { voice: boolean; lang: Lang; helpline: string; name: string; buttonSide: 'right' | 'left'; buttonOffset: number
   /** Visitors may drag the round button anywhere on the page. */
   buttonDrag: boolean
+  /** Visitors may pick Sathi's voice and tone, from the bank's own settings page. Needs the bank's keyed voice (Sarvam) to be on. */
+  voiceChoice: boolean
   /** Keyed mode, each only when the server also has its key: Sarvam speech, and the model that picks among the pack's own options. */
   sarvam: boolean; ai: boolean }
 
@@ -251,6 +254,8 @@ function validateFaq(pack: Pack, errors: string[], text: (value: Text | undefine
     text(item.answer, `${where}.answer`)
     for (const lang of LANGS) if ((item.answer?.[lang]?.length ?? 0) > 400) errors.push(`${where}.answer: keep ${lang} under 400 letters`)
     if (item.phrases) phrases(item.phrases, where)
+    for (const [code, said] of Object.entries(item.answers ?? {}))
+      if (!/^[a-z]{2,3}$/.test(code) || typeof said !== 'string' || !said.trim() || said.length > 400) errors.push(`${where}.answers.${code}: a short language code and text up to 400 letters`)
   }
 }
 

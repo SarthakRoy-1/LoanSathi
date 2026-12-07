@@ -20,6 +20,11 @@ export const LOCALE: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
 export const TONGUES = ['en', 'hi', 'bn', 'ta', 'te', 'gu', 'kn', 'ml', 'mr', 'pa', 'od', 'as', 'ur', 'ne', 'kok', 'ks', 'sd', 'sa', 'sat', 'mni', 'brx', 'mai', 'doi']
 /** The ones Sarvam's voice (bulbul:v3) can speak; for the rest, Sathi shows text only. */
 export const VOICED = ['en', 'hi', 'bn', 'ta', 'te', 'gu', 'kn', 'ml', 'mr', 'pa', 'od']
+/** Voices a visitor may pick (Sarvam bulbul:v3 speakers, gender as listed by Sarvam's integrations) and the speaking pace each tone means. */
+export const SPEAKERS = { female: ['ritu', 'priya', 'neha', 'pooja', 'kavya', 'simran'], male: ['shubh', 'aditya', 'rahul', 'rohan', 'amit', 'dev'] }
+export const TONES = { calm: 0.9, friendly: 1, brisk: 1.15 }
+export const speakerOk = (value: unknown): value is string => typeof value === 'string' && [...SPEAKERS.female, ...SPEAKERS.male].includes(value)
+export const toneOk = (value: unknown): value is keyof typeof TONES => typeof value === 'string' && value in TONES
 export const tongueOf = (code: unknown): string | null => {
   const short = typeof code === 'string' ? code.toLowerCase().split(/[-_]/)[0] : ''
   return TONGUES.includes(short) ? short : null
@@ -98,12 +103,12 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
       return typeof result.data.transcript === 'string' ? { text: result.data.transcript.slice(0, MAX_ASK), lang: tongueOf(result.data.language_code) } : { error: 'failed' }
     },
 
-    async speak(text: string, lang: string): Promise<{ audio: Buffer; type: string } | Failure> {
+    async speak(text: string, lang: string, speaker = 'shubh', tone: keyof typeof TONES = 'friendly'): Promise<{ audio: Buffer; type: string } | Failure> {
       if (!keys.sarvam) return { error: 'unavailable' }
       const result = await call('https://api.sarvam.ai/text-to-speech', {
         method: 'POST',
         headers: { 'api-subscription-key': keys.sarvam, 'content-type': 'application/json' },
-        body: JSON.stringify({ text, language_code: `${lang}-IN`, model: 'bulbul:v3', speaker: 'shubh', output_audio_codec: 'mp3' }),
+        body: JSON.stringify({ text, language_code: `${lang}-IN`, model: 'bulbul:v3', speaker, pace: TONES[tone], output_audio_codec: 'mp3' }),
       })
       if ('error' in result) return result
       const [first] = Array.isArray(result.data.audios) ? result.data.audios : []

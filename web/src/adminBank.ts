@@ -7,7 +7,7 @@ import type { Bank } from './adminBanks.ts'
 import { clock, timeEl } from './adminTime.ts'
 import { button, codeBlock, confirmDialog, copyButton, emptyState, errorBanner, failField, field, pill, skeleton, stopOnError, switchRow, tabs, toast } from './adminUi.ts'
 
-type Settings = { voice: boolean; lang: string; helpline: string; name: string; buttonSide: string; buttonOffset: number; buttonDrag: boolean; sarvam: boolean; ai: boolean }
+type Settings = { voice: boolean; lang: string; helpline: string; name: string; buttonSide: string; buttonOffset: number; buttonDrag: boolean; voiceChoice: boolean; sarvam: boolean; ai: boolean }
 type KeyStatus = { sarvam?: boolean; openrouter?: boolean }
 const TEN_MINUTES = 10 * 60_000
 
@@ -76,7 +76,8 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
   const save = button('Save settings', 'primary')
   save.type = 'submit'
   const errors = el('div')
-  const form = el('form', { className: 'form', noValidate: true }, voice.row, drag.row, better.row, ai.row,
+  const choice = switchRow('Let visitors choose the voice and tone', 'The bank own settings page offers a choice of Sathi voices (male and female) and a speaking tone (calm, friendly, brisk). Needs "Use better voice (Sarvam)" to be on. Off keeps one standard voice.')
+  const form = el('form', { className: 'form', noValidate: true }, voice.row, drag.row, choice.row, better.row, ai.row,
     field('Default language', lang, 'What Sathi speaks first. Visitors can switch.'),
     field('Button position', side, 'Which corner the round Sathi button sits in.'),
     field('Button lift (px)', offset, 'Moves the button up from the bottom, 0 to 200, to clear a bottom navigation bar.'),
@@ -91,6 +92,7 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
     const s = data as unknown as Settings
     voice.input.checked = s.voice
     drag.input.checked = Boolean(s.buttonDrag)
+    choice.input.checked = Boolean(s.voiceChoice)
     better.input.checked = s.sarvam
     ai.input.checked = s.ai
     lang.value = s.lang
@@ -109,7 +111,7 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
     if (helpline.value.length > 80) return failField(helpline, 'Up to 80 characters.'), helpline.focus()
     if (name.value.length > 30) return failField(name, 'Up to 30 characters.'), name.focus()
     save.disabled = true
-    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value, buttonSide: side.value, buttonOffset: lift, buttonDrag: drag.input.checked, sarvam: better.input.checked, ai: ai.input.checked })
+    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value, buttonSide: side.value, buttonOffset: lift, buttonDrag: drag.input.checked, voiceChoice: choice.input.checked, sarvam: better.input.checked, ai: ai.input.checked })
     save.disabled = false
     if (status === 200) return toast('Settings saved.')
     const lines = (data.errors as string[] | undefined) ?? [why(data)]
