@@ -48,7 +48,6 @@ How a bank connects is written for bank developers in `PartnerBrief.md`.
 - Each bank may use at most `SATHI_DAILY_CAP` keyed calls per UTC day (default 1000, counted in memory); past it that bank's pages use browser speech until midnight UTC.
 - Page token refresh is optional: with `data-token-url` (a same-origin address on the bank's own site that returns `{token}`), `sathi.js` renews the token about 13 minutes in, or once after a 401. Without it, a page left open past 15 minutes falls back to browser speech.
 - The older loan-form conversation (`session.ts`) on a bank's pages. `sathi.js` fills any form a pack lists instead.
-- Dragging the Sathi button (the admin chooses its corner and lift instead).
 
 ## Safety
 
