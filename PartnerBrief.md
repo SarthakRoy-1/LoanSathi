@@ -146,7 +146,7 @@ If Sathi is down `pageToken()` fails: catch it and send the page without the scr
 - Use the plain tag above: no `type="module"`, no `async`. Put your server's token in `data-token`; do not build it in the browser.
 - The script takes Sathi's address from its own `src`, so nothing else needs configuring. It shows a round "Sathi" button at the bottom right (or bottom left, lifted, as the admin chooses). Its look is kept inside a Shadow DOM, so your CSS cannot change it and it cannot change yours.
 - If the token is missing, wrong or expired, or Sathi cannot be reached, nothing is shown and one line goes to the browser console. Your page is not affected.
-- A token lasts 15 minutes and is used once, when the page loads. A page left open longer keeps working.
+- A token lasts 15 minutes. To keep a page that stays open longer on better voice and AI, add `data-token-url="/path"`: a URL on **your own site** (it must resolve to the page's own address; any other is refused and ignored) that returns JSON `{ "token": "..." }` for a signed-in customer, by calling `pageToken()` above. About 13 minutes after load, or once after a 401 from Sathi, `sathi.js` fetches it (same-origin, with your cookies) and uses the new token for later calls. Without the attribute nothing changes: after 15 minutes the page falls back to browser speech and its own matching, and keeps working.
 
 **Security headers on your pages** (replace `https://sathi.example` with Sathi's address):
 - `Content-Security-Policy`: add Sathi's address to `script-src` (to load the script) and to `connect-src` (for the pack request). Nothing else is needed: Sathi adds its look without inline styles, and loads no images, fonts or frames.

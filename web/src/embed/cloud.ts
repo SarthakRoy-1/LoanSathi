@@ -2,13 +2,20 @@
 // a request means. The page only ever talks to Sathi's address with its page token; the keys stay on the server.
 // Every call has a time limit and any error is thrown, so the panel can fall back to browser speech and its own matching.
 import type { Lang } from '../journey.ts'
+import { tokenSource } from './token.ts'
+import type { TokenSource } from './token.ts'
 
 export const TIMEOUT_MS = 8000
 export type Cloud = ReturnType<typeof openCloud>
 
-export function openCloud(base: string, token: string, doFetch: typeof fetch = fetch) {
+export function openCloud(base: string, token: string | TokenSource, doFetch: typeof fetch = fetch) {
+  const source = typeof token === 'string' ? tokenSource(token, null) : token
+  const send = async (path: string, init: RequestInit) =>
+    doFetch(`${base}/api/sathi/${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await source.get()}` }, signal: AbortSignal.timeout(TIMEOUT_MS) })
   const call = async (path: string, init: RequestInit) => {
-    const response = await doFetch(`${base}/api/sathi/${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    let response = await send(path, init)
+    // An expired token: get a new one from the bank once and try again.
+    if (response.status === 401 && (await source.refresh())) response = await send(path, init)
     if (!response.ok) throw new Error(`sathi ${path} ${response.status}`)
     return response
   }

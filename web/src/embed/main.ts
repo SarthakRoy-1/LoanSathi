@@ -6,6 +6,7 @@ import type { Pack, Settings } from '../journey.ts'
 import { recall } from './page.ts'
 import { openCloud } from './cloud.ts'
 import { mountSathi } from './panel.ts'
+import { sameOriginUrl, tokenSource } from './token.ts'
 
 const script = document.currentScript as HTMLScriptElement | null
 const warn = (why: string) => console.warn(`[Sathi] not shown: ${why}`)
@@ -15,9 +16,16 @@ async function start() {
   const token = script.dataset.token
   if (!token) return warn('the script tag has no data-token')
   if (document.getElementById('sathi-root')) return
+  const wanted = script.dataset.tokenUrl
+  const refreshUrl = sameOriginUrl(wanted, location.origin)
+  if (wanted && !refreshUrl) warn('data-token-url must be on this same site; the token will not be refreshed')
+  const source = tokenSource(token, refreshUrl)
   let data: { pack?: Pack; settings?: Settings }
   try {
-    const response = await fetch(`${new URL(script.src).origin}/api/sathi/pack`, { headers: { Authorization: `Bearer ${token}` } })
+    const packUrl = `${new URL(script.src).origin}/api/sathi/pack`
+    const ask = async () => fetch(packUrl, { headers: { Authorization: `Bearer ${await source.get()}` } })
+    let response = await ask()
+    if (response.status === 401 && (await source.refresh())) response = await ask()
     if (!response.ok) return warn(`Sathi refused the token (${response.status}); it may be missing, expired or for another address`)
     data = await response.json()
   } catch {
@@ -25,7 +33,7 @@ async function start() {
   }
   const { pack, settings } = data
   if (!pack?.site || !settings || validatePack(pack).length) return warn("the bank's pack has no usable site section")
-  const cloud = settings.sarvam || settings.ai ? openCloud(new URL(script.src).origin, token) : null
+  const cloud = settings.sarvam || settings.ai ? openCloud(new URL(script.src).origin, source) : null
   const sathi = mountSathi(pack, settings, cloud)
   const after = recall()
   if (after) sathi.resume(after)
