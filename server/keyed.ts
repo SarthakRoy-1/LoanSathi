@@ -33,6 +33,7 @@ export function choices(pack: Pack): { id: string; what: string }[] {
   const both = (label: { hi: string; en: string }) => `${label.en} / ${label.hi}`
   return [
     ...site.pages.map((p) => ({ id: `page:${p.id}`, what: `open the page "${both(p.title)}"` })),
+    ...(site.forms ?? []).map((f) => ({ id: `form:${f.id}`, what: `fill in the form "${f.label ? both(f.label) : f.id}" by asking the customer (the customer presses submit)` })),
     ...site.readables.map((r) => ({ id: `read:${r.selector}`, what: `read out the figure "${both(r.label)}"` })),
     ...(site.buttons ?? []).map((b) => ({ id: `light:${b.selector}`, what: `point at the button "${both(b.label)}" (the customer presses it)` })),
     { id: 'help', what: 'the customer wants the helpline number' },

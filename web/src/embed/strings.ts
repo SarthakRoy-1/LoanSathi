@@ -8,3 +8,23 @@ export const WORDS = {
   aiNotice: { hi: 'आपके शब्द समझने के लिए एक भाषा मॉडल (OpenRouter) को भेजे जाते हैं।', en: 'Your words are sent to a language model (OpenRouter) to understand them.' },
   noSecrets: { hi: 'OTP या निजी जानकारी न बोलें।', en: 'Do not say your OTP or private details.' },
 } satisfies Record<string, Text>
+
+/** Spoken while Sathi fills a form for the customer. {label} and {value} are filled in. */
+export const FORM = {
+  start: { hi: 'ठीक है, मैं आपसे पूछकर भरता हूँ। जो भी भरूँगा, वह आपको दिखेगा।', en: 'All right, I will ask you and fill it in. You will see each answer as I fill it.' },
+  ask: { hi: '{label} बताइए।', en: 'What is the {label}?' },
+  askAgain: { hi: 'माफ़ कीजिए, समझ नहीं आया। {label} फिर से बताइए।', en: 'Sorry, I did not catch that. What is the {label}?' },
+  askChoice: { hi: '{label} बताइए: {options}।', en: 'What is the {label}? Choose one: {options}.' },
+  skipWords: { hi: ['छोड़ो', 'छोड़ दो', 'स्किप'], en: ['skip', 'skip it', 'leave it empty'] },
+  skipped: { hi: 'ठीक है, इसे छोड़ दिया।', en: 'All right, skipped.' },
+  refused: { hi: '{label} मैं नहीं भरता, इसे आप खुद लिखिए।', en: 'I do not fill {label}; please type it yourself.' },
+  missing: { hi: 'यह फ़ॉर्म इस पेज पर नहीं मिला।', en: 'I cannot find that form on this page.' },
+  review: { hi: 'अब मैं सब पढ़कर सुनाता हूँ। हर डिब्बा देखिए।', en: 'Now I will read everything back. Check each box.' },
+  item: { hi: '{label}: {value}।', en: '{label}: {value}.' },
+  confirm: { hi: 'क्या सब सही है? हाँ कहिए तो भरा रहेगा, नहीं कहिए तो बदलिए या रद्द कीजिए।', en: 'Is everything right? Say yes to keep it, or no to change something or cancel.' },
+  whichChange: { hi: 'क्या बदलना है? उसका नाम बोलिए, या रद्द कहिए, सब पहले जैसा हो जाएगा।', en: 'What should I change? Say its name, or say cancel and everything goes back as it was.' },
+  finished: { hi: 'ठीक है, सब भरा रहेगा। जब तैयार हों, चमकता बटन आप खुद दबाइए। मैं इसे नहीं दबाता।', en: 'Done. Everything stays filled in. When you are ready, press the lit button yourself. I never press it.' },
+  cancelled: { hi: 'रद्द किया। सब डिब्बे पहले जैसे हो गए।', en: 'Cancelled. The boxes are back as they were.' },
+  gaveUp: { hi: 'मैं समझ नहीं पाया। सब डिब्बे पहले जैसे हैं, आप खुद लिख सकते हैं।', en: 'I could not catch that. The boxes are back as they were; you can type it yourself.' },
+  notSure: { hi: 'समझ नहीं आया कि कौन सा डिब्बा। उसका नाम बोलिए, या रद्द कहिए।', en: 'I am not sure which one. Say its name, or say cancel.' },
+} satisfies Record<string, Text | { hi: string[]; en: string[] }>

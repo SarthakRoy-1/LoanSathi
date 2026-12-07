@@ -2,13 +2,14 @@
 // Nothing here touches the page. The panel opens a page, reads a figure or lights a button, and that is all it can do.
 import { score } from '../sathi/match.ts'
 import { normalize } from '../sathi/text.ts'
-import type { Lang, Pack, Phrases, SiteItem, SitePage } from '../journey.ts'
+import type { Lang, Pack, Phrases, SiteForm, SiteItem, SitePage } from '../journey.ts'
 
 export type SiteReply =
   | { kind: 'say'; say: string; secret?: boolean }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
+  | { kind: 'form'; page: SitePage; form: SiteForm }
 
 /** Fills {name} places in a text from the pack. */
 export const fill = (text: string, words: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, name) => words[name] ?? '')
@@ -34,7 +35,8 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
   return replyFor(pack, intent)
 }
 
-export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string): SiteReply | null {
+/** `here` is the page the bank's site is showing, so "do it for me" can mean the form on it. */
+export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, here?: string): SiteReply | null {
   const said = normalize(text)
   const site = pack.site
   if (!said || !site) return null
@@ -42,12 +44,17 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string):
   if (score(said, pack.commands.help)) return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
 
   const page = (id: string) => site.pages.find((p) => p.id === id)!
+  const forms = site.forms ?? []
+  // "Do it for me" on a page with a form means that form.
+  const onHere = forms.find((f) => f.page === here)
+  if (onHere && score(said, pack.commands.doMode)) return { kind: 'form', page: page(onHere.page), form: onHere }
   // A button is the most specific thing a person can ask for, then a figure, then a page. The longest matching phrase wins.
   // When the words ask for a figure ("how much do I owe"), a figure comes first, then a button, then a page.
   const figure = asksForFigure(said)
   const options: { points: number; rank: number; reply: SiteReply }[] = [
     ...(site.buttons ?? []).map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 2 : 3, reply: { kind: 'light', page: page(item.page), item } as SiteReply })),
     ...site.readables.map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 3 : 2, reply: { kind: 'read', page: page(item.page), item } as SiteReply })),
+    ...forms.filter((f) => f.label || f.phrases).map((form) => ({ points: score(said, named(form.label ?? page(form.page).title, form.phrases)), rank: 4, reply: { kind: 'form', page: page(form.page), form } as SiteReply })),
     ...site.pages.map((p) => ({ points: score(said, named(p.title, p.phrases)), rank: 1, reply: { kind: 'page', page: p } as SiteReply })),
   ]
   const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points : (a, b) => b.points - a.points || b.rank - a.rank)
@@ -56,13 +63,18 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string):
 
 /** A short name for a reply that needs a page, so it can be carried across a page load. Holds no speech. */
 export const keyOf = (reply: SiteReply) =>
-  reply.kind === 'say' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : `${reply.kind}:${reply.item.selector}`
+  reply.kind === 'say' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
 
 export function replyFor(pack: Pack, key: string): SiteReply | null {
   const site = pack.site
   const [kind, id] = key.split(':')
   if (!site || !id) return null
   const page = (name: string) => site.pages.find((p) => p.id === name)
+  if (kind === 'form') {
+    const form = site.forms?.find((f) => f.id === id)
+    const where = form && page(form.page)
+    return form && where ? { kind: 'form', page: where, form } : null
+  }
   if (kind === 'page') {
     const found = page(id)
     return found ? { kind: 'page', page: found } : null

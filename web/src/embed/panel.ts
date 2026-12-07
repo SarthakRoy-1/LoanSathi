@@ -1,11 +1,14 @@
 // Sathi's button and small card on a bank's page, inside a Shadow DOM so the bank's styles and Sathi's never mix.
 // It opens the pack's pages, reads figures aloud and lights up buttons. It never clicks or types on the page.
 import css from './embed.css?inline'
-import { LANGS } from '../journey.ts'
-import type { Lang, Pack, Settings } from '../journey.ts'
+import { LANGS, isSiteSelector } from '../journey.ts'
+import type { Lang, Pack, Settings, SiteForm } from '../journey.ts'
 import { el } from '../dom.ts'
 import { icon } from '../icons.ts'
 import { canListen, listen, speak, stopSpeaking } from '../sathi/speech.ts'
+import type { Box } from './fill.ts'
+import { startForm } from './forms.ts'
+import type { Flow, Turn } from './forms.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
 import { cloudListen, cloudSpeak, stopCloudSpeech } from './cloud.ts'
 import type { Cloud } from './cloud.ts'
@@ -24,6 +27,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let turn = 0 // Changes whenever pending speech or listening must be ignored.
   let silences = 0
   let cancelListening = () => {}
+  // The form Sathi is filling for the customer, and a counter that stops a read-back when the card is closed or interrupted.
+  let flow: Flow | null = null
+  let run = 0
   // Keyed mode: each part is used until it fails once, then the card carries on with browser speech and its own matching.
   let cloudVoice = Boolean(cloud && settings.sarvam)
   let cloudMind = Boolean(cloud && settings.ai)
@@ -95,11 +101,15 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     mic.setAttribute('aria-pressed', String(micOn))
     panel.dataset.state = next
   }
-  function interrupt() {
+  function halt() {
     turn++
     cancelListening()
     stopSpeaking()
     stopCloudSpeech()
+  }
+  function interrupt() {
+    run++
+    halt()
   }
   const basic = (what: 'basicVoice' | 'basicMatch') => {
     if (what === 'basicVoice') cloudVoice = false
@@ -108,9 +118,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     relabel()
   }
 
-  async function say(text: string) {
+  async function say(text: string, listenAfter = true) {
     // The mic is off while Sathi speaks, so it never hears itself.
-    interrupt()
+    halt()
     const mine = turn
     caption.textContent = text
     if (!settings.voice) return setState('ready')
@@ -128,7 +138,33 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     } else spoken = await speak(text, lang)
     if (mine !== turn) return
     if (!spoken) note.textContent = t('noVoice')
-    hear()
+    if (listenAfter) hear()
+    else setState('ready')
+  }
+
+  /** Says each step of a form turn in order, lighting its box, and listens after the last. A close or a new request stops it. */
+  async function play({ steps, end }: Turn) {
+    const mine = ++run
+    if (end) flow = null
+    if (!settings.voice) {
+      caption.textContent = steps.map((step) => step.say).join(' ')
+      const [last] = steps.filter((step) => step.light).slice(-1)
+      light(last ? await waitFor(last.light!) : null, last?.mine)
+      return setState('ready')
+    }
+    for (const [i, step] of steps.entries()) {
+      light(step.light ? await waitFor(step.light, 500) : null, step.mine)
+      await say(step.say, i === steps.length - 1)
+      if (mine !== run) return
+    }
+  }
+
+  /** Starts asking a form's boxes, once its first box is showing. */
+  async function begin(form: SiteForm) {
+    const first = await waitFor(form.fields[0].selector)
+    if (!first) return say(t('siteMissing'))
+    flow = startForm(pack, form, () => lang, (selector) => (isSiteSelector(selector) ? (document.getElementById(selector.slice(1)) as Box | null) : null))
+    await play(flow.begin())
   }
 
   function hear() {
@@ -180,6 +216,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // On arriving from another page load, this page is already open, so it is not opened again.
     if (!arrived && openPage(reply.page.path, () => remember(keyOf(reply))) === 'refused') return say(t('siteMissing'))
     if (reply.kind === 'page') return say(t('siteOpen', { page: reply.page.title[lang] }))
+    if (reply.kind === 'form') return begin(reply.form)
     const label = reply.item.label[lang]
     const node = await waitFor(reply.item.selector)
     if (!node) return say(t('siteMissing'))
@@ -193,9 +230,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   async function handle(text: string) {
     note.textContent = ''
+    if (flow) {
+      heard.textContent = `${t('heard')}: ${isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text}`
+      return play(flow.hear(text))
+    }
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
     const smart = cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
-    const reply = smart ?? siteAsk(pack, lang, text, helpline)
+    const reply = smart ?? siteAsk(pack, lang, text, helpline, currentPage(site.pages))
     // Digits are hidden when a secret was named, in case someone read out an OTP.
     heard.textContent = `${t('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
     await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
@@ -240,6 +281,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   function setOpen(next: boolean, greet = true) {
     interrupt()
+    // Closing the card ends a form that was not confirmed: every box goes back as it was.
+    flow?.cancel()
+    flow = null
     open = next
     micOn = next && canMic()
     // A new visit to the card tries the server again.

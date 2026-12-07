@@ -93,16 +93,23 @@ describe('the site section of a pack', () => {
   })
 })
 
-// Sathi may open pages, read text and light things up. It may never press or type on a bank's page.
+// Sathi may open pages, read text, light things up and, for a form the customer asked it to fill, put answers into boxes (only in fill.ts).
+// It may never press, click or submit anything on a bank's page.
 describe('what the page code cannot do', () => {
   const files = readdirSync(new URL('../web/src/embed/', import.meta.url)).filter((f) => f.endsWith('.ts'))
-  it('has no click, no typing into the page, no innerHTML, no outside address', () => {
+  it('has no click, no submit, no innerHTML; writes a box only in fill.ts, which sends only input and change', () => {
     expect(files).toContain('page.ts')
     for (const file of files) {
       const code = readFileSync(new URL(`../web/src/embed/${file}`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')
-      expect(code, file).not.toMatch(/\.click\(|dispatchEvent|\.submit\(|requestSubmit|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/)
-      // Only page.ts touches the bank's page, and it never reads or writes a box's value.
+      expect(code, file).not.toMatch(/\.click\(|\.submit\(|requestSubmit|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|execCommand/)
+      // Only fill.ts writes a box's value or sends an event; page.ts never even reads one.
+      // (panel.ts clears Sathi's own question box with `input.value = ''`; that box is in Sathi's Shadow DOM, not on the bank's page.)
+      if (file !== 'fill.ts') expect(code.replace(/\binput\.value\s*=/g, ''), file).not.toMatch(/dispatchEvent|\.value\s*=(?!=)|\.checked\s*=|\.selectedIndex|\.files\b/)
       if (file === 'page.ts') expect(code).not.toMatch(/\.value\b/)
+      if (file === 'fill.ts') {
+        expect([...code.matchAll(/new Event\('(\w+)'/g)].map((m) => m[1]).sort()).toEqual(['change', 'input'])
+        expect(code).not.toMatch(/MouseEvent|KeyboardEvent|PointerEvent|SubmitEvent/)
+      }
     }
   })
 })

@@ -98,7 +98,25 @@ export interface SitePage { id: string; path: string; title: Text; phrases: Phra
 /** A figure Sathi may read out, or a button it may light up (never press). `selector` is "#id". Phrases default to the label. */
 export interface SiteItem { page: string; selector: string; label: Text; phrases?: Phrases }
 /** How Sathi finds its way around a bank's own site. `protect` lists more boxes (like an OTP box) where Sathi must not listen. */
-export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[] }
+export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[]; forms?: SiteForm[] }
+
+export const FORM_FIELD_TYPES = ['text', 'number', 'select'] as const
+/** A box Sathi may fill, one answer at a time, by the customer's own spoken answer. A select lists its choices. Never a secret, a tick or a file. */
+export interface SiteField {
+  selector: string
+  label: Text
+  type: (typeof FORM_FIELD_TYPES)[number]
+  /** Other words for this box, used when the customer says which one to change. */
+  phrases?: Phrases
+  required?: boolean
+  options?: { value: string; label: Text; phrases?: Phrases }[]
+}
+/** A form on one of the pack's pages. Sathi fills its boxes and lights `submit`; it never presses it. */
+export interface SiteForm { id: string; page: string; label?: Text; phrases?: Phrases; fields: SiteField[]; submit: string }
+
+/** Names that mean a secret, a consent or a signature. A pack may not list such a box as fillable, whatever its type. */
+const SECRET_NAME = /(?:^|[-_.])(?:password|passwd|pwd|pass|otp|pin|cvv|cvc|aadhaar|aadhar|pan|consent|esign|mandate|secret|token|card[-_]?number)(?:[-_.]|$)|password|otp/i
+export const looksSecret = (selector: string) => SECRET_NAME.test(selector.slice(1))
 
 /** What the admin chooses per bank; the page reads these with the pack. An empty helpline or name means the pack's own. */
 export interface Settings { voice: boolean; lang: Lang; helpline: string; name: string; buttonSide: 'right' | 'left'; buttonOffset: number
@@ -213,6 +231,42 @@ function validateSite(pack: Pack, errors: string[], text: (value: Text | undefin
     }
   }
   for (const selector of protect) if (!isSiteSelector(selector)) errors.push('site.protect: use "#id"')
+  validateForms(pack, errors, text, phrases)
+}
+
+function validateForms(pack: Pack, errors: string[], text: (value: Text | undefined, where: string) => void, phrases: (value: Phrases | undefined, where: string) => void) {
+  const { forms = [], pages, protect = [] } = pack.site!
+  if (!Array.isArray(forms) || forms.length > 10) return void errors.push('site.forms: give at most 10 forms')
+  const ids = new Set<string>()
+  for (const form of forms) {
+    const where = `site.forms.${form?.id}`
+    if (!form || !/^[\w-]{1,40}$/.test(form.id) || ids.has(form.id)) { errors.push(`${where}: id must be unique, letters, digits, - or _`); continue }
+    ids.add(form.id)
+    if (!pages.some((p) => p.id === form.page)) errors.push(`${where}.page: no such page`)
+    if (form.label) text(form.label, `${where}.label`)
+    if (form.phrases) phrases(form.phrases, where)
+    if (!isSiteSelector(form.submit)) errors.push(`${where}.submit: use "#id"`)
+    if (!Array.isArray(form.fields) || !form.fields.length || form.fields.length > 20) { errors.push(`${where}.fields: give 1 to 20 boxes`); continue }
+    const seen = new Set<string>()
+    for (const [i, box] of form.fields.entries()) {
+      const at = `${where}.fields.${i}`
+      if (!isSiteSelector(box?.selector)) { errors.push(`${at}.selector: use "#id"`); continue }
+      if (seen.has(box.selector) || box.selector === form.submit) errors.push(`${at}.selector: used twice or is the submit button`)
+      seen.add(box.selector)
+      // A password, OTP, PIN, Aadhaar, tick, signature or file is the customer's own, so such a box can never be listed.
+      if (protect.includes(box.selector) || looksSecret(box.selector)) errors.push(`${at}.selector: ${box.selector} is a protected box and cannot be filled by Sathi`)
+      if (!FORM_FIELD_TYPES.includes(box.type)) errors.push(`${at}.type: use text, number or select`)
+      text(box.label, `${at}.label`)
+      if (box.phrases) phrases(box.phrases, at)
+      if (box.type === 'select') {
+        if (!Array.isArray(box.options) || !box.options.length || box.options.length > 30) errors.push(`${at}.options: give 1 to 30 choices`)
+        for (const [n, option] of (Array.isArray(box.options) ? box.options : []).entries()) {
+          if (typeof option?.value !== 'string' || !option.value || option.value.length > 40) errors.push(`${at}.options.${n}.value: text up to 40 letters`)
+          text(option?.label, `${at}.options.${n}.label`)
+        }
+      } else if (box.options) errors.push(`${at}.options: only a select has choices`)
+    }
+  }
 }
 
 /** The yearly interest rate a credit score earns. */

@@ -17,6 +17,16 @@ export function sitePack(): Pack {
     ],
     buttons: [{ page: 'bills', selector: '#pay-power', label: { hi: 'बिजली बिल भरें', en: 'Pay electricity bill' }, phrases: { hi: ['बिजली भरना'], en: ['pay my power bill'] } }],
     protect: ['#otp'],
+    forms: [{
+      id: 'pay', page: 'bills', label: { hi: 'भुगतान फ़ॉर्म', en: 'Payment form' }, phrases: { hi: ['बिल भरने का फ़ॉर्म'], en: ['payment form', 'pay form'] },
+      fields: [
+        { selector: '#payee', label: { hi: 'नाम', en: 'Name' }, type: 'text', required: true, phrases: { hi: ['पाने वाला'], en: ['payee'] } },
+        { selector: '#amount', label: { hi: 'रकम', en: 'Amount' }, type: 'number', required: true },
+        { selector: '#purpose', label: { hi: 'मकसद', en: 'Purpose' }, type: 'select', options: [
+          { value: 'rent', label: { hi: 'किराया', en: 'Rent' } }, { value: 'power', label: { hi: 'बिजली', en: 'Electricity' }, phrases: { hi: [], en: ['power', 'light bill'] } }] },
+      ],
+      submit: '#pay-submit',
+    }],
   }
   return pack
 }
