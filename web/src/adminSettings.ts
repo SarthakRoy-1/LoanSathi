@@ -19,7 +19,7 @@ export async function settingsView(view: HTMLElement) {
         el('div', { className: 'code inline' }, el('code', { textContent: publicUrl ?? 'unknown' }), copyButton(() => publicUrl ?? ''))),
       el('section', { className: 'card' }, el('h2', { textContent: 'Keys' }),
         el('ul', { className: 'keys' }, key('Sarvam', 'Speech', sarvam), key('OpenRouter', 'Language model', openrouter)),
-        el('p', { className: 'hint', textContent: 'Keys live in .env on the server. They are never shown here, and keyed mode is not built yet.' })))
+        el('p', { className: 'hint', textContent: 'Keys live in .env on the server and are never shown here. Each bank turns them on in its own Settings; a switch has no effect until its key is set.' })))
   }
   await draw()
 }

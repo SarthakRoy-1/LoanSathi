@@ -17,6 +17,8 @@ export interface Step { say: string; light?: string; mine?: boolean }
 export interface Turn { steps: Step[]; end?: 'finished' | 'cancelled' }
 
 const MOST = 1e10
+// "My name is", "it is", "the purpose is", "call me", "for" in front of a spoken answer; and in Hindi "मेरा नाम" in front of it.
+const LEAD = /^(?:(?:my|the|its?|this|that)\s+(?:[a-z]+\s+){0,2}?(?:is|are)\s+|it's\s+|i\s+am\s+|i'm\s+|call me\s+|for\s+|(?:मेरा|मेरी|इसका|इसकी)\s+\S+\s+|(?:नाम|मकसद)\s+)/iu
 const label = (field: SiteField, phrases = field.phrases): Phrases => ({ hi: [field.label.hi, ...(phrases?.hi ?? [])], en: [field.label.en, ...(phrases?.en ?? [])] })
 
 export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (selector: string) => Box | null) {
@@ -89,7 +91,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
         .filter((o) => o.points).sort((a, b) => b.points - a.points)
       return best ? { value: best.option.value, shown: best.option.label[lang()] } : null
     }
-    const value = plain(text, field.selector.slice(1)).replace(/[\s.,!?।]+$/u, '').trim().slice(0, 80)
+    const value = plain(text, field.selector.slice(1)).replace(LEAD, '').replace(/(?:\s+(?:है|हैं|हूँ|हूं))?[\s.,!?।]*$/u, '').trim().slice(0, 80)
     return value ? { value, shown: value } : null
   }
 

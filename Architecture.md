@@ -2,32 +2,40 @@
 
 Requirements are in [PRD.md](PRD.md). This is the planned design; update it when the code differs.
 
-**Built so far (2026-12-07):** the admin site, bank pairing and the bank API (section 3). Keyed mode (Sarvam speech, a model through OpenRouter) and the embeddable `sathi.js` are **planned and not built**; sections 1, 2 and 4 describe that plan. No AI model is called.
+**Built so far (2026-12-07):** the admin site, bank pairing and the bank API, the embeddable `sathi.js`, keyed mode (Sarvam speech, a model through OpenRouter, server side, off by default per bank, falling back to keyless) and form filling on a bank's own forms. Section 1 describes this. The turn-by-turn description in section 2 is for the older loan-form journey (`session.ts`), which `sathi.js` does not use. **Never run live:** Sarvam and OpenRouter calls were tested only against a fake network.
 
 ## 1. System overview
 
-One container. A small Node server serves the built front end and, only when keys exist, proxies calls to Sarvam and Claude so keys never reach the browser.
+One container. A small Node server serves the admin site and `sathi.js`, answers the banks' API, and, only when a key is set and the bank has switched it on, calls Sarvam and OpenRouter on a page's behalf so keys never reach a browser.
 
 ```
-Browser (Chrome)                          Node server              External (keyed mode only)
-┌───────────────────────────────┐        ┌────────────────┐
-│ DemoLoan screens              │        │ static files   │
-│ Sathi widget                  │ /api/* │ GET  /api/mode │──► Sarvam (STT, TTS)
-│  speech ─► brain ─► guard ─►  │ ─────► │ POST /api/stt  │
-│  actions / highlight / voice  │        │ POST /api/turn │──► Claude (Haiku, Sonnet)
-│ journey pack (JSON)           │        │ POST /api/tts  │
-└───────────────────────────────┘        └────────────────┘
+A bank's page (its own site)             Sathi's Node server                  External (keyed mode only)
+┌───────────────────────────────┐       ┌───────────────────────────────┐
+│ the bank's controls           │       │ admin site, sathi.js           │
+│ sathi.js (Shadow DOM)         │ token │ GET  /api/sathi/pack           │
+│  speech ─► match ─► reply ─►  │ ────► │ POST /api/sathi/stt   (audio)  │──► Sarvam speech to text
+│  open / read / light / fill   │       │ POST /api/sathi/tts   (text)   │──► Sarvam text to speech
+│ the bank's pack (JSON)        │       │ POST /api/sathi/understand     │──► OpenRouter (model from env)
+└───────────────────────────────┘       └───────────────────────────────┘
 ```
 
 | Concern | Keyless mode | Keyed mode |
 |---|---|---|
 | Speech to text | Web Speech API `SpeechRecognition` | Sarvam |
-| Understanding | Phrase matching from the journey pack | Claude |
+| Understanding | Phrase matching from the pack (a figure asked for beats a page), by `siteVoice.ts` | OpenRouter picks one id from the pack's own pages, figures, buttons and forms (plus help, secret); the server checks it against the pack and anything else is "unknown"; phrase matching still answers when it is unsure |
 | Text to speech | `speechSynthesis` | Sarvam, browser as fallback |
+| Switches | none | Per bank in the admin site, off by default, and only when the server has the key; with a key missing or a call failing, the page uses keyless behaviour and shows "Using basic voice" |
 
 Chrome's speech recognition needs internet and sends audio to Google's service. Say so in the app. Browser language codes: `hi-IN`, `en-IN`. If the device has no Hindi voice, captions still show.
 
 ## 2. Data flow and architecture
+
+### Keyed mode and forms on a bank's page (built)
+
+- A request is typed or spoken. With "better voice" on, `cloud.ts` records it (MediaRecorder, stopping after a pause, at most 12 seconds) and `POST /api/sathi/stt` returns text; the reply is spoken from `POST /api/sathi/tts` audio. Any error or 8 second timeout switches that part back to browser speech for the rest of the visit and shows a note.
+- Words that name a password, OTP or PIN are matched on the page first and never sent. With "AI understanding" on, the rest goes to `POST /api/sathi/understand`, which returns only an id that exists in the pack; the page maps it to the same replies phrase matching returns. The model never writes text the page shows; figures are read from the page.
+- Every keyed route needs a page token and the bank's registered web address, 4 KB of JSON or 1 MB of audio at most, and is limited per address and per bank. The audio, the words and the values are never logged.
+- A form (`site.forms`) is filled by `forms.ts`: ask a box, `fill.ts` writes the answer (events `input` and `change`), light it, next. All boxes are read back with each lit; yes keeps them and lights submit; no or unclear asks which to change; cancel or closing restores the first values. `fill.ts` refuses password, one-time-code, card, file, tick, hidden, locked and `protect` boxes, and `validatePack` refuses a pack that lists one.
 
 ### One turn
 
@@ -130,7 +138,8 @@ Sathi/
     app.ts                # static files (admin site and dist/sathi.js), security headers, hands /api/ requests to the handlers
     config.ts             # the public address (validated) and which keys are set (never their values)
     tenants.ts            # banks: one-time pairing code, key worked out from the master secret, page tokens, packs, settings
-    sathiApi.ts           # what a bank's server and pages call: /api/sathi/pair, /token, /pack (pack and settings)
+    sathiApi.ts           # what a bank's server and pages call: /api/sathi/pair, /token, /pack (pack and settings), /stt, /tts, /understand
+    keyed.ts              # Sarvam and OpenRouter calls (keys from env, fake fetch in tests), the options the model may choose, checking its answer
     admin.ts              # admin sign-in, banks, settings, status, admins, password, activity: /api/admin/*
     activity.ts           # the log of admin actions (kind of action and bank number only)
   web/
@@ -140,7 +149,9 @@ Sathi/
       journey.ts          # pack types, the optional site section, validation (also used by the server)
       dom.ts  icons.ts  idle.ts
       embed/              # sathi.js: main.ts (reads its own script tag, fetches the pack), panel.ts (button and card in a Shadow DOM),
-                          # siteVoice.ts (what was said to a reply), page.ts (open a page, read text, find an element), embed.css
+                          # siteVoice.ts (what was said to a reply), page.ts (open a page, read text, find an element), embed.css,
+                          # cloud.ts (record, Sathi's keyed routes, server voice), forms.ts (the form conversation), fill.ts (the only code that writes a box),
+                          # strings.ts (texts for keyed notes and forms, hi and en)
       sathi/              # speech, plain, numbers, match, text, brain, capture, session, guard, confirm: shared with the loan conversation
     public/
       journey.json        # sample pack used by the tests
@@ -149,7 +160,7 @@ Sathi/
 
 `vite build` makes the admin site and `vite build --mode embed` adds `dist/sathi.js`: one classic script (IIFE) with a fixed name, its CSS inside it, loaded by a plain script tag on a bank's page. The admin and bank handlers each answer only their own `/api/` prefix and return false otherwise, so `index.ts` chains them. The server needs only `server/` and `web/src/journey.ts` at run time.
 
-On a bank page: the script finds Sathi's address from its own `src`, fetches `/api/sathi/pack` with the page token (CORS answers only the bank's registered address), and mounts. Pages are opened with a hash change or a same-site path (a pending note in `sessionStorage` names the figure to show after a load); figures are read with `textContent`; buttons are lit by a box drawn in the Shadow DOM. Nothing on the bank's page is clicked or typed into.
+On a bank page: the script finds Sathi's address from its own `src`, fetches `/api/sathi/pack` with the page token (CORS answers only the bank's registered address), and mounts. Pages are opened with a hash change or a same-site path (a pending note in `sessionStorage` names the figure or form to show after a load); figures are read with `textContent`; buttons are lit by a box drawn in the Shadow DOM, placed in the corner and at the lift the admin chose (set through the CSSOM, so a bank's `style-src` is untouched). Nothing on the bank's page is clicked; boxes are written only by `fill.ts` while filling a form the customer asked for.
 
 ## 4. Tech stack
 
@@ -159,11 +170,11 @@ On a bank page: the script finds Sathi's address from its own `src`, fetches `/a
 | Front end | Vanilla TypeScript with Vite | Widget must drop into any site without a framework |
 | Server | Node 22, built-in `http` | Four routes do not need a framework |
 | Speech | Web Speech API; Sarvam with keys | Keyless must work |
-| LLM | `@anthropic-ai/sdk`: `claude-haiku-5-5` for most turns, `claude-sonnet-5-5` for KFS and hard cases | Cost and quality |
+| LLM | OpenRouter over `fetch`, model from `OPENROUTER_MODEL` (owner chose `minimax/minimax-m4`, which is in OpenRouter's public model list); no SDK | Owner's choice; no new dependency |
 | Tests | Vitest | Works with Vite |
 | Run | Docker Compose, port 3000 | Submission requirement |
 
-Claude notes: get the intent with structured outputs (`output_config.format`). Do not force `tool_choice`; Sonnet 5.5 rejects it. Check the Sarvam request format in its current docs before writing `sarvam.ts`.
+Sarvam shapes used (docs.sarvam.ai, read 2026-12-07): speech to text `POST /speech-to-text`, header `api-subscription-key`, multipart `file`, `model` `saaras:v4`, `language_code` `hi-IN` or `en-IN`; text to speech `POST /text-to-speech`, JSON `text` (up to 2500 characters), `language_code`, `model` `bulbul:v3`, `speaker` `shubh`, `output_audio_codec` `mp3`, answers base64 `audios`. Check them again before changing a field.
 
 ## 5. Scalability and future considerations
 

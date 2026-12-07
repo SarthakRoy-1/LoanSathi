@@ -141,6 +141,19 @@ describe('filling a form for the customer', () => {
     expect(looked).not.toContain('#pay-submit')
   })
 
+  it('takes the answer out of a sentence: "my name is ..." fills the name, not the sentence', () => {
+    for (const [said, wanted] of [['my name is Sunita Devi', 'Sunita Devi'], ["it's Sunita Devi", 'Sunita Devi'], ['call me Sunita', 'Sunita'], ['Sunita Devi', 'Sunita Devi'], ['the name is Sunita.', 'Sunita']]) {
+      const { boxes, flow } = run()
+      flow.begin()
+      flow.hear(said)
+      expect(boxes['#payee'].value, said).toBe(wanted)
+    }
+    const hindi = run('hi')
+    hindi.flow.begin()
+    hindi.flow.hear('मेरा नाम सुनीता देवी है')
+    expect(hindi.boxes['#payee'].value).toBe('सुनीता देवी')
+  })
+
   it('puts every box back on cancel, at any point', () => {
     for (const stopAt of [0, 1, 2, 3]) {
       const { boxes, flow } = run()
