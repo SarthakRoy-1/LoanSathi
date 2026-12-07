@@ -16,6 +16,18 @@ Before the first start, copy `.env.example` to `.env` and set `ADMIN_EMAIL` and 
 
 **Its public address.** Set `SATHI_PUBLIC_URL` (for example `https://sathi.example`) to the address bank pages will load Sathi from. It must be https (http only for localhost) and Sathi refuses to start if it is not. The admin site shows it in each bank's "Connect steps", and `https://sathi.example/sathi.js` is the script a bank page loads. Left empty it is `http://localhost:PORT`. Behind a proxy or host that ends TLS, keep `HOST=0.0.0.0` and let the proxy forward to Sathi's port; Sathi itself speaks plain http.
 
+## Deploy on Vercel
+
+Vercel serves `dist/` (the admin site and `sathi.js`) and one function, `api/index.ts`, for every `/api/*` request (`vercel.json`). Vercel has no persistent files, so the database is Turso: the owner creates the Turso database and an auth token (Sathi never does this) and sets these in the Vercel project's environment variables (names only here, values never in the repo):
+
+- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`: the database address (`libsql://...`) and its token.
+- `SATHI_PUBLIC_URL`: the https address of the Vercel deployment, as bank pages will load `/sathi.js` from it.
+- `TRUST_PROXY=1`: use Vercel's `X-Forwarded-For` for per-address limits.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters): the first admin, made on the first request when none exists.
+- Optional keyed mode: `SARVAM_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, and `SATHI_DAILY_CAP`.
+
+Tables are made on first use. Locally, `npm start` and `docker compose up` still need no keys and use a file database.
+
 ## What is built
 
 | Part | What it does |
