@@ -111,6 +111,8 @@ export function openTenants(db: Db, now: () => number = Date.now) {
     /** A page token, sent from the registered web address, or null. */
     async check(token: unknown, origin: unknown): Promise<{ siteId: number } | null> {
       const [id, version, expires, signature] = typeof token === 'string' ? token.split('.') : []
+      // Turso refuses a non-number in a query (the local file database let it through), so refuse a malformed token first.
+      if (!Number.isSafeInteger(Number(id)) || !Number.isSafeInteger(Number(version))) return null
       const bank = await row(Number(id))
       if (!bank || !signature || bank.status !== 'connected' || bank.origin !== origin || bank.version !== Number(version) || Number(expires) < now()) return null
       return same(mac(await master(), `token:${tokenPart(bank, Number(expires))}`), signature) ? { siteId: bank.id } : null

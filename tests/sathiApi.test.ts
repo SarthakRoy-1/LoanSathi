@@ -102,6 +102,14 @@ describe('over HTTP', () => {
     expect((await preflight('https://lookalike.example')).headers.get('access-control-allow-origin')).toBeNull()
   })
 
+  it('answers 401, not an error, to a missing or malformed page token', async () => {
+    for (const authorization of [undefined, 'Bearer', 'Bearer abc', 'Bearer abc.def', 'Bearer x.y.z.w', 'Bearer 1.1.1.']) {
+      const headers: Record<string, string> = { origin: ORIGIN }
+      if (authorization) headers.authorization = authorization
+      expect((await fetch(`${base}/api/sathi/pack`, { headers })).status).toBe(401)
+    }
+  })
+
   it('refuses a wrong code, a wrong signature and unknown routes', async () => {
     expect((await post('/api/sathi/pair', { code: 'nope', origin: ORIGIN })).status).toBe(400)
     expect((await post('/api/sathi/token', { siteId: id, stamp: String(Date.now()), body: '{}', signature: 'bad' })).status).toBe(401)
