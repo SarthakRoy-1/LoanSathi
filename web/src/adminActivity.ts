@@ -9,7 +9,8 @@ import { emptyState, pageHead, skeleton, stopOnError } from './adminUi.ts'
 const NAMES: Record<string, string> = {
   'bank added': 'Added a bank', 'new code': 'Made a pairing code', 'pack saved': 'Saved a journey pack', 'settings changed': 'Changed settings',
   disconnected: 'Disconnected a bank', disabled: 'Disabled a bank', 'admin added': 'Added an admin', 'admin removed': 'Removed an admin',
-  'password changed': 'Changed a password', 'sign-in failed': 'Failed sign-in',
+  'password changed': 'Changed a password', 'better voice on': 'Turned on the better voice (Sarvam)', 'better voice off': 'Turned off the better voice (Sarvam)',
+  'AI understanding on': 'Turned on AI understanding (OpenRouter)', 'AI understanding off': 'Turned off AI understanding (OpenRouter)', 'sign-in failed': 'Failed sign-in',
 }
 export const friendly = (action: string) => NAMES[action] ?? action
 

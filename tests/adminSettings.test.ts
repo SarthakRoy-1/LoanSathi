@@ -46,11 +46,11 @@ describe('the public address', () => {
 
 describe('settings per bank', () => {
   it('start with defaults, validate every field, and keep the old ones when refused', async () => {
-    expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual({ voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0 })
-    const good = { voice: false, lang: 'hi', helpline: '1800 123 4567', name: 'Sathi', buttonSide: 'left', buttonOffset: 80 }
+    expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual({ voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, sarvam: false, ai: false })
+    const good = { voice: false, lang: 'hi', helpline: '1800 123 4567', name: 'Sathi', buttonSide: 'left', buttonOffset: 80, sarvam: true, ai: true }
     expect((await call(`banks/${bankId}/settings`, good, owner)).status).toBe(200)
     expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual(good)
-    for (const bad of [{ ...good, voice: 'yes' }, { ...good, lang: 'bn' }, { ...good, helpline: '<b>' }, { ...good, name: 'x'.repeat(31) }, { ...good, helpline: 5 }, { ...good, buttonSide: 'top' }, { ...good, buttonOffset: 201 }, { ...good, buttonOffset: -1 }, { ...good, buttonOffset: 1.5 }, { ...good, buttonOffset: '20' }, null]) {
+    for (const bad of [{ ...good, voice: 'yes' }, { ...good, lang: 'bn' }, { ...good, helpline: '<b>' }, { ...good, name: 'x'.repeat(31) }, { ...good, helpline: 5 }, { ...good, buttonSide: 'top' }, { ...good, buttonOffset: 201 }, { ...good, buttonOffset: -1 }, { ...good, buttonOffset: 1.5 }, { ...good, buttonOffset: '20' }, { ...good, sarvam: 'on' }, { ...good, ai: 1 }, null]) {
       expect((await call(`banks/${bankId}/settings`, bad, owner)).status).toBe(400)
     }
     expect(await json(await call(`banks/${bankId}/settings`, undefined, owner))).toEqual(good)
@@ -126,7 +126,7 @@ describe('activity log', () => {
     expect(text).not.toContain('a-brand-new-password')
     const { activity } = JSON.parse(text) as { activity: { admin: string; action: string; bank: number | null }[] }
     const actions = activity.map((entry) => entry.action)
-    expect(actions).toEqual(expect.arrayContaining(['bank added', 'settings changed', 'admin added', 'admin removed', 'password changed', 'new code', 'sign-in failed']))
+    expect(actions).toEqual(expect.arrayContaining(['bank added', 'settings changed', 'better voice on', 'AI understanding on', 'admin added', 'admin removed', 'password changed', 'new code', 'sign-in failed']))
     expect(activity.find((entry) => entry.action === 'sign-in failed')?.admin).toBe('ghost@example.test')
     expect(activity.find((entry) => entry.action === 'new code')).toMatchObject({ admin: 'owner@example.test', bank: bankId })
     // The pack was refused, so it is not logged as saved.

@@ -6,13 +6,16 @@ import type { Lang, Pack, Settings } from '../journey.ts'
 import { el } from '../dom.ts'
 import { icon } from '../icons.ts'
 import { canListen, listen, speak, stopSpeaking } from '../sathi/speech.ts'
-import { isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
-import { fill, keyOf, replyFor, siteAsk } from './siteVoice.ts'
+import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
+import { cloudListen, cloudSpeak, stopCloudSpeech } from './cloud.ts'
+import type { Cloud } from './cloud.ts'
+import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
+import { WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
 
-export function mountSathi(pack: Pack, settings: Settings) {
+export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null = null) {
   const site = pack.site!
   let lang: Lang = settings.lang
   let open = false
@@ -21,11 +24,16 @@ export function mountSathi(pack: Pack, settings: Settings) {
   let turn = 0 // Changes whenever pending speech or listening must be ignored.
   let silences = 0
   let cancelListening = () => {}
+  // Keyed mode: each part is used until it fails once, then the card carries on with browser speech and its own matching.
+  let cloudVoice = Boolean(cloud && settings.sarvam)
+  let cloudMind = Boolean(cloud && settings.ai)
   let ringed: HTMLElement | null = null
   const helpline = settings.helpline || pack.helpline
   const t = (key: string, words: Record<string, string> = {}) => fill(pack.ui[key]?.[lang] ?? '', words)
   const name = () => settings.name || t('sathiName')
-  const canMic = () => settings.voice && canListen()
+  // The server's listening needs a recorder; browser speech needs the browser's recogniser.
+  const hearsHere = () => (cloudVoice && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)) || canListen()
+  const canMic = () => settings.voice && hearsHere()
 
   const host = el('div', { id: 'sathi-root' })
   // Set with the CSSOM, which a bank's style-src does not block; the shadow styles read them.
@@ -91,6 +99,13 @@ export function mountSathi(pack: Pack, settings: Settings) {
     turn++
     cancelListening()
     stopSpeaking()
+    stopCloudSpeech()
+  }
+  const basic = (what: 'basicVoice' | 'basicMatch') => {
+    if (what === 'basicVoice') cloudVoice = false
+    else cloudMind = false
+    note.textContent = WORDS[what][lang]
+    relabel()
   }
 
   async function say(text: string) {
@@ -100,7 +115,17 @@ export function mountSathi(pack: Pack, settings: Settings) {
     caption.textContent = text
     if (!settings.voice) return setState('ready')
     setState('speaking')
-    const spoken = await speak(text, lang)
+    let spoken: boolean
+    if (cloud && cloudVoice) {
+      try {
+        await cloudSpeak(cloud, text, lang)
+        spoken = true
+      } catch {
+        if (mine !== turn) return
+        basic('basicVoice')
+        spoken = await speak(text, lang)
+      }
+    } else spoken = await speak(text, lang)
     if (mine !== turn) return
     if (!spoken) note.textContent = t('noVoice')
     hear()
@@ -109,10 +134,15 @@ export function mountSathi(pack: Pack, settings: Settings) {
   function hear() {
     if (!open || !micOn) return setState('ready')
     if (isSecretBox(document.activeElement, site.protect)) return setState('paused')
+    if (!(cloud && cloudVoice) && !canListen()) {
+      micOn = false
+      note.textContent = t('micUnavailable')
+      return setState('ready')
+    }
     const mine = ++turn
     let answered = false
     setState('ready')
-    cancelListening = listen(
+    cancelListening = (cloud && cloudVoice ? (...[l, onText, onEnd, onReady = () => {}]: Parameters<typeof listen>) => cloudListen(cloud, l, onText, onEnd, onReady) : listen)(
       lang,
       (text) => {
         if (mine !== turn) return
@@ -122,6 +152,10 @@ export function mountSathi(pack: Pack, settings: Settings) {
       },
       (error) => {
         if (mine !== turn || answered) return
+        if (error === 'cloud-failed') {
+          basic('basicVoice')
+          return hear()
+        }
         if (error && error !== 'no-speech' && error !== 'aborted') {
           micOn = false
           note.textContent = t(error === 'not-allowed' ? 'micDenied' : 'micUnavailable')
@@ -159,10 +193,24 @@ export function mountSathi(pack: Pack, settings: Settings) {
 
   async function handle(text: string) {
     note.textContent = ''
-    const reply = siteAsk(pack, lang, text, helpline)
+    // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
+    const smart = cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
+    const reply = smart ?? siteAsk(pack, lang, text, helpline)
     // Digits are hidden when a secret was named, in case someone read out an OTP.
     heard.textContent = `${t('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
     await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
+  }
+
+  /** The model's choice, or null when it is unsure or cannot be asked (then the page's own matching answers). */
+  async function understand(server: Cloud, text: string): Promise<SiteReply | null> {
+    const mine = turn
+    try {
+      const intent = await server.understand(text, lang, currentPage(site.pages) ?? '')
+      return mine === turn ? intentReply(pack, lang, intent, helpline) : null
+    } catch {
+      basic('basicMatch')
+      return null
+    }
   }
 
   function relabel() {
@@ -176,7 +224,7 @@ export function mountSathi(pack: Pack, settings: Settings) {
     input.setAttribute('aria-label', t('typeLabel'))
     title.textContent = name()
     panel.setAttribute('aria-label', name())
-    privacy.textContent = t('privacy')
+    privacy.textContent = [cloudVoice ? `${WORDS.sarvamNotice[lang]} ${WORDS.noSecrets[lang]}` : t('privacy'), cloudMind ? WORDS.aiNotice[lang] : ''].filter(Boolean).join(' ')
     languages.replaceChildren(...LANGS.map((code) => {
       const button = el('button', { type: 'button', textContent: pack.languages[code] })
       button.setAttribute('aria-pressed', String(code === lang))
@@ -194,6 +242,9 @@ export function mountSathi(pack: Pack, settings: Settings) {
     interrupt()
     open = next
     micOn = next && canMic()
+    // A new visit to the card tries the server again.
+    cloudVoice = Boolean(cloud && settings.sarvam)
+    cloudMind = Boolean(cloud && settings.ai)
     silences = 0
     panel.hidden = !open
     fab.hidden = open
@@ -204,7 +255,7 @@ export function mountSathi(pack: Pack, settings: Settings) {
     setState('ready')
     if (!open) return fab.focus()
     input.focus()
-    if (!canListen() && settings.voice) note.textContent = t('micUnavailable')
+    if (!hearsHere() && settings.voice) note.textContent = t('micUnavailable')
     if (greet) void say(`${t('greeting')} ${t('bvHint')}`)
   }
 

@@ -154,8 +154,15 @@ export function adminApi(db: DatabaseSync, tenants: Tenants, now: () => number =
         })
       } else if (action === 'settings') {
         body((input) => {
+          const before = tenants.settings(id)
           const errors = tenants.setSettings(id, input)
-          if (!errors.length) activity.log(me, 'settings changed', id)
+          if (!errors.length) {
+            activity.log(me, 'settings changed', id)
+            // The two switches that send speech or words to a third party get their own lines.
+            const after = tenants.settings(id)!
+            if (before && before.sarvam !== after.sarvam) activity.log(me, after.sarvam ? 'better voice on' : 'better voice off', id)
+            if (before && before.ai !== after.ai) activity.log(me, after.ai ? 'AI understanding on' : 'AI understanding off', id)
+          }
           send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
         })
       } else {

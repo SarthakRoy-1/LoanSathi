@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 export type Action = 'bank added' | 'new code' | 'disconnected' | 'disabled' | 'pack saved' | 'settings changed'
   | 'admin added' | 'admin removed' | 'password changed' | 'sign-in failed'
+  | 'better voice on' | 'better voice off' | 'AI understanding on' | 'AI understanding off'
 const KEEP = 1000
 
 export function openActivity(db: DatabaseSync, now: () => number = Date.now) {

@@ -101,7 +101,9 @@ export interface SiteItem { page: string; selector: string; label: Text; phrases
 export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[] }
 
 /** What the admin chooses per bank; the page reads these with the pack. An empty helpline or name means the pack's own. */
-export interface Settings { voice: boolean; lang: Lang; helpline: string; name: string; buttonSide: 'right' | 'left'; buttonOffset: number }
+export interface Settings { voice: boolean; lang: Lang; helpline: string; name: string; buttonSide: 'right' | 'left'; buttonOffset: number
+  /** Keyed mode, each only when the server also has its key: Sarvam speech, and the model that picks among the pack's own options. */
+  sarvam: boolean; ai: boolean }
 
 /** Texts the embeddable script needs when a pack has a `site` section. */
 export const SITE_UI = ['sathiName', 'sathiOpen', 'sathiClose', 'mic', 'typeLabel', 'send', 'privacy', 'heard', 'ready', 'listening', 'speaking', 'paused', 'micDenied', 'micUnavailable', 'tapMic',

@@ -1,0 +1,115 @@
+// Sathi's own server, for keyed mode: record a request and turn it into text, speak a reply, and ask which of the pack's options
+// a request means. The page only ever talks to Sathi's address with its page token; the keys stay on the server.
+// Every call has a time limit and any error is thrown, so the panel can fall back to browser speech and its own matching.
+import type { Lang } from '../journey.ts'
+
+export const TIMEOUT_MS = 8000
+export type Cloud = ReturnType<typeof openCloud>
+
+export function openCloud(base: string, token: string, doFetch: typeof fetch = fetch) {
+  const call = async (path: string, init: RequestInit) => {
+    const response = await doFetch(`${base}/api/sathi/${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    if (!response.ok) throw new Error(`sathi ${path} ${response.status}`)
+    return response
+  }
+  const json = (body: object): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  return {
+    async stt(audio: Blob, lang: Lang): Promise<string> {
+      const { text } = (await (await call(`stt?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': audio.type || 'audio/webm' }, body: audio })).json()) as { text?: unknown }
+      if (typeof text !== 'string') throw new Error('sathi stt answer')
+      return text
+    },
+    async tts(text: string, lang: Lang): Promise<Blob> {
+      return (await call('tts', json({ text, lang }))).blob()
+    },
+    async understand(utterance: string, lang: Lang, page: string): Promise<string> {
+      const { intent } = (await (await call('understand', json({ utterance, lang, page }))).json()) as { intent?: unknown }
+      return typeof intent === 'string' ? intent : 'unknown'
+    },
+  }
+}
+
+/** Records one request: stops after a pause in speaking, or after a few seconds of nothing. Resolves null when nothing was said. */
+export function record(onReady: () => void): { cancel: () => void; done: Promise<Blob | null> } {
+  let stop = () => {}
+  let cancelled = false
+  const done = (async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    if (cancelled) return void stream.getTracks().forEach((track) => track.stop())
+    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 })
+    const chunks: Blob[] = []
+    const context = new AudioContext()
+    const meter = context.createAnalyser()
+    meter.fftSize = 1024
+    context.createMediaStreamSource(stream).connect(meter)
+    const samples = new Uint8Array(meter.fftSize)
+    return new Promise<Blob | null>((resolve) => {
+      let spoke = false
+      let lastLoud = 0
+      const began = Date.now()
+      recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data)
+      recorder.onstop = () => {
+        clearInterval(watch)
+        stream.getTracks().forEach((track) => track.stop())
+        void context.close()
+        resolve(spoke && !cancelled ? new Blob(chunks, { type: recorder.mimeType }) : null)
+      }
+      const watch = setInterval(() => {
+        meter.getByteTimeDomainData(samples)
+        const loud = Math.max(...samples.map((v) => Math.abs(v - 128))) / 128 > 0.05
+        const now = Date.now()
+        if (loud) (spoke = true), (lastLoud = now)
+        if ((spoke && now - lastLoud > 1200) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
+      }, 100)
+      stop = () => recorder.state !== 'inactive' && recorder.stop()
+      recorder.start()
+      onReady()
+    })
+  })()
+  return { cancel: () => ((cancelled = true), stop()), done: done.then((blob) => blob ?? null) }
+}
+
+/** Listens like speech.ts `listen`: one utterance, then exactly one of onText or onEnd. A server failure ends with 'cloud-failed'. */
+export function cloudListen(cloud: Cloud, lang: Lang, onText: (text: string) => void, onEnd: (error?: string) => void, onReady: () => void): () => void {
+  const recording = record(onReady)
+  let cancelled = false
+  recording.done.then(async (audio) => {
+    if (cancelled) return
+    if (!audio) return onEnd('no-speech')
+    let text: string
+    try {
+      text = await cloud.stt(audio, lang)
+    } catch {
+      return cancelled ? undefined : onEnd('cloud-failed')
+    }
+    if (cancelled) return
+    if (text.trim()) onText(text)
+    else onEnd('no-speech')
+  }, (error: Error) => !cancelled && onEnd(error.name === 'NotAllowedError' || error.name === 'SecurityError' ? 'not-allowed' : 'start-failed'))
+  return () => ((cancelled = true), recording.cancel())
+}
+
+let playing: { audio: HTMLAudioElement; url: string; finish: () => void } | null = null
+
+export function stopCloudSpeech() {
+  playing?.audio.pause()
+  playing?.finish()
+}
+
+/** Plays the server's voice. Resolves when it has finished (or was stopped); throws when it could not be fetched or played. */
+export async function cloudSpeak(cloud: Cloud, text: string, lang: Lang): Promise<void> {
+  stopCloudSpeech()
+  const url = URL.createObjectURL(await cloud.tts(text, lang))
+  const audio = new Audio(url)
+  await new Promise<void>((resolve, reject) => {
+    const finish = () => {
+      if (playing?.audio === audio) playing = null
+      URL.revokeObjectURL(url)
+      resolve()
+    }
+    playing = { audio, url, finish }
+    audio.onended = finish
+    audio.onerror = () => (URL.revokeObjectURL(url), reject(new Error('audio')))
+    audio.play().catch((error) => (URL.revokeObjectURL(url), reject(error)))
+  })
+}

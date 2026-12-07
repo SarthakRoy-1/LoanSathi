@@ -4,6 +4,7 @@
 import { validatePack } from '../journey.ts'
 import type { Pack, Settings } from '../journey.ts'
 import { recall } from './page.ts'
+import { openCloud } from './cloud.ts'
 import { mountSathi } from './panel.ts'
 
 const script = document.currentScript as HTMLScriptElement | null
@@ -24,7 +25,8 @@ async function start() {
   }
   const { pack, settings } = data
   if (!pack?.site || !settings || validatePack(pack).length) return warn("the bank's pack has no usable site section")
-  const sathi = mountSathi(pack, settings)
+  const cloud = settings.sarvam || settings.ai ? openCloud(new URL(script.src).origin, token) : null
+  const sathi = mountSathi(pack, settings, cloud)
   const after = recall()
   if (after) sathi.resume(after)
 }

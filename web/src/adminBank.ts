@@ -7,7 +7,8 @@ import type { Bank } from './adminBanks.ts'
 import { clock, timeEl } from './adminTime.ts'
 import { button, codeBlock, confirmDialog, copyButton, emptyState, errorBanner, failField, field, pill, skeleton, stopOnError, switchRow, tabs, toast } from './adminUi.ts'
 
-type Settings = { voice: boolean; lang: string; helpline: string; name: string; buttonSide: string; buttonOffset: number }
+type Settings = { voice: boolean; lang: string; helpline: string; name: string; buttonSide: string; buttonOffset: number; sarvam: boolean; ai: boolean }
+type KeyStatus = { sarvam?: boolean; openrouter?: boolean }
 const TEN_MINUTES = 10 * 60_000
 
 /** A list of what the server did not accept, one line each. */
@@ -60,8 +61,12 @@ function connectPanel(bank: Bank, publicUrl: string) {
     step(3, 'Put the script on each page', 'The bank server asks Sathi for a page token and puts it in place of PAGE_TOKEN.', codeBlock(script)))
 }
 
-function settingsPanel(bank: Bank) {
+function settingsPanel(bank: Bank, keys: KeyStatus) {
   const voice = switchRow('Voice', 'Off means typed questions only.')
+  // Either switch can be set now; it takes effect only once the server has the key.
+  const keyed = (label: string, help: string, set?: boolean) => switchRow(label, `${help} ${set ? 'The key is set on the server.' : 'Key not set on the server, so this has no effect yet.'}`)
+  const better = keyed('Use better voice (Sarvam)', "Speech goes to Sarvam, a third party, for a clearer voice and listening. Visitors are told on the card.", keys.sarvam)
+  const ai = keyed('Use AI understanding (OpenRouter)', "A language model picks which of the pack's own pages, figures or buttons a request means. What a visitor says is sent to OpenRouter. Figures are always read from the page.", keys.openrouter)
   const lang = el('select', {}, el('option', { value: 'en', textContent: 'English' }), el('option', { value: 'hi', textContent: 'Hindi' }))
   const helpline = el('input', { maxLength: 80, placeholder: "Empty: the pack's helpline", autocomplete: 'off' })
   const name = el('input', { maxLength: 30, placeholder: "Empty: the pack's name for Sathi", autocomplete: 'off' })
@@ -70,7 +75,7 @@ function settingsPanel(bank: Bank) {
   const save = button('Save settings', 'primary')
   save.type = 'submit'
   const errors = el('div')
-  const form = el('form', { className: 'form', noValidate: true }, voice.row,
+  const form = el('form', { className: 'form', noValidate: true }, voice.row, better.row, ai.row,
     field('Default language', lang, 'What Sathi speaks first. Visitors can switch.'),
     field('Button position', side, 'Which corner the round Sathi button sits in.'),
     field('Button lift (px)', offset, 'Moves the button up from the bottom, 0 to 200, to clear a bottom navigation bar.'),
@@ -84,6 +89,8 @@ function settingsPanel(bank: Bank) {
     if (status !== 200) return void holder.replaceChildren(errorBanner(why(data), load))
     const s = data as unknown as Settings
     voice.input.checked = s.voice
+    better.input.checked = s.sarvam
+    ai.input.checked = s.ai
     lang.value = s.lang
     helpline.value = s.helpline
     name.value = s.name
@@ -100,7 +107,7 @@ function settingsPanel(bank: Bank) {
     if (helpline.value.length > 80) return failField(helpline, 'Up to 80 characters.'), helpline.focus()
     if (name.value.length > 30) return failField(name, 'Up to 30 characters.'), name.focus()
     save.disabled = true
-    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value, buttonSide: side.value, buttonOffset: lift })
+    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value, buttonSide: side.value, buttonOffset: lift, sarvam: better.input.checked, ai: ai.input.checked })
     save.disabled = false
     if (status === 200) return toast('Settings saved.')
     const lines = (data.errors as string[] | undefined) ?? [why(data)]
@@ -174,7 +181,7 @@ export async function bankView(view: HTMLElement, id: number) {
         bank.paired ? timeEl(bank.paired) : document.createTextNode('not yet'))))
     view.replaceChildren(back, head, el('div', { className: 'card' }, tabs([
       { id: 'connect', label: 'Connect', panel: connectPanel(bank, String(keys.data.publicUrl ?? '')) },
-      { id: 'settings', label: 'Settings', panel: settingsPanel(bank) },
+      { id: 'settings', label: 'Settings', panel: settingsPanel(bank, keys.data as KeyStatus) },
       { id: 'pack', label: 'Journey pack', panel: packPanel(bank) },
       { id: 'danger', label: 'Danger zone', panel: dangerPanel(bank, (message) => void draw(message)) }])))
     if (ok) toast(ok)

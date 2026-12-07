@@ -14,7 +14,7 @@ const TRY_WINDOW_MS = 60_000
 const MAX_PACK = 500_000
 
 export type TenantError = 'badName' | 'badOrigin' | 'badCode' | 'tooManyTries' | 'badSignature'
-const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0 }
+const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, sarvam: false, ai: false }
 const PLAIN = /^[\p{L}\p{N} +\-().,/]*$/u
 
 export type Status = 'waiting' | 'connected' | 'disabled'
@@ -157,7 +157,7 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
     setSettings(id: number, input: unknown): string[] {
       const old = settingsOf(id)
       if (!old) return ['no such bank']
-      const { voice, lang, helpline, name, buttonSide = old.buttonSide, buttonOffset = old.buttonOffset } = (input ?? {}) as Record<string, unknown>
+      const { voice, lang, helpline, name, buttonSide = old.buttonSide, buttonOffset = old.buttonOffset, sarvam = old.sarvam, ai = old.ai } = (input ?? {}) as Record<string, unknown>
       const errors: string[] = []
       if (typeof voice !== 'boolean') errors.push('voice must be on or off')
       if (!LANGS.includes(lang as Lang)) errors.push('language must be hi or en')
@@ -165,8 +165,9 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
       if (typeof name !== 'string' || name.length > 30 || !PLAIN.test(name)) errors.push('name: up to 30 letters, digits and spaces')
       if (buttonSide !== 'right' && buttonSide !== 'left') errors.push('button position must be right or left')
       if (typeof buttonOffset !== 'number' || !Number.isInteger(buttonOffset) || buttonOffset < 0 || buttonOffset > 200) errors.push('button offset must be a whole number from 0 to 200')
+      if (typeof sarvam !== 'boolean' || typeof ai !== 'boolean') errors.push('better voice and AI understanding must be on or off')
       if (!errors.length) {
-        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim(), buttonSide: buttonSide as Settings['buttonSide'], buttonOffset: buttonOffset as number }
+        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim(), buttonSide: buttonSide as Settings['buttonSide'], buttonOffset: buttonOffset as number, sarvam: sarvam as boolean, ai: ai as boolean }
         db.prepare('INSERT INTO bank_settings (bank_id, json) VALUES (?, ?) ON CONFLICT (bank_id) DO UPDATE SET json = excluded.json').run(id, JSON.stringify(clean))
       }
       return errors

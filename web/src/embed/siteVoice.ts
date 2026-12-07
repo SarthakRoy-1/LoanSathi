@@ -24,6 +24,16 @@ const CUES: Phrases = {
 }
 export const asksForFigure = (said: string) => score(said, CUES) > 0
 
+/** True when the words name a password, OTP or PIN. Such words are never sent to a server. */
+export const isSecret = (pack: Pack, text: string) => score(normalize(text), pack.bankVoice.secret) > 0
+
+/** The reply for what the language model chose. Only an id from the pack, "help" or "secret" counts; anything else is null. */
+export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string): SiteReply | null {
+  if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
+  if (intent === 'help') return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
+  return replyFor(pack, intent)
+}
+
 export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string): SiteReply | null {
   const said = normalize(text)
   const site = pack.site

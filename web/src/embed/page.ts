@@ -19,6 +19,10 @@ export function resolvePath(path: string, origin: string): Target | null {
 
 const isHere = (target: Target) => (target.path === undefined || location.pathname === target.path) && (target.hash === undefined || location.hash === target.hash)
 
+/** The id of the pack's page the bank's site is showing now, or undefined. */
+export const currentPage = (pages: { id: string; path: string }[]) =>
+  pages.find((page) => { const target = resolvePath(page.path, location.origin); return target && isHere(target) })?.id
+
 /**
  * Goes to a page of the bank's own site. Another hash changes the address in place; another path loads that page,
  * after `beforeLeaving` has run, because this script starts again over there.
