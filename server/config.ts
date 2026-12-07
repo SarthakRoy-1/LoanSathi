@@ -12,3 +12,10 @@ export function publicUrl(value: string | undefined, port: number): string {
 /** What the admin site may know about the keys: set or not, never the value. */
 export const keyStatus = (env: Record<string, string | undefined>, url: string) =>
   ({ sarvam: Boolean(env.SARVAM_API_KEY), openrouter: Boolean(env.OPENROUTER_API_KEY), publicUrl: url })
+
+/** Most keyed calls (speech to text, text to speech, understanding) one bank may use per UTC day. Default 1000; a bad value gives the default. */
+export function dailyCap(value: string | undefined): number {
+  const text = value?.trim()
+  const n = Number(text)
+  return text && Number.isInteger(n) && n >= 0 ? n : 1000
+}

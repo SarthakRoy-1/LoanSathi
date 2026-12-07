@@ -7,6 +7,7 @@ import { createApp } from '../server/app.ts'
 import { checkIntent, choices, keysFrom, openKeyed } from '../server/keyed.ts'
 import { sathiApi } from '../server/sathiApi.ts'
 import { openTenants, sign } from '../server/tenants.ts'
+import { dailyCap } from '../server/config.ts'
 import { openCloud } from '../web/src/embed/cloud.ts'
 import { intentReply, keyOf, siteAsk } from '../web/src/embed/siteVoice.ts'
 import { sitePack } from './sitePack.ts'
@@ -126,6 +127,13 @@ describe('what is sent to the services', () => {
   })
 })
 
+describe('the daily cap setting', () => {
+  it('defaults to 1000 and reads a whole number, 0 included', () => {
+    expect([undefined, '', 'abc', '-5', '2.5'].map(dailyCap)).toEqual([1000, 1000, 1000, 1000, 1000])
+    expect([dailyCap('50'), dailyCap(' 0 ')]).toEqual([50, 0])
+  })
+})
+
 describe('over HTTP', () => {
   const ORIGIN = 'https://demo-bank.example'
   let server: ReturnType<typeof createApp>
@@ -140,10 +148,10 @@ describe('over HTTP', () => {
     fetch(`${base}/api/sathi/${path}`, { ...init, headers: { origin, authorization: `Bearer ${bearer}`, ...init.headers } })
   const say = (path: string, body: unknown) => asBank(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })
   const listen = (audio: Uint8Array | Buffer, type = 'audio/webm', lang = 'hi') => asBank(`stt?lang=${lang}`, { method: 'POST', body: audio as BodyInit, headers: { 'content-type': type } })
-  const serve = async (answers: Parameters<typeof fakeNet>[0], using = keys) => {
+  const serve = async (answers: Parameters<typeof fakeNet>[0], using = keys, cap = 1000, clock: () => number = Date.now) => {
     net = fakeNet(answers)
     await new Promise<void>((done) => (server ? server.close(() => done()) : done()))
-    server = createApp(tmpdir(), sathiApi(tenants, openKeyed(using, net.fetcher)))
+    server = createApp(tmpdir(), sathiApi(tenants, openKeyed(using, net.fetcher), cap, clock))
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   }

@@ -11,7 +11,7 @@ import type { Tenants, TenantError } from './tenants.ts'
 const MAX_BODY = 2048
 const STATUS: Record<TenantError, number> = { badName: 400, badOrigin: 400, badCode: 400, tooManyTries: 429, badSignature: 401 }
 
-export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({})) {
+export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLimit = 1000, now: () => number = Date.now) {
   // shortcut: counted in memory per address; use a proper limiter behind a public proxy.
   const seen = new Map<string, { count: number; until: number }>()
   const tooFast = (who: string) => {
@@ -34,6 +34,15 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({})) {
       windows.set(who, (entry = { count: 0, until: now + 60_000 }))
     }
     return ++entry.count > most
+  }
+  // shortcut: the day's count is kept in memory per bank, so a restart resets it; keep it in the database if the cap must survive restarts.
+  const days = new Map<number, { day: string; count: number }>()
+  /** Counts one keyed call for this bank today (UTC); false once the bank has used its cap, so the page uses browser speech. */
+  const underDailyCap = (siteId: number) => {
+    const day = new Date(now()).toISOString().slice(0, 10)
+    const entry = days.get(siteId)?.day === day ? days.get(siteId)! : { day, count: 0 }
+    days.set(siteId, entry)
+    return ++entry.count <= dailyLimit
   }
   const FAILED = { unavailable: 503, timeout: 504, failed: 502 } as const
 
@@ -85,6 +94,9 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({})) {
       req.on('error', () => done(null))
     })
 
+    // Counted only when a third party is about to be called; the same refusal as a missing key, so the page says "Using basic voice".
+    const overCap = (siteId: number) => !underDailyCap(siteId) && (send(503, { error: 'unavailable', reason: 'dailyLimit' }, cors()), true)
+
     /** stt, tts and understand: the same checks, in order, before anything is sent to a third party. */
     const keyedRoute = async (route: string) => {
       const site = pageSite()
@@ -114,12 +126,14 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({})) {
       if (!LANGS.includes(lang)) return send(400, { error: 'Bad request' }, cors())
       if (audio) {
         if (!body.length) return send(400, { error: 'Bad request' }, cors())
+        if (overCap(site.siteId)) return
         const result = await keyed.transcribe(body, type.split(';')[0], lang)
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
       const { text, utterance, page } = input
       if (route === 'tts') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY) return send(400, { error: 'Bad request' }, cors())
+        if (overCap(site.siteId)) return
         const result = await keyed.speak(text, lang)
         if ('error' in result) return send(FAILED[result.error], { error: result.error }, cors())
         res.writeHead(200, { ...headers, 'Cache-Control': 'no-store', 'Content-Type': result.type, ...cors() })
@@ -127,6 +141,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({})) {
       }
       const pack = tenants.pack(site.siteId)
       if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > MAX_ASK || !pack?.site) return send(400, { error: 'Bad request' }, cors())
+      if (overCap(site.siteId)) return
       const result = await keyed.understand(pack, utterance, page)
       return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
     }

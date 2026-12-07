@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { adminApi } from './admin.ts'
 import { createApp } from './app.ts'
-import { keyStatus, publicUrl } from './config.ts'
+import { dailyCap, keyStatus, publicUrl } from './config.ts'
 import { keysFrom, openKeyed } from './keyed.ts'
 import { sathiApi } from './sathiApi.ts'
 import { openTenants } from './tenants.ts'
@@ -35,6 +35,6 @@ const admin = adminApi(db, tenants, Date.now, () => keyStatus(process.env, addre
 if (await admin.seed(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD)) console.log('First admin created from .env.')
 else if (!admin.hasAdmin()) console.warn('No admin yet: set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) in .env and restart.')
 
-const sathi = sathiApi(tenants, openKeyed(keysFrom(process.env)))
+const sathi = sathiApi(tenants, openKeyed(keysFrom(process.env)), dailyCap(process.env.SATHI_DAILY_CAP))
 // The banks' routes first, then the admin site's.
 createApp(root, (req, res, headers) => sathi(req, res, headers) || admin(req, res, headers)).listen(port, host, () => console.log(`Sathi is running at http://localhost:${port}; bank pages load ${address}/sathi.js`))
