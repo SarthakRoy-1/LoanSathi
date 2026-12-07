@@ -2,6 +2,7 @@
 // Nothing here touches the page. The panel opens a page, reads a figure or lights a button, and that is all it can do.
 import { score } from '../sathi/match.ts'
 import { normalize } from '../sathi/text.ts'
+import { ABOUT_CUES, WORDS } from './strings.ts'
 import type { Lang, Pack, Phrases, SiteForm, SiteItem, SitePage } from '../journey.ts'
 
 export type SiteReply =
@@ -28,9 +29,21 @@ export const asksForFigure = (said: string) => score(said, CUES) > 0
 /** True when the words name a password, OTP or PIN. Such words are never sent to a server. */
 export const isSecret = (pack: Pack, text: string) => score(normalize(text), pack.bankVoice.secret) > 0
 
+const list = (items: { hi: string; en: string }[], lang: Lang, most: number) => items.slice(0, most).map((i) => i[lang]).join(', ')
+
+/** What Sathi can do here, put together from the pack's own page and figure names. */
+const about = (pack: Pack, lang: Lang): SiteReply => {
+  const site = pack.site!
+  // Bill figures repeat by the dozen, so the figures named are the first few distinct labels.
+  return { kind: 'say', say: fill(WORDS.about[lang], { pages: list(site.pages.map((p) => p.title), lang, 8), figures: list(site.readables.map((r) => r.label), lang, 5) }) }
+}
+
 /** The reply for what the language model chose. Only an id from the pack, "help" or "secret" counts; anything else is null. */
 export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string): SiteReply | null {
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
+  if (intent === 'about' && pack.site) return about(pack, lang)
+  const asked = intent.startsWith('faq:') ? pack.site?.faq?.find((q) => q.id === intent.slice(4)) : undefined
+  if (asked) return { kind: 'say', say: asked.answer[lang] }
   if (intent === 'help') return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
   return replyFor(pack, intent)
 }
@@ -41,6 +54,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   const site = pack.site
   if (!said || !site) return null
   if (score(said, pack.bankVoice.secret)) return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
+  if (score(said, ABOUT_CUES)) return about(pack, lang)
   if (score(said, pack.commands.help)) return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
 
   const page = (id: string) => site.pages.find((p) => p.id === id)!
@@ -55,6 +69,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
     ...(site.buttons ?? []).map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 2 : 3, reply: { kind: 'light', page: page(item.page), item } as SiteReply })),
     ...site.readables.map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 3 : 2, reply: { kind: 'read', page: page(item.page), item } as SiteReply })),
     ...forms.filter((f) => f.label || f.phrases).map((form) => ({ points: score(said, named(form.label ?? page(form.page).title, form.phrases)), rank: 4, reply: { kind: 'form', page: page(form.page), form } as SiteReply })),
+    ...(site.faq ?? []).map((q) => ({ points: score(said, named(q.question, q.phrases)), rank: 5, reply: { kind: 'say', say: q.answer[lang] } as SiteReply })),
     ...site.pages.map((p) => ({ points: score(said, named(p.title, p.phrases)), rank: 1, reply: { kind: 'page', page: p } as SiteReply })),
   ]
   const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points : (a, b) => b.points - a.points || b.rank - a.rank)

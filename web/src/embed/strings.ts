@@ -6,8 +6,18 @@ export const WORDS = {
   basicMatch: { hi: 'सामान्य पहचान इस्तेमाल हो रही है।', en: 'Using basic understanding.' },
   sarvamNotice: { hi: 'बेहतर आवाज़ चालू है: आपकी आवाज़ तीसरे पक्ष (Sarvam) की सेवा को भेजी जाती है।', en: 'Better voice is on: your voice is sent to a third party (Sarvam).' },
   aiNotice: { hi: 'आपके शब्द समझने के लिए एक भाषा मॉडल (OpenRouter) को भेजे जाते हैं।', en: 'Your words are sent to a language model (OpenRouter) to understand them.' },
+  about: {
+    hi: 'मैं इस साइट पर आपकी मदद करता हूँ: पेज खोलना ({pages}), आपके आँकड़े पढ़कर सुनाना ({figures}), फ़ॉर्म भरने में साथ देना और बटन दिखाना। बटन आप खुद दबाते हैं। आप पूरे वाक्य में पूछ सकते हैं।',
+    en: 'I help you on this site: opening pages ({pages}), reading out your figures ({figures}), filling forms with you and pointing at buttons. You press the buttons yourself. You can ask in a full sentence.',
+  },
   noSecrets: { hi: 'OTP या निजी जानकारी न बोलें।', en: 'Do not say your OTP or private details.' },
 } satisfies Record<string, Text>
+
+/** Words that ask what Sathi can do. */
+export const ABOUT_CUES = {
+  hi: ['आप क्या कर सकते', 'क्या मदद कर', 'कैसे मदद', 'आप कौन', 'आप क्या क्या'],
+  en: ['what can you', 'what do you do', 'how can you help', 'who are you', 'what are you', 'what exactly can you', 'help me with'],
+}
 
 /** Spoken while Sathi fills a form for the customer. {label} and {value} are filled in. */
 export const FORM = {

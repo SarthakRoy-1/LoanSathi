@@ -98,7 +98,9 @@ export interface SitePage { id: string; path: string; title: Text; phrases: Phra
 /** A figure Sathi may read out, or a button it may light up (never press). `selector` is "#id". Phrases default to the label. */
 export interface SiteItem { page: string; selector: string; label: Text; phrases?: Phrases }
 /** How Sathi finds its way around a bank's own site. `protect` lists more boxes (like an OTP box) where Sathi must not listen. */
-export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[]; forms?: SiteForm[] }
+/** A question customers ask, with the bank's own answer. Sathi only ever says this text; the model just picks which one fits. */
+export interface SiteFaq { id: string; question: Text; answer: Text; phrases?: Phrases }
+export interface Site { pages: SitePage[]; readables: SiteItem[]; buttons?: SiteItem[]; protect?: string[]; forms?: SiteForm[]; faq?: SiteFaq[] }
 
 export const FORM_FIELD_TYPES = ['text', 'number', 'select'] as const
 /** A box Sathi may fill, one answer at a time, by the customer's own spoken answer. A select lists its choices. Never a secret, a tick or a file. */
@@ -234,6 +236,22 @@ function validateSite(pack: Pack, errors: string[], text: (value: Text | undefin
   }
   for (const selector of protect) if (!isSiteSelector(selector)) errors.push('site.protect: use "#id"')
   validateForms(pack, errors, text, phrases)
+  validateFaq(pack, errors, text, phrases)
+}
+
+function validateFaq(pack: Pack, errors: string[], text: (value: Text | undefined, where: string) => void, phrases: (value: Phrases | undefined, where: string) => void) {
+  const { faq = [] } = pack.site!
+  if (!Array.isArray(faq) || faq.length > 60) return void errors.push('site.faq: give at most 60 questions')
+  const ids = new Set<string>()
+  for (const item of faq) {
+    const where = `site.faq.${item?.id}`
+    if (!item || !/^[\w-]{1,40}$/.test(item.id) || ids.has(item.id)) { errors.push(`${where}: id must be unique, letters, digits, - or _`); continue }
+    ids.add(item.id)
+    text(item.question, `${where}.question`)
+    text(item.answer, `${where}.answer`)
+    for (const lang of LANGS) if ((item.answer?.[lang]?.length ?? 0) > 400) errors.push(`${where}.answer: keep ${lang} under 400 letters`)
+    if (item.phrases) phrases(item.phrases, where)
+  }
 }
 
 function validateForms(pack: Pack, errors: string[], text: (value: Text | undefined, where: string) => void, phrases: (value: Phrases | undefined, where: string) => void) {

@@ -151,9 +151,17 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     return written ? rest : { steps: [{ say: said(FORM.refused, { label: field.label[lang()] }), light: field.selector }, ...rest.steps] }
   }
 
+  /** The question now waiting for an answer, asked again: after the customer asked something else, so the flow carries on where it was. */
+  function repeat(): Turn {
+    if (phase === 'confirming') return { steps: [{ say: said(FORM.confirm) }] }
+    if (phase === 'changing') return { steps: [{ say: said(FORM.whichChange) }] }
+    return { steps: [ask(again ?? boxes[at], true)] }
+  }
+
   return {
     begin,
     hear,
+    repeat,
     /** The card was closed: every box goes back as it was, with nothing said. */
     cancel: () => restore(),
   }

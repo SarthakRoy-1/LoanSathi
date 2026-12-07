@@ -10,7 +10,7 @@ import type { Box } from './fill.ts'
 import { startForm } from './forms.ts'
 import type { Flow, Turn } from './forms.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
-import { cloudListen, cloudSpeak, stopCloudSpeech } from './cloud.ts'
+import { cloudListen, cloudSpeak, stopCloudSpeech, VOICED, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
@@ -19,9 +19,14 @@ import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
 
+const ASIDE = /\?$|^(?:what|how|why|when|where|who|which|can|could|do|does|is|are|will|should|kya|kaise|kyun|kab|kahan|kaun|क्या|कैसे|क्यों|कब|कहाँ|कौन)(?!\p{L})/iu
+
 export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null = null) {
   const site = pack.site!
   let lang: Lang = settings.lang
+  // What the customer is speaking: any Indian language. Hindi and English come from the pack; for the others Sathi's sentences are translated.
+  let tongue: string = settings.lang
+  const translations = new Map<string, string>()
   let open = false
   let micOn = false
   let state: State = 'ready'
@@ -124,13 +129,26 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // The mic is off while Sathi speaks, so it never hears itself.
     halt()
     const mine = turn
+    const other = tongue !== 'hi' && tongue !== 'en'
+    if (other && cloud && cloudMind) {
+      const key = `${tongue}|${text}`
+      if (!translations.has(key)) translations.set(key, await cloud.translate(text, tongue).catch(() => text))
+      if (mine !== turn) return
+      text = translations.get(key)!
+    }
     caption.textContent = text
     if (!settings.voice) return setState('ready')
     setState('speaking')
+    // The customer may talk over Sathi: its voice stops, the rest of what it was going to say is dropped, and it listens.
+    let barged = false
+    const stopWatching = micOn && navigator.mediaDevices?.getUserMedia !== undefined
+      ? watchBargeIn(() => ((barged = true), run++, stopCloudSpeech(), stopSpeaking()))
+      : () => {}
     let spoken: boolean
-    if (cloud && cloudVoice) {
+    if (other && !(cloud && cloudVoice && VOICED.includes(tongue))) spoken = false
+    else if (cloud && cloudVoice) {
       try {
-        await cloudSpeak(cloud, text, lang)
+        await cloudSpeak(cloud, text, tongue)
         spoken = true
       } catch {
         if (mine !== turn) return
@@ -138,6 +156,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         spoken = await speak(text, lang)
       }
     } else spoken = await speak(text, lang)
+    stopWatching()
+    if (barged && mine === turn) return hear()
     if (mine !== turn) return
     if (!spoken) note.textContent = t('noVoice')
     if (listenAfter) hear()
@@ -230,25 +250,47 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     return say(t('siteRead', { label, value: readText(node) }))
   }
 
+  /** The language the words were in: what the server worked out (Hinglish counts as Hindi, Benglish as Bengali), else the script. */
+  const spokenIn = (text: string): string | null => cloud?.heard ?? (/\p{Script=Devanagari}/u.test(text) ? 'hi' : /[A-Za-z]/.test(text) ? 'en' : null)
+  /** A customer who switches language while speaking or typing is answered in it. Only Sathi's voice and text change, never the bank's page. */
+  function adapt(code: string | null) {
+    if (!code || code === tongue) return
+    tongue = code
+    lang = code === 'hi' ? 'hi' : 'en'
+    relabel()
+  }
+
   async function handle(text: string) {
     note.textContent = ''
     if (flow) {
+      adapt(spokenIn(text))
       heard.textContent = `${t('heard')}: ${isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text}`
+      // A question or a long ramble in the middle of a form: answer it if it is one the bank has answered, then ask the same question again.
+      const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
+      if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       return play(flow.hear(text))
     }
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
     const smart = cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
+    adapt(spokenIn(text))
     const reply = smart ?? siteAsk(pack, lang, text, helpline, currentPage(site.pages))
     // Digits are hidden when a secret was named, in case someone read out an OTP.
     heard.textContent = `${t('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
     await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
   }
 
+  /** The bank's own answer to a side question (a Q&A answer, what Sathi can do, the helpline), or null when the words are not one. */
+  async function sideAnswer(text: string): Promise<string | null> {
+    if (isSecret(pack, text)) return null
+    const reply = (cloud && cloudMind ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helpline)
+    return reply?.kind === 'say' && !reply.secret ? reply.say : null
+  }
+
   /** The model's choice, or null when it is unsure or cannot be asked (then the page's own matching answers). */
   async function understand(server: Cloud, text: string): Promise<SiteReply | null> {
     const mine = turn
     try {
-      const intent = await server.understand(text, lang, currentPage(site.pages) ?? '')
+      const intent = await server.understand(text, tongue, currentPage(site.pages) ?? '')
       return mine === turn ? intentReply(pack, lang, intent, helpline) : null
     } catch {
       basic('basicMatch')
@@ -273,6 +315,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       button.setAttribute('aria-pressed', String(code === lang))
       button.onclick = () => {
         lang = code
+        tongue = code
         relabel()
         void say(t('bvHint'))
       }
@@ -321,6 +364,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     event.preventDefault()
     const text = input.value.trim()
     input.value = ''
+    // Typed words carry no recording, so what the server last heard does not apply.
+    if (cloud) cloud.heard = null
     if (text) void handle(text)
   }
 

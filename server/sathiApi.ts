@@ -2,11 +2,10 @@
 // and (keyed mode, only for a page with a token, only when the bank turned it on and the server has the key) turn speech into
 // text, text into speech, and a spoken request into one of the pack's own options.
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { LANGS } from '../web/src/journey.ts'
 import type { Lang } from '../web/src/journey.ts'
 import { readBody } from './body.ts'
 import { clientIp } from './ip.ts'
-import { MAX_ASK, MAX_AUDIO, MAX_SAY, openKeyed } from './keyed.ts'
+import { MAX_ASK, MAX_AUDIO, MAX_SAY, openKeyed, tongueOf, VOICED } from './keyed.ts'
 import type { Keyed } from './keyed.ts'
 import type { Tenants, TenantError } from './tenants.ts'
 
@@ -63,7 +62,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     const method = req.method ?? ''
     const ip = clientIp(req)
     /** The page token for this request, valid only from the web address it was made for. The preflight carries none. */
-    const site = method !== 'OPTIONS' && (path === '/api/sathi/pack' || /^\/api\/sathi\/(stt|tts|understand)$/.test(path)) ? await tenants.check(bearer, origin) : null
+    const site = method !== 'OPTIONS' && (path === '/api/sathi/pack' || /^\/api\/sathi\/(stt|tts|understand|translate)$/.test(path)) ? await tenants.check(bearer, origin) : null
     // Another web address is allowed in only when the token is for it.
     const cors = (): Record<string, string> => (site ? { 'Access-Control-Allow-Origin': origin!, Vary: 'Origin' } : {})
 
@@ -90,7 +89,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       const settings = await tenants.settings(site.siteId)
       const have = keyed.available()
       // Off for this bank, or no key on this server: the page carries on with browser speech and its own matching.
-      if (!settings || !(route === 'understand' ? settings.ai && have.openrouter : settings.sarvam && have.sarvam)) return send(503, { error: 'unavailable' }, cors())
+      if (!settings || !(route === 'understand' || route === 'translate' ? settings.ai && have.openrouter : settings.sarvam && have.sarvam)) return send(503, { error: 'unavailable' }, cors())
       const audio = route === 'stt'
       const limit = audio ? MAX_AUDIO : 4096
       const type = req.headers['content-type'] ?? ''
@@ -107,8 +106,9 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
         }
       }
       const url = new URL(req.url ?? '', 'http://x')
-      const lang = (audio ? url.searchParams.get('lang') : input?.lang) as Lang
-      if (!LANGS.includes(lang)) return send(400, { error: 'Bad request' }, cors())
+      // The language is only a hint for speech to text (Sarvam works it out); it must be one Sathi knows for the other routes.
+      const lang = tongueOf(audio ? url.searchParams.get('lang') : input?.lang)
+      if (!lang) return send(400, { error: 'Bad request' }, cors())
       if (audio) {
         if (!body.length) return send(400, { error: 'Bad request' }, cors())
         if (await overCap(site.siteId)) return
@@ -116,8 +116,14 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
       const { text, utterance, page } = input
-      if (route === 'tts') {
+      if (route === 'translate') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY) return send(400, { error: 'Bad request' }, cors())
+        if (await overCap(site.siteId)) return
+        const result = await keyed.translate(text, lang)
+        return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
+      }
+      if (route === 'tts') {
+        if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY || !VOICED.includes(lang)) return send(400, { error: 'Bad request' }, cors())
         if (await overCap(site.siteId)) return
         const result = await keyed.speak(text, lang)
         if ('error' in result) return send(FAILED[result.error], { error: result.error }, cors())
@@ -148,7 +154,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       if (body === undefined) return
       const { siteId, stamp, body: signed, signature } = (body ?? {}) as Record<string, unknown>
       answer(await tenants.token(siteId, stamp, signed, signature))
-    } else if (path === '/api/sathi/stt' || path === '/api/sathi/tts' || path === '/api/sathi/understand') {
+    } else if (path === '/api/sathi/stt' || path === '/api/sathi/tts' || path === '/api/sathi/understand' || path === '/api/sathi/translate') {
       if (method === 'OPTIONS') send(204, undefined, (await tenants.knows(origin)) ? previewHeaders(origin) : {})
       else if (method !== 'POST') send(405, { error: 'Method not allowed' })
       else await keyedRoute(path.slice('/api/sathi/'.length))
