@@ -73,7 +73,7 @@ Accessibility: touch targets 48px or more, visible focus ring, captions announce
 
 ## 6. Icons
 
-**2026-11-29:** icons are Phosphor duotone, inlined in `icons.ts`. Ads, offer tiles, empty screens, the walkthrough and the finished screen use Microsoft Fluent 3D pictures from `web/public/3d/` (MIT licences kept there). Listening uses `--color-listening` (green) and speaking `--color-speaking` (red), each with its word. Sathi can be minimized to a pill where a wave in those colours replaces the microphone; it keeps talking and listening, and the page can be used. A greeting asks for the language when the app opens, followed by a walkthrough whose arrow points at the Sathi button, the loan Start button and Reach us.
+**2026-11-29 (icons replaced 2026-12-07):** every icon is a Google Material Symbols (Outlined) path inlined in `icons.ts`; Phosphor is no longer used. Ads, offer tiles, empty screens, the walkthrough and the finished screen use Microsoft Fluent 3D pictures from `web/public/3d/` (MIT licences kept there). Listening uses `--color-listening` (green) and speaking `--color-speaking` (red), each with its word. Sathi can be minimized to a pill where a wave in those colours replaces the microphone; it keeps talking and listening, and the page can be used. A greeting asks for the language when the app opens, followed by a walkthrough whose arrow points at the Sathi button, the loan Start button and Reach us.
 
 Lucide, inline SVG, 24px, 2px stroke, with a text label.
 

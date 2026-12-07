@@ -27,7 +27,7 @@ After each task, update Memory.md.
 | `@libsql/client` (exact version pinned; owner's choice, 2026-12-07; the `/web` build, pure JS over HTTP) | Turso, the hosted database when Sathi runs on Vercel. With no `TURSO_DATABASE_URL`, Node's built-in SQLite file is used instead and nothing here is loaded |
 | Vercel (owner's choice, 2026-12-07) | Host: static files from `dist/` plus one serverless function in `api/` |
 | Vitest | Tests |
-| Google Material Symbols (fonts.google.com/icons, Apache 2.0) saved as SVG files in the repo for anything new; existing inline Phosphor duotone SVGs (MIT) stay | Icons and pictures |
+| Google Material Symbols (fonts.google.com/icons, Apache 2.0), path data inlined in `icons.ts` and `adminIcons.ts`; every icon comes from there (owner's decision, 2026-12-07; the earlier Phosphor icons are gone) | Icons and pictures |
 
 Pin exact versions and commit the lockfile. Ask before adding any other dependency.
 

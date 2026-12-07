@@ -53,20 +53,39 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
   }
 }
 
+/** Asks for the microphone with the browser's own echo, noise and level clean-up switched on, so room noise is filtered before Sathi hears it. */
+const cleanMic = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+
+/** Follows how loud the room is when nobody speaks. loud() says whether the latest sound is clearly above that (a fan, traffic or a TV stay under it). */
+function listener(stream: MediaStream, factor: number, least: number) {
+  const context = new AudioContext()
+  const meter = context.createAnalyser()
+  meter.fftSize = 1024
+  context.createMediaStreamSource(stream).connect(meter)
+  const samples = new Float32Array(meter.fftSize)
+  let floor = 0.01
+  return {
+    loud() {
+      meter.getFloatTimeDomainData(samples)
+      const level = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length)
+      // The floor drops to a quiet moment at once and climbs only slowly, so a long noise is learnt as background but speech is not.
+      floor = level < floor ? level : floor * 1.002 + 0.00002
+      return level > Math.max(least, floor * factor)
+    },
+    close: () => void context.close(),
+  }
+}
+
 /** Records one request: stops after a pause in speaking, or after a few seconds of nothing. Resolves null when nothing was said. */
 export function record(onReady: () => void): { cancel: () => void; done: Promise<Blob | null> } {
   let stop = () => {}
   let cancelled = false
   const done = (async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const stream = await cleanMic()
     if (cancelled) return void stream.getTracks().forEach((track) => track.stop())
     const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 })
     const chunks: Blob[] = []
-    const context = new AudioContext()
-    const meter = context.createAnalyser()
-    meter.fftSize = 1024
-    context.createMediaStreamSource(stream).connect(meter)
-    const samples = new Uint8Array(meter.fftSize)
+    const ear = listener(stream, 3, 0.02)
     return new Promise<Blob | null>((resolve) => {
       let spoke = false
       let lastLoud = 0
@@ -75,14 +94,12 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
       recorder.onstop = () => {
         clearInterval(watch)
         stream.getTracks().forEach((track) => track.stop())
-        void context.close()
+        ear.close()
         resolve(spoke && !cancelled ? new Blob(chunks, { type: recorder.mimeType }) : null)
       }
       const watch = setInterval(() => {
-        meter.getByteTimeDomainData(samples)
-        const loud = Math.max(...samples.map((v) => Math.abs(v - 128))) / 128 > 0.05
         const now = Date.now()
-        if (loud) (spoke = true), (lastLoud = now)
+        if (ear.loud()) (spoke = true), (lastLoud = now)
         if ((spoke && now - lastLoud > 1200) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
       }, 100)
       stop = () => recorder.state !== 'inactive' && recorder.stop()
@@ -99,24 +116,18 @@ export function watchBargeIn(onSpeech: () => void): () => void {
   let release = () => {}
   const stop = () => ((stopped = true), release())
   void (async () => {
-    // Echo cancellation keeps Sathi's own voice from counting as the customer's.
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-    const context = new AudioContext()
-    const meter = context.createAnalyser()
-    meter.fftSize = 1024
-    context.createMediaStreamSource(stream).connect(meter)
-    const samples = new Uint8Array(meter.fftSize)
+    // Echo cancellation keeps Sathi's own voice from counting as the customer's; the learnt floor keeps room noise from counting either.
+    const stream = await cleanMic()
+    const ear = listener(stream, 3.5, 0.04)
     let loudSince = 0
     const watch = setInterval(() => {
-      meter.getByteTimeDomainData(samples)
-      const loud = Math.max(...samples.map((v) => Math.abs(v - 128))) / 128 > 0.2
-      loudSince = loud ? loudSince || Date.now() : 0
-      if (loudSince && Date.now() - loudSince > 300) (stop(), onSpeech())
+      loudSince = ear.loud() ? loudSince || Date.now() : 0
+      if (loudSince && Date.now() - loudSince > 200) (stop(), onSpeech())
     }, 50)
     release = () => {
       clearInterval(watch)
       stream.getTracks().forEach((track) => track.stop())
-      void context.close()
+      ear.close()
     }
     if (stopped) release()
   })().catch(() => {})

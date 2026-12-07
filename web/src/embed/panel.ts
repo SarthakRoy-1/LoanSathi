@@ -44,6 +44,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       voice = { speaker: next.speaker, tone: next.tone }
       try { localStorage.setItem('sathi-voice', JSON.stringify(voice)) } catch { /* private browsing: kept until the page closes */ }
       return true
+    },
+    // Plays a short sample in the given voice and tone without saving it. Resolves true when it played.
+    preview: async (next: { speaker: string; tone: string }) => {
+      if (!cloud || !VOICES.some((v) => v.id === next?.speaker) || !TONES.includes(next?.tone)) return false
+      halt()
+      const hindi = tongue === 'hi'
+      try {
+        await cloudSpeak(cloud, hindi ? 'नमस्ते, मैं साथी हूँ। आपकी मदद के लिए यहाँ हूँ।' : 'Hello, I am Sathi. I am here to help you with your bank.', hindi ? 'hi' : 'en', { speaker: next.speaker, tone: next.tone })
+        return true
+      } catch {
+        return false
+      }
     } } })
   }
   let open = false
@@ -375,8 +387,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   close.onclick = () => setOpen(false)
   panel.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false))
   mic.onclick = () => {
+    // A tap while Sathi talks cuts it off and listens, instead of switching the mic off.
+    const cut = state === 'speaking'
     interrupt()
-    micOn = !micOn
+    micOn = cut || !micOn
     silences = 0
     note.textContent = ''
     if (micOn) return hear()
