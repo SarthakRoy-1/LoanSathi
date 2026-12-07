@@ -23,6 +23,14 @@ describe('matching what was said', () => {
     expect(ask('bills')).toMatchObject({ kind: 'page' })
   })
 
+  it('reads a figure rather than opening the page when the words ask for a figure', () => {
+    expect(ask('open the credit card')).toMatchObject({ kind: 'page', page: { id: 'cards' } })
+    expect(ask('how much do I owe on the credit card')).toMatchObject({ kind: 'read', item: { selector: '#card-due' } })
+    expect(ask('क्रेडिट कार्ड का बकाया कितना है', 'hi')).toMatchObject({ kind: 'read', item: { selector: '#card-due' } })
+    expect(ask('कार्ड खोलो', 'hi')).toMatchObject({ kind: 'page' })
+    expect(ask('what is my balance')).toMatchObject({ kind: 'read', item: { selector: '#balance' } })
+  })
+
   it('knows nothing it was not given', () => {
     expect(ask('tell me a joke')).toBeNull()
     expect(ask('')).toBeNull()

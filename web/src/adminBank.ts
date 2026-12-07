@@ -7,7 +7,7 @@ import type { Bank } from './adminBanks.ts'
 import { clock, timeEl } from './adminTime.ts'
 import { button, codeBlock, confirmDialog, copyButton, emptyState, errorBanner, failField, field, pill, skeleton, stopOnError, switchRow, tabs, toast } from './adminUi.ts'
 
-type Settings = { voice: boolean; lang: string; helpline: string; name: string }
+type Settings = { voice: boolean; lang: string; helpline: string; name: string; buttonSide: string; buttonOffset: number }
 const TEN_MINUTES = 10 * 60_000
 
 /** A list of what the server did not accept, one line each. */
@@ -65,11 +65,15 @@ function settingsPanel(bank: Bank) {
   const lang = el('select', {}, el('option', { value: 'en', textContent: 'English' }), el('option', { value: 'hi', textContent: 'Hindi' }))
   const helpline = el('input', { maxLength: 80, placeholder: "Empty: the pack's helpline", autocomplete: 'off' })
   const name = el('input', { maxLength: 30, placeholder: "Empty: the pack's name for Sathi", autocomplete: 'off' })
+  const side = el('select', {}, el('option', { value: 'right', textContent: 'Bottom right' }), el('option', { value: 'left', textContent: 'Bottom left' }))
+  const offset = el('input', { type: 'number', min: '0', max: '200', step: '1', inputMode: 'numeric' })
   const save = button('Save settings', 'primary')
   save.type = 'submit'
   const errors = el('div')
   const form = el('form', { className: 'form', noValidate: true }, voice.row,
     field('Default language', lang, 'What Sathi speaks first. Visitors can switch.'),
+    field('Button position', side, 'Which corner the round Sathi button sits in.'),
+    field('Button lift (px)', offset, 'Moves the button up from the bottom, 0 to 200, to clear a bottom navigation bar.'),
     field('Helpline', helpline, 'Shown when Sathi cannot help.'),
     field('Name shown for Sathi', name),
     errors, el('div', { className: 'form-foot' }, save))
@@ -83,16 +87,20 @@ function settingsPanel(bank: Bank) {
     lang.value = s.lang
     helpline.value = s.helpline
     name.value = s.name
+    side.value = s.buttonSide
+    offset.value = String(s.buttonOffset)
     holder.replaceChildren(form)
   }
   void load()
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    errors.replaceChildren(); failField(helpline); failField(name)
+    errors.replaceChildren(); failField(helpline); failField(name); failField(offset)
+    const lift = Number(offset.value)
+    if (offset.value.trim() === '' || !Number.isInteger(lift) || lift < 0 || lift > 200) return failField(offset, 'A whole number from 0 to 200.'), offset.focus()
     if (helpline.value.length > 80) return failField(helpline, 'Up to 80 characters.'), helpline.focus()
     if (name.value.length > 30) return failField(name, 'Up to 30 characters.'), name.focus()
     save.disabled = true
-    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value })
+    const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value, buttonSide: side.value, buttonOffset: lift })
     save.disabled = false
     if (status === 200) return toast('Settings saved.')
     const lines = (data.errors as string[] | undefined) ?? [why(data)]
@@ -159,6 +167,7 @@ export async function bankView(view: HTMLElement, id: number) {
     if (stopOnError(view, back, [banks, keys], () => void draw(), why)) return
     const bank = (banks.data.banks as Bank[]).find((b) => b.id === id)
     if (!bank) return void view.replaceChildren(back, emptyState('account_balance', 'Bank not found', 'It may have been removed.', el('a', { className: 'btn primary', href: '#/banks', textContent: 'All banks' })))
+    document.title = `${bank.name} · Sathi admin`
     const head = el('div', { className: 'page-head' }, el('div', {},
       el('div', { className: 'title-row' }, el('h1', { textContent: bank.name }), pill(bank.status)),
       el('p', { className: 'sub' }, el('span', { className: 'mono', textContent: bank.origin }), document.createTextNode(` · site ${bank.id} · paired `),

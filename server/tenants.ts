@@ -14,7 +14,7 @@ const TRY_WINDOW_MS = 60_000
 const MAX_PACK = 500_000
 
 export type TenantError = 'badName' | 'badOrigin' | 'badCode' | 'tooManyTries' | 'badSignature'
-const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '' }
+const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0 }
 const PLAIN = /^[\p{L}\p{N} +\-().,/]*$/u
 
 export type Status = 'waiting' | 'connected' | 'disabled'
@@ -57,6 +57,11 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
   const tokenPart = (bank: Row, expires: number) => `${bank.id}.${bank.version}.${expires}`
   // shortcut: guesses are counted in memory for the whole service, so a restart forgets them.
   let tries: number[] = []
+  function settingsOf(id: number): Settings | null {
+    if (!row(id)) return null
+    const stored = db.prepare('SELECT json FROM bank_settings WHERE bank_id = ?').get(id) as { json: string } | undefined
+    return { ...DEFAULTS, ...(stored ? JSON.parse(stored.json) : {}) }
+  }
 
   return {
     add(name: unknown, origin: unknown): { id: number } | { error: TenantError } {
@@ -146,23 +151,22 @@ export function openTenants(db: DatabaseSync, now: () => number = Date.now) {
       db.prepare("UPDATE banks SET status = 'waiting', version = version + 1, code_hash = NULL WHERE id = ? AND status = 'connected'").run(id)
     },
 
-    settings(id: number): Settings | null {
-      if (!row(id)) return null
-      const stored = db.prepare('SELECT json FROM bank_settings WHERE bank_id = ?').get(id) as { json: string } | undefined
-      return { ...DEFAULTS, ...(stored ? JSON.parse(stored.json) : {}) }
-    },
+    settings: settingsOf,
 
     /** Keeps the settings if every field is sound; otherwise says which are not and keeps the old ones. */
     setSettings(id: number, input: unknown): string[] {
-      if (!row(id)) return ['no such bank']
-      const { voice, lang, helpline, name } = (input ?? {}) as Record<string, unknown>
+      const old = settingsOf(id)
+      if (!old) return ['no such bank']
+      const { voice, lang, helpline, name, buttonSide = old.buttonSide, buttonOffset = old.buttonOffset } = (input ?? {}) as Record<string, unknown>
       const errors: string[] = []
       if (typeof voice !== 'boolean') errors.push('voice must be on or off')
       if (!LANGS.includes(lang as Lang)) errors.push('language must be hi or en')
       if (typeof helpline !== 'string' || helpline.length > 80 || !PLAIN.test(helpline)) errors.push('helpline: up to 80 letters, digits, spaces and + - ( ) . , /')
       if (typeof name !== 'string' || name.length > 30 || !PLAIN.test(name)) errors.push('name: up to 30 letters, digits and spaces')
+      if (buttonSide !== 'right' && buttonSide !== 'left') errors.push('button position must be right or left')
+      if (typeof buttonOffset !== 'number' || !Number.isInteger(buttonOffset) || buttonOffset < 0 || buttonOffset > 200) errors.push('button offset must be a whole number from 0 to 200')
       if (!errors.length) {
-        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim() }
+        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim(), buttonSide: buttonSide as Settings['buttonSide'], buttonOffset: buttonOffset as number }
         db.prepare('INSERT INTO bank_settings (bank_id, json) VALUES (?, ?) ON CONFLICT (bank_id) DO UPDATE SET json = excluded.json').run(id, JSON.stringify(clean))
       }
       return errors

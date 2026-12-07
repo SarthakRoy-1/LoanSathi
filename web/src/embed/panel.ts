@@ -28,6 +28,9 @@ export function mountSathi(pack: Pack, settings: Settings) {
   const canMic = () => settings.voice && canListen()
 
   const host = el('div', { id: 'sathi-root' })
+  // Set with the CSSOM, which a bank's style-src does not block; the shadow styles read them.
+  host.dataset.side = settings.buttonSide === 'left' ? 'left' : 'right'
+  host.style.setProperty('--lift', `${Math.min(200, Math.max(0, Number(settings.buttonOffset) || 0))}px`)
   const root = host.attachShadow({ mode: 'open' })
   // A constructed sheet is not blocked by a bank's style-src; a <style> element would be.
   try {

@@ -17,6 +17,13 @@ export const fill = (text: string, words: Record<string, string>) => text.replac
 const named = (label: { hi: string; en: string }, phrases?: Phrases): Phrases =>
   ({ hi: [label.hi, ...(phrases?.hi ?? [])], en: [label.en, ...(phrases?.en ?? [])] })
 
+// Words that ask for a figure ("how much do I owe"): a figure then beats a page whose title was named too.
+const CUES: Phrases = {
+  en: ['how much', 'how many', 'what is', 'what s', 'what are', 'whats', 'tell me', 'owe', 'due', 'balance', 'outstanding', 'kitna', 'kitni', 'kitne'],
+  hi: ['कितना', 'कितनी', 'कितने', 'बकाया', 'बैलेंस', 'क्या है', 'क्या हैं', 'बताओ', 'बताइए'],
+}
+export const asksForFigure = (said: string) => score(said, CUES) > 0
+
 export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string): SiteReply | null {
   const said = normalize(text)
   const site = pack.site
@@ -26,12 +33,14 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string):
 
   const page = (id: string) => site.pages.find((p) => p.id === id)!
   // A button is the most specific thing a person can ask for, then a figure, then a page. The longest matching phrase wins.
+  // When the words ask for a figure ("how much do I owe"), a figure comes first, then a button, then a page.
+  const figure = asksForFigure(said)
   const options: { points: number; rank: number; reply: SiteReply }[] = [
-    ...(site.buttons ?? []).map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: 3, reply: { kind: 'light', page: page(item.page), item } as SiteReply })),
-    ...site.readables.map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: 2, reply: { kind: 'read', page: page(item.page), item } as SiteReply })),
+    ...(site.buttons ?? []).map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 2 : 3, reply: { kind: 'light', page: page(item.page), item } as SiteReply })),
+    ...site.readables.map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 3 : 2, reply: { kind: 'read', page: page(item.page), item } as SiteReply })),
     ...site.pages.map((p) => ({ points: score(said, named(p.title, p.phrases)), rank: 1, reply: { kind: 'page', page: p } as SiteReply })),
   ]
-  const [best] = options.filter((o) => o.points).sort((a, b) => b.points - a.points || b.rank - a.rank)
+  const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points : (a, b) => b.points - a.points || b.rank - a.rank)
   return best?.reply ?? null
 }
 

@@ -8,11 +8,12 @@ export function sitePack(): Pack {
     pages: [
       { id: 'home', path: '#home', title: { hi: 'होम', en: 'Home' }, phrases: { hi: ['होम'], en: ['home'] } },
       { id: 'bills', path: '/#bills', title: { hi: 'बिल', en: 'Bills' }, phrases: { hi: ['बिल'], en: ['bills', 'my bills'] } },
-      { id: 'cards', path: '/cards', title: { hi: 'कार्ड', en: 'Cards' }, phrases: { hi: ['कार्ड'], en: ['cards', 'my card'] } },
+      { id: 'cards', path: '/cards', title: { hi: 'कार्ड', en: 'Cards' }, phrases: { hi: ['कार्ड', 'क्रेडिट कार्ड'], en: ['cards', 'my card', 'credit card'] } },
     ],
     readables: [
       { page: 'home', selector: '#balance', label: { hi: 'बैलेंस', en: 'Balance' } },
       { page: 'bills', selector: '#power-due', label: { hi: 'बिजली का बिल', en: 'Electricity bill' }, phrases: { hi: ['बिजली'], en: ['power bill', 'electricity'] } },
+      { page: 'cards', selector: '#card-due', label: { hi: 'कार्ड का बकाया', en: 'Card amount due' }, phrases: { hi: ['बकाया'], en: ['owe', 'card due'] } },
     ],
     buttons: [{ page: 'bills', selector: '#pay-power', label: { hi: 'बिजली बिल भरें', en: 'Pay electricity bill' }, phrases: { hi: ['बिजली भरना'], en: ['pay my power bill'] } }],
     protect: ['#otp'],
