@@ -11,6 +11,7 @@ import { startForm } from './forms.ts'
 import type { Flow, Turn } from './forms.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
 import { cloudListen, cloudSpeak, stopCloudSpeech } from './cloud.ts'
+import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
 import { WORDS } from './strings.ts'
@@ -78,6 +79,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
   const ring = el('div', { className: 'ring', hidden: true })
   root.append(ring, panel, fab)
+  if (settings.buttonDrag) makeDraggable(host, fab)
 
   const place = () => {
     if (!ringed || ring.hidden) return

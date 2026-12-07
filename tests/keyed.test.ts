@@ -143,7 +143,7 @@ describe('over HTTP', () => {
   let token = ''
   let net = fakeNet(() => json({}))
   let keys = { sarvam: SARVAM, openrouter: ROUTER }
-  const settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, sarvam: true, ai: true }
+  const settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, buttonDrag: false, sarvam: true, ai: true }
   const asBank = (path: string, init: RequestInit = {}, origin = ORIGIN, bearer = token) =>
     fetch(`${base}/api/sathi/${path}`, { ...init, headers: { origin, authorization: `Bearer ${bearer}`, ...init.headers } })
   const say = (path: string, body: unknown) => asBank(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })

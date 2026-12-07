@@ -120,6 +120,8 @@ export const looksSecret = (selector: string) => SECRET_NAME.test(selector.slice
 
 /** What the admin chooses per bank; the page reads these with the pack. An empty helpline or name means the pack's own. */
 export interface Settings { voice: boolean; lang: Lang; helpline: string; name: string; buttonSide: 'right' | 'left'; buttonOffset: number
+  /** Visitors may drag the round button anywhere on the page. */
+  buttonDrag: boolean
   /** Keyed mode, each only when the server also has its key: Sarvam speech, and the model that picks among the pack's own options. */
   sarvam: boolean; ai: boolean }
 

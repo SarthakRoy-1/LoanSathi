@@ -55,5 +55,12 @@ input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #4a5058; bo
 /* The bank may choose the left corner. */
 :host([data-side='left']) .fab, :host([data-side='left']) .panel { right: auto; left: 16px; }
 
+/* The bank may let visitors drag the button; once dragged, the script sets where it and the card sit. */
+:host([data-drag]) .fab { touch-action: none; cursor: grab; }
+:host([data-drag]) .fab:active { cursor: grabbing; }
+:host([data-placed]) .fab { left: var(--fx); top: var(--fy); right: auto; bottom: auto; }
+:host([data-placed]) .panel { left: var(--cx); right: auto; width: var(--cw); max-height: var(--ch); top: var(--cy); bottom: auto; }
+:host([data-placed][data-above]) .panel { top: auto; bottom: var(--cy); }
+
 @keyframes pulse { 50% { transform: scale(1.5); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .panel[data-state='listening'] .dot { animation: none; } }
