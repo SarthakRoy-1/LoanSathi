@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { DatabaseSync } from 'node:sqlite'
+import { openDb } from '../server/db.ts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../server/app.ts'
 import { sathiApi } from '../server/sathiApi.ts'
@@ -14,34 +14,34 @@ const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json',
 const ORIGIN = 'https://demo-bank.example'
 
 describe('storing a bank pack', () => {
-  const bank = () => {
-    const tenants = openTenants(new DatabaseSync(':memory:'))
-    return { tenants, id: (tenants.add('Demo Bank', ORIGIN) as { id: number }).id }
+  const bank = async () => {
+    const tenants = openTenants(await openDb({ DB_PATH: ':memory:' }))
+    return { tenants, id: (await tenants.add('Demo Bank', ORIGIN) as { id: number }).id }
   }
 
-  it('keeps a good pack and refuses a bad one with the reasons', () => {
-    const { tenants, id } = bank()
-    expect(tenants.setPack(id, JSON.stringify(pack))).toEqual([])
-    expect(tenants.pack(id)?.app).toBe(pack.app)
+  it('keeps a good pack and refuses a bad one with the reasons', async () => {
+    const { tenants, id } = await bank()
+    expect(await tenants.setPack(id, JSON.stringify(pack))).toEqual([])
+    expect((await tenants.pack(id))?.app).toBe(pack.app)
     const broken = structuredClone(pack)
     broken.screens[0].fields.push({ ...broken.screens[0].fields[0], id: 'second' })
-    expect(tenants.setPack(id, JSON.stringify(broken)).join(' ')).toContain('needs exactly one button')
+    expect((await tenants.setPack(id, JSON.stringify(broken))).join(' ')).toContain('needs exactly one button')
     // The refused pack changed nothing.
-    expect(tenants.pack(id)?.screens).toHaveLength(pack.screens.length)
-    expect(tenants.setPack(id, 'not json')).toEqual(['pack is not valid JSON'])
-    expect(tenants.setPack(id, 'x'.repeat(600_000))).toEqual(['pack is too large'])
-    expect(tenants.setPack(999, JSON.stringify(pack))).toEqual(['no such bank'])
+    expect((await tenants.pack(id))?.screens).toHaveLength(pack.screens.length)
+    expect(await tenants.setPack(id, 'not json')).toEqual(['pack is not valid JSON'])
+    expect(await tenants.setPack(id, 'x'.repeat(600_000))).toEqual(['pack is too large'])
+    expect(await tenants.setPack(999, JSON.stringify(pack))).toEqual(['no such bank'])
   })
 
-  it('never lets a pack unlock the never-list', () => {
-    const { tenants, id } = bank()
+  it('never lets a pack unlock the never-list', async () => {
+    const { tenants, id } = await bank()
     const risky = structuredClone(pack)
     const otp = risky.screens.flatMap((s) => s.fields).find((f) => f.id === 'otp')!
     otp.protected = false
     otp.actions = ['fill']
-    expect(tenants.setPack(id, JSON.stringify(risky))).toEqual([])
+    expect(await tenants.setPack(id, JSON.stringify(risky))).toEqual([])
     // Accepted as data, but the guard still treats it as the user's alone.
-    const stored = tenants.pack(id)!.screens.find((s) => s.fields.some((f) => f.id === 'otp'))!
+    const stored = (await tenants.pack(id))!.screens.find((s) => s.fields.some((f) => f.id === 'otp'))!
     expect(isProtected(stored.fields.find((f) => f.id === 'otp')!)).toBe(true)
     expect(guard(stored, { fieldId: 'otp', action: 'fill', value: '123456' }, 'do').kind).toBe('highlight')
   })
@@ -56,9 +56,9 @@ describe('over HTTP', () => {
     fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 
   beforeAll(async () => {
-    tenants = openTenants(new DatabaseSync(':memory:'))
-    id = (tenants.add('Demo Bank', ORIGIN) as { id: number }).id
-    tenants.setPack(id, JSON.stringify(pack))
+    tenants = openTenants(await openDb({ DB_PATH: ':memory:' }))
+    id = (await tenants.add('Demo Bank', ORIGIN) as { id: number }).id
+    await tenants.setPack(id, JSON.stringify(pack))
     server = createApp(tmpdir(), sathiApi(tenants))
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -66,7 +66,7 @@ describe('over HTTP', () => {
   afterAll(() => server.close())
 
   it('pairs, gets a token, and fetches the pack from the registered address only', async () => {
-    const code = tenants.newCode(id)!
+    const code = (await tenants.newCode(id))!
     const paired = await post('/api/sathi/pair', { code, origin: ORIGIN })
     expect(paired.status).toBe(200)
     const { siteId, key } = await paired.json()

@@ -40,8 +40,9 @@ export function resolveStatic(root: string, url: string): string | null {
   return file.startsWith(base + sep) ? file : null
 }
 
-export function createApp(root: string, api?: Api) {
-  return createServer(async (req, res) => {
+/** The request listener: the api first, then files from root. The Vercel function uses it directly; createApp puts it in a server. */
+export function requestHandler(root: string, api?: Api) {
+  return async (req: IncomingMessage, res: ServerResponse) => {
     const send = (status: number, type: string, body: string | Buffer) => {
       res.writeHead(status, { ...HEADERS, 'Content-Type': type })
       res.end(req.method === 'HEAD' ? undefined : body)
@@ -61,5 +62,7 @@ export function createApp(root: string, api?: Api) {
       console.error('static file error', code)
       fail(500, 'Something went wrong')
     }
-  })
+  }
 }
+
+export const createApp = (root: string, api?: Api) => createServer(requestHandler(root, api))

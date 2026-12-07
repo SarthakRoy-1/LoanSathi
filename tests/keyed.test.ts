@@ -1,6 +1,6 @@
 // Keyed mode with a FAKE fetch only: no test here ever reaches Sarvam or OpenRouter.
 import type { AddressInfo } from 'node:net'
-import { DatabaseSync } from 'node:sqlite'
+import { openDb } from '../server/db.ts'
 import { tmpdir } from 'node:os'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../server/app.ts'
@@ -36,7 +36,7 @@ describe('the options the model may choose from', () => {
     // The same short names the page keeps across a page load, so the page can act on them.
     expect(ids).toContain(keyOf(siteAsk(pack, 'en', 'what is my balance', '1')!))
   })
-  it('accept only an id from the list; everything else is unknown', () => {
+  it('accept only an id from the list; everything else is unknown', async () => {
     expect(checkIntent('{"intent":"read:#balance"}', pack)).toBe('read:#balance')
     expect(checkIntent('{"intent":"help"}', pack)).toBe('help')
     for (const bad of ['{"intent":"click:#pay-power"}', '{"intent":"read:#nothing"}', '{"intent":"transfer 5000"}', '{"intent":["help"]}', '{"say":"your balance is 5"}',
@@ -44,7 +44,7 @@ describe('the options the model may choose from', () => {
     expect(checkIntent(undefined, pack)).toBe('unknown')
     expect(checkIntent({ intent: 'help' }, pack)).toBe('unknown')
   })
-  it('turn into a reply that can only open, read, light or say', () => {
+  it('turn into a reply that can only open, read, light or say', async () => {
     expect(intentReply(pack, 'en', 'read:#balance', '1800')).toMatchObject({ kind: 'read' })
     expect(intentReply(pack, 'en', 'light:#pay-power', '1800')).toMatchObject({ kind: 'light' })
     expect(intentReply(pack, 'en', 'help', '1800')).toMatchObject({ kind: 'say' })
@@ -96,7 +96,7 @@ describe('what is sent to the services', () => {
     expect(JSON.stringify(body)).not.toContain(ROUTER)
   })
 
-  it('takes the model from OPENROUTER_MODEL and reads no key from anywhere else', () => {
+  it('takes the model from OPENROUTER_MODEL and reads no key from anywhere else', async () => {
     expect(keysFrom({ SARVAM_API_KEY: ' a ', OPENROUTER_API_KEY: '', OPENROUTER_MODEL: 'x/y' })).toEqual({ sarvam: 'a', openrouter: undefined, model: 'x/y' })
   })
 
@@ -128,7 +128,7 @@ describe('what is sent to the services', () => {
 })
 
 describe('the daily cap setting', () => {
-  it('defaults to 1000 and reads a whole number, 0 included', () => {
+  it('defaults to 1000 and reads a whole number, 0 included', async () => {
     expect([undefined, '', 'abc', '-5', '2.5'].map(dailyCap)).toEqual([1000, 1000, 1000, 1000, 1000])
     expect([dailyCap('50'), dailyCap(' 0 ')]).toEqual([50, 0])
   })
@@ -157,13 +157,13 @@ describe('over HTTP', () => {
   }
 
   beforeAll(async () => {
-    tenants = openTenants(new DatabaseSync(':memory:'))
-    id = (tenants.add('Demo Bank', ORIGIN) as { id: number }).id
-    tenants.setPack(id, JSON.stringify(pack))
-    const { key } = tenants.pair(tenants.newCode(id), ORIGIN) as { key: string }
+    tenants = openTenants(await openDb({ DB_PATH: ':memory:' }))
+    id = (await tenants.add('Demo Bank', ORIGIN) as { id: number }).id
+    await tenants.setPack(id, JSON.stringify(pack))
+    const { key } = await tenants.pair(await tenants.newCode(id), ORIGIN) as { key: string }
     const stamp = String(Date.now())
-    token = (tenants.token(id, stamp, '{}', sign(key, `${stamp}.{}`)) as { token: string }).token
-    expect(tenants.setSettings(id, settings)).toEqual([])
+    token = (await tenants.token(id, stamp, '{}', sign(key, `${stamp}.{}`)) as { token: string }).token
+    expect(await tenants.setSettings(id, settings)).toEqual([])
     await serve(() => json({ transcript: 'what is my balance' }))
   })
   afterAll(() => server.close())
@@ -224,11 +224,11 @@ describe('over HTTP', () => {
     expect((await say('understand', { utterance: 'hi', lang: 'en' })).status).toBe(503)
     // With keys but the bank's switches off.
     await serve(() => json({}))
-    tenants.setSettings(id, { ...settings, sarvam: false, ai: false })
+    await tenants.setSettings(id, { ...settings, sarvam: false, ai: false })
     expect((await listen(Buffer.from('x'))).status).toBe(503)
     expect((await say('understand', { utterance: 'hi', lang: 'en' })).status).toBe(503)
     expect(net.seen).toHaveLength(0)
-    tenants.setSettings(id, settings)
+    await tenants.setSettings(id, settings)
   })
 
   it('tells the page a feature is on only when the bank wants it and the server has the key', async () => {

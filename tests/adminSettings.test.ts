@@ -1,7 +1,7 @@
 // The admin site's settings, key status, other admins and activity log.
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { DatabaseSync } from 'node:sqlite'
+import { openDb } from '../server/db.ts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { adminApi } from '../server/admin.ts'
 import { createApp } from '../server/app.ts'
@@ -21,7 +21,7 @@ let owner = ''
 let bankId = 0
 
 beforeAll(async () => {
-  const db = new DatabaseSync(':memory:')
+  const db = await openDb({ DB_PATH: ':memory:' })
   tenants = openTenants(db)
   const admin = adminApi(db, tenants, Date.now, () => keyStatus({ SARVAM_API_KEY: SECRET }, 'https://sathi.example'))
   await admin.seed('owner@example.test', 'a-long-enough-password')
@@ -34,7 +34,7 @@ beforeAll(async () => {
 afterAll(() => server.close())
 
 describe('the public address', () => {
-  it('defaults to this machine and accepts only https or local http', () => {
+  it('defaults to this machine and accepts only https or local http', async () => {
     expect(publicUrl(undefined, 3005)).toBe('http://localhost:3005')
     expect(publicUrl('', 3005)).toBe('http://localhost:3005')
     expect(publicUrl('https://sathi.example/', 3000)).toBe('https://sathi.example')

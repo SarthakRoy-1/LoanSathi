@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { DatabaseSync } from 'node:sqlite'
+import { openDb } from '../server/db.ts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { adminApi } from '../server/admin.ts'
 import { createApp } from '../server/app.ts'
@@ -16,7 +16,7 @@ const call = (path: string, body?: unknown, headers: Record<string, string> = {}
   fetch(`${base}/api/admin/${path}`, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) })
 
 beforeAll(async () => {
-  const db = new DatabaseSync(':memory:')
+  const db = await openDb({ DB_PATH: ':memory:' })
   const admin = adminApi(db, openTenants(db))
   expect(await admin.seed('Owner@Example.test', 'short')).toBe(false)
   expect(await admin.seed('Owner@Example.test', 'a-long-enough-password')).toBe(true)
