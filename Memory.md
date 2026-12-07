@@ -90,6 +90,7 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-03: on `bank-app`: in the bank Sathi greets as a general helper and asks about the loan only after the user does (says "loan", "do it for me", "start", or presses the home page's apply-by-speaking button) (owner)
 - 2026-12-07: on `bank-app`: first piece of Sathi as a B2B service: `server/tenants.ts` (bank list, one-time pairing code, bank key, page tokens) with tests. `.env` made with empty key names (owner fills in Sarvam and OpenRouter keys; model `minimax/minimax-m4`, name not yet confirmed on OpenRouter). Next: embeddable script, admin site, per-bank packs (teammate writes the demo banks' packs)
 - 2026-12-07: on `bank-app`: bank-facing HTTP routes (pair, token, pack) in `server/sathiApi.ts`, per-bank pack storage with `validatePack`, wired into `server/index.ts`. Partner brief written in `PartnerBrief.md` (not committed). Next: admin site (register banks, codes, pack upload), then the embeddable script. Port 3000 was held by another process when the preview started, so it ran on 3001
+- 2026-12-07: on `bank-app`: `data-token-url` page-token refresh in `web/src/embed/token.ts` (same-origin only, renewed about 13 minutes in or once after a 401; tests in `tests/token.test.ts`), documented in PartnerBrief and README; Kiranpath sets it. Daily cap on keyed calls per bank (`SATHI_DAILY_CAP`, default 1000, UTC day, in memory, over it the page says it uses basic voice), tests in `tests/keyed.test.ts`. Pre-publication audit of both repos: git history has no keys, .env, databases or key files; `npm audit --omit=dev` finds 0 problems in both; ignore files now also cover `*.db`, `sathi-key.json` and `.vercel`. Not yet checked: `docker compose build` (the Docker engine was not running)
 
 ## In progress
 
@@ -123,7 +124,7 @@ Not needed before building starts. Once it does, **update this after every task*
 
 ## Known problems
 
-- The page token lasts 15 minutes and is not refreshed: a page left open longer falls back to browser speech and phrase matching
+- The page token lasts 15 minutes. A page whose script tag has `data-token-url` renews it; without that attribute it falls back to browser speech and phrase matching after 15 minutes. The refresh has been tested with fakes only, not in a live browser against Kiranpath
 - Keyed calls (Sarvam, OpenRouter) have never been made live, and the recording and server voice have not been tried in a real browser with a microphone
 
 ## Open questions

@@ -9,3 +9,6 @@ dist
 resume
 ROUND2-PLAN.md
 CONTEXT.md
+.vercel
+*.db
+sathi-key.json
