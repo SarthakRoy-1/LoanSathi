@@ -219,3 +219,44 @@ dialog form, .dialog-text { padding: 12px 24px 24px; } .dialog-text { color: var
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---- polish ---- */
+:root { --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); --lift: 0 2px 4px rgb(15 23 42 / .06), 0 12px 28px rgb(15 23 42 / .08); }
+body { background: radial-gradient(70rem 24rem at 80% -8%, color-mix(in srgb, var(--accent-soft) 70%, transparent), transparent 70%), var(--bg); background-attachment: fixed; }
+.brand-mark { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent); }
+.nav-link { position: relative; }
+.nav-link[aria-current='page']::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+h1 { font-size: 1.625rem; }
+.page-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.card { transition: box-shadow .18s, border-color .18s; }
+.card:hover { border-color: var(--line-strong); box-shadow: var(--lift); }
+.card.flush:hover { box-shadow: var(--shadow); }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); box-shadow: 0 1px 2px rgb(15 23 42 / .15), inset 0 1px 0 rgb(255 255 255 / .18); }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, var(--accent), var(--accent-hover)); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn.ghost:hover:not(:disabled) { border-color: var(--muted); }
+.btn:focus-visible { box-shadow: var(--ring); }
+.pill { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
+.pill.connected .icon { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; } }
+/* Settings: the switches read as one list of options. */
+.form .switch-row { padding: 14px 16px; margin: 0 -16px; border-bottom: 1px solid var(--line); border-radius: 10px; transition: background-color .12s; }
+.form .switch-row:hover { background: var(--raised); }
+.switch { box-shadow: inset 0 1px 2px rgb(0 0 0 / .12); }
+.switch:focus-visible { outline: none; box-shadow: var(--ring); }
+.form { max-width: 640px; }
+.table tbody tr { transition: background-color .1s; }
+.table tbody tr:hover td { background: var(--raised); }
+.cell.go { transition: transform .15s, color .15s; } .click-row:hover .cell.go { transform: translateX(3px); color: var(--accent-ink); }
+.empty { background: linear-gradient(180deg, var(--surface), var(--raised)); }
+.code-value { background: var(--surface); padding: 4px 12px; border-radius: 8px; border: 1px dashed var(--line-strong); }
+.toast { border: 1px solid rgb(255 255 255 / .08); }
+.login-card { box-shadow: var(--lift); }
+.tab { transition: color .12s, border-color .12s; } .tab[aria-selected='true'] { font-weight: 650; }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+@media (max-width: 899px) { .form .switch-row { margin: 0 -8px; padding: 14px 8px; } .nav-link[aria-current='page']::before { left: -8px; } }
+.switch-row.sub-switch { margin-left: 20px !important; padding-left: 16px; border-left: 2px solid var(--accent-soft); }
+.switch-row.sub-switch:has(.switch:disabled) { opacity: .55; }
+.switch:disabled { cursor: not-allowed; }
+.dropzone { padding: 14px; margin-bottom: 8px; border: 2px dashed var(--line-strong); border-radius: var(--radius-lg); transition: border-color .12s, background-color .12s; }
+.dropzone.dropping { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone .hint { margin: -4px 0 10px; } .dropzone textarea { margin-top: 0; }

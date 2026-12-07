@@ -76,8 +76,15 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
   const save = button('Save settings', 'primary')
   save.type = 'submit'
   const errors = el('div')
-  const choice = switchRow('Let visitors choose the voice and tone', 'The bank own settings page offers a choice of Sathi voices (male and female) and a speaking tone (calm, friendly, brisk). Needs "Use better voice (Sarvam)" to be on. Off keeps one standard voice.')
-  const form = el('form', { className: 'form', noValidate: true }, voice.row, drag.row, choice.row, better.row, ai.row,
+  const choice = switchRow('Let visitors choose the voice and tone', 'The bank own settings page offers a choice of Sathi voices (male and female) and a speaking tone (calm, friendly, brisk). Part of better voice: it turns off with it. Off keeps one standard voice.')
+  // The voice choice belongs to better voice: turning better voice off turns it off too, but turning better voice on leaves it as it was.
+  choice.row.classList.add('sub-switch')
+  const sync = () => {
+    if (!better.input.checked) choice.input.checked = false
+    choice.input.disabled = !better.input.checked
+  }
+  better.input.addEventListener('change', sync)
+  const form = el('form', { className: 'form', noValidate: true }, voice.row, drag.row, better.row, choice.row, ai.row,
     field('Default language', lang, 'What Sathi speaks first. Visitors can switch.'),
     field('Button position', side, 'Which corner the round Sathi button sits in.'),
     field('Button lift (px)', offset, 'Moves the button up from the bottom, 0 to 200, to clear a bottom navigation bar.'),
@@ -95,6 +102,7 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
     choice.input.checked = Boolean(s.voiceChoice)
     better.input.checked = s.sarvam
     ai.input.checked = s.ai
+    sync()
     lang.value = s.lang
     helpline.value = s.helpline
     name.value = s.name
@@ -128,18 +136,26 @@ function packPanel(bank: Bank) {
   const errors = el('div')
   const save = button('Save pack', 'primary')
   save.type = 'submit'
-  input.addEventListener('change', () => {
-    const file = input.files?.[0]
+  const take = (file: File | undefined) => {
     if (!file) return
     if (file.size > 500_000) return void errors.replaceChildren(problems(['That file is over 500 KB. A journey pack is smaller than that.']))
     const reader = new FileReader()
     reader.onload = () => { text.value = String(reader.result ?? ''); picked.textContent = file.name; errors.replaceChildren() }
     reader.onerror = () => errors.replaceChildren(problems(['That file could not be read.']))
     reader.readAsText(file)
+  }
+  input.addEventListener('change', () => take(input.files?.[0]))
+  // The pack now kept for this bank is shown in the box, so it can be read or edited before a new one replaces it.
+  void call(`banks/${bank.id}/pack`).then(({ status, data }) => {
+    if (status === 200 && typeof data.pack === 'string' && !text.value) { text.value = data.pack; picked.textContent = 'Current saved pack' }
   })
+  const drop = el('div', { className: 'dropzone' }, el('div', { className: 'file-row' }, choose, picked, input), el('p', { className: 'hint', textContent: 'Or drag a .json file here.' }), text)
+  for (const name of ['dragenter', 'dragover']) drop.addEventListener(name, (event) => { event.preventDefault(); drop.classList.add('dropping') })
+  for (const name of ['dragleave', 'drop']) drop.addEventListener(name, () => drop.classList.remove('dropping'))
+  drop.addEventListener('drop', (event) => { event.preventDefault(); take((event as DragEvent).dataTransfer?.files[0]) })
   const form = el('form', { className: 'form', noValidate: true },
     el('p', { className: 'sub', textContent: "The journey pack holds the bank's steps, wording and figures. It is checked before it is kept, and saving replaces the old one." }),
-    el('div', { className: 'file-row' }, choose, picked, input), text, errors, el('div', { className: 'form-foot' }, save))
+    drop, errors, el('div', { className: 'form-foot' }, save))
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     errors.replaceChildren()

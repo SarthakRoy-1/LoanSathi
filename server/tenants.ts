@@ -169,7 +169,7 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       if (typeof voiceChoice !== 'boolean') errors.push('voice choice must be on or off')
       if (typeof sarvam !== 'boolean' || typeof ai !== 'boolean') errors.push('better voice and AI understanding must be on or off')
       if (!errors.length) {
-        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim(), buttonSide: buttonSide as Settings['buttonSide'], buttonOffset: buttonOffset as number, buttonDrag: buttonDrag as boolean, voiceChoice: voiceChoice as boolean, sarvam: sarvam as boolean, ai: ai as boolean }
+        const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim(), buttonSide: buttonSide as Settings['buttonSide'], buttonOffset: buttonOffset as number, buttonDrag: buttonDrag as boolean, voiceChoice: (voiceChoice as boolean) && (sarvam as boolean), sarvam: sarvam as boolean, ai: ai as boolean }
         await db.run('INSERT INTO bank_settings (bank_id, json) VALUES (?, ?) ON CONFLICT (bank_id) DO UPDATE SET json = excluded.json', [id, JSON.stringify(clean)])
       }
       return errors

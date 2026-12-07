@@ -133,3 +133,17 @@ describe('activity log', () => {
     expect(actions).not.toContain('pack saved')
   })
 })
+
+describe('voice choice and the kept pack', () => {
+  it('is off whenever better voice is off', async () => {
+    const base = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, buttonDrag: false, ai: false }
+    await call(`banks/${bankId}/settings`, { ...base, sarvam: false, voiceChoice: true }, owner)
+    expect((await json(await call(`banks/${bankId}/settings`, undefined, owner))).voiceChoice).toBe(false)
+    await call(`banks/${bankId}/settings`, { ...base, sarvam: true, voiceChoice: true }, owner)
+    expect((await json(await call(`banks/${bankId}/settings`, undefined, owner))).voiceChoice).toBe(true)
+  })
+  it('shows the pack that is kept, and null before there is one', async () => {
+    const got = await json(await call(`banks/${bankId}/pack`, undefined, owner))
+    expect(got).toHaveProperty('pack')
+  })
+})

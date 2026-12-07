@@ -147,6 +147,10 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       const added = await tenants.add(input.name, input.origin)
       if ('id' in added) await activity.log(me, 'bank added', added.id)
       send('error' in added ? 400 : 200, added)
+    } else if (bank && method === 'GET' && bank[2] === 'pack') {
+      // The pack now kept for this bank, so the admin can read it before changing it.
+      const pack = await tenants.pack(Number(bank[1]))
+      send(200, { pack: pack ? JSON.stringify(pack, null, 2) : null })
     } else if (bank && method === 'GET' && bank[2] === 'settings') {
       const settings = await tenants.settings(Number(bank[1]))
       send(settings ? 200 : 404, settings ?? { error: 'No such bank' })

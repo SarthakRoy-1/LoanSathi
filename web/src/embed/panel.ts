@@ -97,7 +97,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const mic = el('button', { type: 'button', className: 'round mic' }, icon('mic'))
   const panel = el('section', { className: 'panel', hidden: true },
     el('div', { className: 'head' }, dot, title, status, close),
-    languages, heard, caption, note,
+    heard, caption, note,
     el('form', {}, input, send, mic), privacy)
   panel.setAttribute('role', 'dialog')
   // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
