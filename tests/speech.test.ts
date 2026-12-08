@@ -153,6 +153,14 @@ describe('speak', () => {
     expect(spoken).toEqual([])
   })
 
+  it('speaks another Indian language with the device\'s own voice for it, and says so when there is none', async () => {
+    voices = [english, { name: 'Google اردو', lang: 'ur-PK' }]
+    expect(await speak('آپ کا بیلنس', 'ur')).toBe(true)
+    expect(spoken.pop()).toMatchObject({ voice: { name: 'Google اردو' }, lang: 'ur-IN' })
+    expect(await speak('ನಮಸ್ಕಾರ', 'kn')).toBe(false)
+    expect(spoken).toEqual([])
+  })
+
   it('stays silent when stopped while voices are loading', async () => {
     voices = []
     const done = speak('hello', 'en')

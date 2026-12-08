@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Lang, Pack } from '../web/src/journey.ts'
 import { createSession } from '../web/src/sathi/session.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 const FILLED = { name: 'Sunita', business: 'tailoring work', monthly_income: '20000', existing_emi: '0', loan_amount: '20000', purpose: 'a sewing machine', tenure: '12' }
 const ui = (key: string, lang: Lang) => pack.ui[key][lang]
 

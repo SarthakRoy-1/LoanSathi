@@ -2,6 +2,9 @@
 // so a page can never be pointed at someone else's address) for a new one shortly before it runs out, or once after a 401.
 export const TOKEN_LIFE_MS = 15 * 60_000
 export const REFRESH_AFTER_MS = 13 * 60_000
+/** Renewed this long before the token's own expiry too (its third part), because a bank may hand out a token it cached earlier. */
+export const REFRESH_BEFORE_EXPIRY_MS = 150_000
+const RETRY_MS = 10_000
 
 /** The URL as written, if it resolves to the page's own origin; otherwise null. */
 export function sameOriginUrl(raw: string | undefined, origin: string): string | null {
@@ -20,6 +23,8 @@ export function tokenSource(first: string, url: string | null, doFetch: typeof f
   let token = first
   let at = now()
   let pending: Promise<boolean> | null = null
+  let tried = -Infinity
+  const expiry = () => Number(token.split('.')[2])
   const refresh = () =>
     url ? (pending ??= (async () => {
       try {
@@ -38,7 +43,8 @@ export function tokenSource(first: string, url: string | null, doFetch: typeof f
   return {
     refresh,
     async get() {
-      if (url && now() - at > REFRESH_AFTER_MS) await refresh()
+      const nearEnd = expiry() - now() < REFRESH_BEFORE_EXPIRY_MS && now() - tried > RETRY_MS
+      if (url && (now() - at > REFRESH_AFTER_MS || nearEnd)) (tried = now(), await refresh())
       return token
     },
   }

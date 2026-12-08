@@ -26,6 +26,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .title { flex: 1; }
 .status { color: var(--muted); font-size: .85rem; }
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+/* A lit button that would sit behind the card: the card moves to the top of the screen. */
+:host([data-top]) .panel { bottom: auto; top: 16px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.choices button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line, #cbd5e1); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .panel[data-state='listening'] .dot { background: var(--listening); animation: pulse 1.2s ease-in-out infinite; }
 .panel[data-state='speaking'] .dot { background: var(--speaking); }
 .panel[data-state='listening'] .status { color: var(--listening); }

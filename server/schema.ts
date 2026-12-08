@@ -9,6 +9,6 @@ export const SCHEMA = [
   // Shared by every server instance: sign-ins (only a hash of the cookie), lockouts, wrong pairing codes, and keyed calls per bank per UTC day.
   'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, email TEXT NOT NULL, seen INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS login_failures (key TEXT PRIMARY KEY, count INTEGER NOT NULL, until INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS pair_tries (at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS pair_log (at INTEGER NOT NULL, who TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS daily_use (bank_id INTEGER NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (bank_id, day))',
 ]

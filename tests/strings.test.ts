@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
 const root = new URL('../web/', import.meta.url)
-const pack = JSON.parse(readFileSync(new URL('public/journey.json', root), 'utf8'))
+const pack = JSON.parse(readFileSync(new URL('../tests/fixtures/journey.json', root), 'utf8'))
 const code = readdirSync(new URL('src/', root), { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.ts'))
   .map((f) => readFileSync(new URL(`src/${f.replaceAll(String.fromCharCode(92), "/")}`, root), 'utf8'))

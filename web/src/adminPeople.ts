@@ -7,15 +7,17 @@ function addAdminDialog(done: () => void) {
   modal('Add an admin', (close) => {
     const email = el('input', { type: 'email', required: true, autocomplete: 'off', placeholder: 'name@company.example' })
     const password = el('input', { type: 'password', required: true, minLength: 12, autocomplete: 'new-password' })
+    const again = el('input', { type: 'password', required: true, autocomplete: 'new-password' })
     const submit = button('Add admin', 'primary')
     submit.type = 'submit'
-    const form = el('form', { noValidate: true }, field('Email', email), field('Password', password, '12 or more characters. Share it with them safely.'),
+    const form = el('form', { noValidate: true }, field('Email', email), field('Password', password, '12 or more characters. Share it with them safely.'), field('Type the password again', again),
       el('div', { className: 'dialog-foot' }, button('Cancel', 'ghost', close), submit))
     form.addEventListener('submit', async (event) => {
       event.preventDefault()
-      failField(email); failField(password)
-      if (!/^[^\s@]+@[^\s@]+$/.test(email.value)) return failField(email, 'Enter a valid email.'), email.focus()
+      failField(email); failField(password); failField(again)
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return failField(email, 'Enter a valid email.'), email.focus()
       if (password.value.length < 12) return failField(password, 'Use 12 or more characters.'), password.focus()
+      if (again.value !== password.value) return failField(again, 'The two passwords are not the same.'), again.focus()
       submit.disabled = true
       const { status, data } = await call('admins', { email: email.value, password: password.value })
       submit.disabled = false
@@ -31,15 +33,17 @@ function addAdminDialog(done: () => void) {
 function passwordCard() {
   const current = el('input', { type: 'password', required: true, autocomplete: 'current-password' })
   const next = el('input', { type: 'password', required: true, minLength: 12, autocomplete: 'new-password' })
+  const again = el('input', { type: 'password', required: true, autocomplete: 'new-password' })
   const submit = button('Change password', 'primary')
   submit.type = 'submit'
-  const form = el('form', { className: 'form narrow', noValidate: true }, field('Current password', current), field('New password', next, '12 or more characters. You will be signed out after.'),
+  const form = el('form', { className: 'form narrow', noValidate: true }, field('Current password', current), field('New password', next, '12 or more characters. You will be signed out after.'), field('Type the new password again', again),
     el('div', { className: 'form-foot' }, submit))
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    failField(current); failField(next)
+    failField(current); failField(next); failField(again)
     if (!current.value) return failField(current, 'Enter your current password.'), current.focus()
     if (next.value.length < 12) return failField(next, 'Use 12 or more characters.'), next.focus()
+    if (again.value !== next.value) return failField(again, 'The two passwords are not the same.'), again.focus()
     submit.disabled = true
     const { status, data } = await call('password', { current: current.value, next: next.value })
     submit.disabled = false

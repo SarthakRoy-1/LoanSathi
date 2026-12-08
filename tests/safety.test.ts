@@ -6,7 +6,7 @@ import { parseReply } from '../web/src/sathi/confirm.ts'
 import { guard } from '../web/src/sathi/guard.ts'
 import { parseAmount, toWords } from '../web/src/sathi/numbers.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 const screen = (id: string) => structuredClone(pack.screens.find((s) => s.id === id)!)
 
 describe('guard', () => {

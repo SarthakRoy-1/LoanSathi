@@ -66,6 +66,9 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     // Another web address is allowed in only when the token is for it.
     const cors = (): Record<string, string> => (site ? { 'Access-Control-Allow-Origin': origin!, Vary: 'Origin' } : {})
 
+    /** A refused token still answers with the page's own address when a connected bank has it, so the browser lets the page read the 401 and ask its bank for a new token. */
+    const denied = async () => send(401, { error: 'Not allowed' }, (await tenants.knows(origin)) ? { 'Access-Control-Allow-Origin': origin!, Vary: 'Origin' } : {})
+
     /** The JSON body, or undefined after answering with the reason it cannot be used. */
     const jsonBody = async (): Promise<unknown> => {
       if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON only' })
@@ -80,16 +83,23 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     }
 
     // Counted only when a third party is about to be called; the same refusal as a missing key, so the page says "Using basic voice".
-    const overCap = async (siteId: number) => !(await underDailyCap(siteId)) && (send(503, { error: 'unavailable', reason: 'dailyLimit' }, cors()), true)
+    const overCap = async (siteId: number) => {
+      // Only a request about to be paid for counts against the per-minute limits, so refused ones cannot use them up.
+      if (overLimit(`ip:${ip}`, 40) || overLimit(`bank:${siteId}`, 240)) return send(429, { error: 'tooManyTries' }, cors()), true
+      return !(await underDailyCap(siteId)) && (send(503, { error: 'unavailable', reason: 'dailyLimit' }, cors()), true)
+    }
 
     /** stt, tts and understand: the same checks, in order, before anything is sent to a third party. */
     const keyedRoute = async (route: string) => {
-      if (!site) return send(401, { error: 'Not allowed' })
-      if (overLimit(`ip:${ip}`, 40) || overLimit(`bank:${site.siteId}`, 120)) return send(429, { error: 'tooManyTries' }, cors())
+      if (!site) return denied()
+      // Cheap guard first, so a flood of bad requests cannot make the server read and parse without end.
+      if (overLimit(`raw:${ip}`, 300)) return send(429, { error: 'tooManyTries' }, cors())
       const settings = await tenants.settings(site.siteId)
       const have = keyed.available()
       // Off for this bank, or no key on this server: the page carries on with browser speech and its own matching.
-      if (!settings || !(route === 'understand' || route === 'translate' ? settings.ai && have.openrouter : settings.sarvam && have.sarvam)) return send(503, { error: 'unavailable' }, cors())
+      // Translation uses Sarvam's translation model when the bank uses Sarvam, else the language model when it uses that.
+      const via = { sarvam: settings?.sarvam === true && have.sarvam, ai: settings?.ai === true && have.openrouter }
+      if (!settings || !(route === 'translate' ? via.sarvam || via.ai : route === 'understand' ? via.ai : via.sarvam)) return send(503, { error: 'unavailable' }, cors())
       const audio = route === 'stt'
       const limit = audio ? MAX_AUDIO : 4096
       const type = req.headers['content-type'] ?? ''
@@ -119,7 +129,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       if (route === 'translate') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY) return send(400, { error: 'Bad request' }, cors())
         if (await overCap(site.siteId)) return
-        const result = await keyed.translate(text, lang)
+        const result = await keyed.translate(text, lang, via)
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
       if (route === 'tts') {
@@ -150,7 +160,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       const body = await jsonBody()
       if (body === undefined) return
       const { code, origin: claimed } = (body ?? {}) as Record<string, unknown>
-      answer(await tenants.pair(code, claimed))
+      answer(await tenants.pair(code, claimed, ip))
     } else if (path === '/api/sathi/token') {
       if (method !== 'POST') return send(405, { error: 'Method not allowed' })
       const body = await jsonBody()
@@ -168,7 +178,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       } else if (method !== 'GET') send(405, { error: 'Method not allowed' })
       else {
         const pack = site && (await tenants.pack(site.siteId))
-        if (!pack) send(401, { error: 'Not allowed' })
+        if (!pack) await denied()
         else send(200, { pack, settings: effective((await tenants.settings(site!.siteId))!) }, cors())
       }
     } else send(404, { error: 'Not found' })

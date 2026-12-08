@@ -5,7 +5,7 @@ import { parseReply } from '../web/src/sathi/confirm.ts'
 import { score } from '../web/src/sathi/match.ts'
 import { normalize } from '../web/src/sathi/text.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 
 describe('ways of answering Sathi', () => {
   it.each(['yes it is correct', 'yes everything is right', 'yes you can', 'yes continue', 'yes press it', 'all correct', 'that is correct', 'सब सही है', 'हाँ सब ठीक है', 'हाँ आगे बढ़िए', 'हाँ दबा दीजिए'])('yes: %s', (text) => {

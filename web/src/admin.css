@@ -126,7 +126,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 time { white-space: nowrap; }
 
 /* ---- tabs ---- */
-.tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -8px 0 24px; overflow-x: auto; scrollbar-width: none; }
+.tablist { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--line); margin: -8px 0 24px; }
 .tab { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected='true'] { color: var(--accent-ink); border-bottom-color: var(--accent); }

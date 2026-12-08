@@ -10,7 +10,7 @@ const NAMES: Record<string, string> = {
   'bank added': 'Added a bank', 'new code': 'Made a pairing code', 'pack saved': 'Saved a journey pack', 'settings changed': 'Changed settings',
   disconnected: 'Disconnected a bank', disabled: 'Disabled a bank', 'admin added': 'Added an admin', 'admin removed': 'Removed an admin',
   'password changed': 'Changed a password', 'better voice on': 'Turned on the better voice (Sarvam)', 'better voice off': 'Turned off the better voice (Sarvam)',
-  'AI understanding on': 'Turned on AI understanding (OpenRouter)', 'AI understanding off': 'Turned off AI understanding (OpenRouter)', 'sign-in failed': 'Failed sign-in',
+  'AI understanding on': 'Turned on AI understanding (OpenRouter)', 'AI understanding off': 'Turned off AI understanding (OpenRouter)', 'sign-in failed': 'Failed sign-in', 'sign-in refused': 'Sign-in refused (too many tries)',
 }
 export const friendly = (action: string) => NAMES[action] ?? action
 
@@ -28,7 +28,7 @@ export async function activityView(view: HTMLElement) {
       el('thead', {}, el('tr', {}, ...['When', 'Admin', 'Action', 'Bank'].map((h) => el('th', { scope: 'col', textContent: h })))),
       el('tbody', {}, ...rows.map((r) => el('tr', {},
         cell('When', timeEl(r.at)), cell('Admin', document.createTextNode(r.admin)),
-        el('td', { className: 'cell main' }, el('span', { className: r.action === 'sign-in failed' ? 'warn-text' : '', textContent: friendly(r.action) })),
+        el('td', { className: 'cell main' }, el('span', { className: r.action === 'sign-in failed' || r.action === 'sign-in refused' ? 'warn-text' : '', textContent: friendly(r.action) })),
         cell('Bank', document.createTextNode(r.bank === null ? '—' : names.get(r.bank) ?? `Bank ${r.bank}`))))))))
   }
   await draw()

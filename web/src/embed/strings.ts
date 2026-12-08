@@ -10,6 +10,13 @@ export const WORDS = {
     hi: 'मैं इस साइट पर आपकी मदद करता हूँ: पेज खोलना ({pages}), आपके आँकड़े पढ़कर सुनाना ({figures}), फ़ॉर्म भरने में साथ देना और बटन दिखाना। बटन आप खुद दबाते हैं। आप पूरे वाक्य में पूछ सकते हैं।',
     en: 'I help you on this site: opening pages ({pages}), reading out your figures ({figures}), filling forms with you and pointing at buttons. You press the buttons yourself. You can ask in a full sentence.',
   },
+  // For a bank whose pack names no forms, so Sathi never offers what it cannot do there.
+  aboutNoForms: {
+    hi: 'मैं इस साइट पर आपकी मदद करता हूँ: पेज खोलना ({pages}), आपके आँकड़े पढ़कर सुनाना ({figures}) और बटन दिखाना। बटन आप खुद दबाते हैं। आप पूरे वाक्य में पूछ सकते हैं।',
+    en: 'I help you on this site: opening pages ({pages}), reading out your figures ({figures}) and pointing at buttons. You press the buttons yourself. You can ask in a full sentence.',
+  },
+  notTranslated: { hi: 'यह जवाब अनुवाद नहीं हो सका, इसलिए अंग्रेज़ी में है।', en: 'This reply could not be translated just now, so it is in English.' },
+  close: { hi: 'बंद करें', en: 'Close' },
   noSecrets: { hi: 'OTP या निजी जानकारी न बोलें।', en: 'Do not say your OTP or private details.' },
 } satisfies Record<string, Text>
 

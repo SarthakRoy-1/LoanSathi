@@ -38,7 +38,7 @@ Rules the validator enforces (a bad pack is rejected with a clear message):
 
 **Mark `protected: true`** for Aadhaar, uploads, OTP, mandates, consent ticks, e-sign, and every control that submits, pays, transfers, confirms or deletes. Only ordinary answers (name, amount, purpose, period) may have `fill` or `select`.
 
-A full working example is in the Sathi owner's repo (`web/public/journey.json`) and in `BankPartnerGuide.md`, which explains the pack field by field. Ask the owner for a copy of both. They are reference only; do not copy Kiranpath's look.
+A full working example is in the Sathi owner's repo (`tests/fixtures/journey.json`) and in `BankPartnerGuide.md`, which explains the pack field by field. Ask the owner for a copy of both. They are reference only; do not copy Kiranpath's look.
 
 **Readable figures, pages and buttons: the `site` section.** Sathi cannot read your bank's database, so the pack says what is on your pages. Add one `site` section to `journey.json` (it replaces the proposed `readables.json`):
 ```json

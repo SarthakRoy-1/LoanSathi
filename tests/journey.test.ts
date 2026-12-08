@@ -5,7 +5,7 @@ import type { Pack } from '../web/src/journey.ts'
 
 // The fixed figures in these tests were worked out at 24% a year.
 const load = (): Pack => {
-  const loaded: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+  const loaded: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
   loaded.terms.interestRate = 24
   return loaded
 }

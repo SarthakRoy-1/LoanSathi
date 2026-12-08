@@ -8,7 +8,7 @@ import { adminApi } from '../server/admin.ts'
 import { createApp } from '../server/app.ts'
 import { openTenants } from '../server/tenants.ts'
 
-const pack = readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8')
+const pack = readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8')
 let server: ReturnType<typeof createApp>
 let base = ''
 let cookie = ''
@@ -19,9 +19,9 @@ beforeAll(async () => {
   const db = await openDb({ DB_PATH: ':memory:' })
   const admin = adminApi(db, openTenants(db))
   expect(await admin.seed('Owner@Example.test', 'short')).toBe(false)
-  expect(await admin.seed('Owner@Example.test', 'a-long-enough-password')).toBe(true)
+  expect(await admin.seed('Owner@Example.test', 'a-long-enough-phrase-1')).toBe(true)
   // Only the first admin is ever made this way.
-  expect(await admin.seed('other@example.test', 'another-long-password')).toBe(false)
+  expect(await admin.seed('other@example.test', 'another-long-phrase-1')).toBe(false)
   server = createApp(tmpdir(), admin)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -36,7 +36,7 @@ describe('admin API', () => {
   })
 
   it('signs in with a cookie the page cannot read, then manages a bank', async () => {
-    const login = await call('login', { email: 'owner@example.test', password: 'a-long-enough-password' })
+    const login = await call('login', { email: 'owner@example.test', password: 'a-long-enough-phrase-1' })
     expect(login.status).toBe(200)
     const set = login.headers.get('set-cookie')!
     expect(set).toContain('HttpOnly')
@@ -68,6 +68,6 @@ describe('admin API', () => {
   it('locks after repeated wrong passwords, and made-up names cannot undo the lock', async () => {
     for (let i = 0; i < 5; i++) await call('login', { email: 'owner@example.test', password: `wrong-password-${i}` })
     await Promise.all(Array.from({ length: 30 }, (_, i) => call('login', { email: `x${i}@example.test`, password: 'nope-nope-nope' })))
-    expect((await call('login', { email: 'owner@example.test', password: 'a-long-enough-password' })).status).toBe(429)
+    expect((await call('login', { email: 'owner@example.test', password: 'a-long-enough-phrase-1' })).status).toBe(429)
   })
 })

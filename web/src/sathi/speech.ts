@@ -87,13 +87,15 @@ globalThis.speechSynthesis?.getVoices()
 type Found = { matches: SpeechSynthesisVoice[]; any: boolean }
 
 /** Languages this device showed no voice for after a wait; they are not waited for again. */
-const gaveUp = new Set<Lang>()
+const gaveUp = new Set<string>()
+/** Hindi and English have their own locale; any other language (kn, ur, ne ...) is asked for as its Indian form. */
+const localeOf = (lang: string) => LOCALES[lang as Lang] ?? `${lang}-IN`
 
 /**
  * The voices for a language. Browsers add voices late, online ones last, and speaking early uses the wrong accent,
  * so this waits a moment until a matching one appears.
  */
-function voicesFor(synth: SpeechSynthesis, lang: Lang): Found | Promise<Found> {
+function voicesFor(synth: SpeechSynthesis, lang: string): Found | Promise<Found> {
   const look = () => {
     const all = synth.getVoices()
     return { matches: all.filter((v) => v.lang.toLowerCase().startsWith(lang)), any: all.length > 0 }
@@ -115,14 +117,14 @@ function voicesFor(synth: SpeechSynthesis, lang: Lang): Found | Promise<Found> {
 
 // An Indian voice comes first, so no American or British accent wins on quality alone. Among those, downloaded
 // "premium" and "enhanced" voices (iPhone) and network or neural ones sound far better than the old built-in ones.
-const quality = (voice: SpeechSynthesisVoice, lang: Lang) =>
-  (voice.lang.replace('_', '-') === LOCALES[lang] ? 4 : 0)
+const quality = (voice: SpeechSynthesisVoice, lang: string) =>
+  (voice.lang.replace('_', '-') === localeOf(lang) ? 4 : 0)
   + (/premium/i.test(voice.name) ? 3 : /enhanced|natural|neural|online|google/i.test(voice.name) ? 2 : 0)
 
 let latest = 0 // Changes when speech is replaced or stopped, so a late one stays silent.
 
-/** Speaks the text. Resolves false when this device has no voice for the language. */
-export async function speak(text: string, lang: Lang): Promise<boolean> {
+/** Speaks the text in a language (hi, en, or another short code such as ur). Resolves false when this device has no voice for it. */
+export async function speak(text: string, lang: string): Promise<boolean> {
   const synth = window.speechSynthesis
   if (!synth) return false
   synth.cancel()
@@ -137,7 +139,7 @@ export async function speak(text: string, lang: Lang): Promise<boolean> {
 
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = LOCALES[lang]
+    utterance.lang = localeOf(lang)
     if (voice) utterance.voice = voice
     // Some browsers never fire "end", so also watch whether speech has stopped.
     let started = false

@@ -2,7 +2,7 @@
 import type { Db } from './db.ts'
 
 export type Action = 'bank added' | 'new code' | 'disconnected' | 'disabled' | 'pack saved' | 'settings changed'
-  | 'admin added' | 'admin removed' | 'password changed' | 'sign-in failed'
+  | 'admin added' | 'admin removed' | 'password changed' | 'sign-in failed' | 'sign-in refused'
   | 'better voice on' | 'better voice off' | 'AI understanding on' | 'AI understanding off'
 const KEEP = 1000
 

@@ -5,7 +5,7 @@ import { findOffer } from '../web/src/journey.ts'
 import { createSession } from '../web/src/sathi/session.ts'
 import type { Out } from '../web/src/sathi/session.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 // The fixed figures in these tests were worked out at 24% a year.
 pack.terms.interestRate = 24
 

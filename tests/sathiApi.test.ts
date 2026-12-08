@@ -10,7 +10,7 @@ import { openTenants, sign } from '../server/tenants.ts'
 import type { Pack } from '../web/src/journey.ts'
 import { guard, isProtected } from '../web/src/sathi/guard.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 const ORIGIN = 'https://demo-bank.example'
 
 describe('storing a bank pack', () => {

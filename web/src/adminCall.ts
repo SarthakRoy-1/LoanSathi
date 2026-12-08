@@ -24,6 +24,7 @@ const WHY: Record<string, string> = {
   passwordWrong: 'The current password is not right.',
   offline: 'Sathi cannot be reached. Check that the server is running.',
   tooManyTries: 'Too many tries. Wait 15 minutes.',
+  busy: 'Sathi is busy for a moment. Try again in a few seconds.',
 }
 export const why = (data: Record<string, unknown>) =>
   (data.errors as string[] | undefined)?.join('; ') ?? WHY[String(data.error)] ?? 'That did not work. Try again.'

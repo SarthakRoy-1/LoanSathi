@@ -5,7 +5,7 @@ import { fieldError } from '../web/src/journey.ts'
 import { plain } from '../web/src/sathi/plain.ts'
 import { createSession } from '../web/src/sathi/session.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 const loan = pack.screens.find((s) => s.id === 'loan')!
 const ORDER = ['name', 'business', 'monthly_income', 'existing_emi', 'loan_amount', 'purpose', 'tenure']
 const DONE: Record<string, string> = { name: 'A', business: 'B', monthly_income: '20000', existing_emi: '0', loan_amount: '30000', purpose: 'C', tenure: '12' }

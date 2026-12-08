@@ -64,16 +64,37 @@ function listener(stream: MediaStream, factor: number, least: number) {
   context.createMediaStreamSource(stream).connect(meter)
   const samples = new Float32Array(meter.fftSize)
   let floor = 0.01
+  // The last 0.8 s of levels, with the time each was taken: judged by time so a fast and a slow check behave the same.
+  const recent: { at: number; level: number }[] = []
   return {
     loud() {
       meter.getFloatTimeDomainData(samples)
       const level = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length)
+      const now = Date.now()
       // The floor drops to a quiet moment at once and climbs only slowly, so a long noise is learnt as background but speech is not.
       floor = level < floor ? level : floor * 1.002 + 0.00002
+      // Digital silence (a microphone still opening) tells nothing about the room, so it is not counted.
+      if (level < 0.0005) return false
+      recent.push({ at: now, level })
+      while (recent[0].at < now - 800) recent.shift()
+      // Speech rises and falls with every syllable and pause; a fan, traffic or a hum hardly changes. A steady stretch is the room, so the floor jumps up to it.
+      // The first 0.7 s only listens, so a noise that was there from the start is not taken for the customer.
+      if (now - recent[0].at < 700) return false
+      const levels = recent.map((r) => r.level)
+      const high = Math.max(...levels)
+      if (high > 0.003 && high < Math.min(...levels) * 1.8) floor = Math.max(floor, high)
       return level > Math.max(least, floor * factor)
     },
     close: () => void context.close(),
   }
+}
+
+/** The microphone that heard the customer start talking over Sathi, handed to the next recording so not a word of the interruption is lost. */
+let carried: { stream: MediaStream; at: number } | null = null
+const takeCarried = () => {
+  const mine = carried
+  carried = null
+  return mine && Date.now() - mine.at < 4000 && mine.stream.getTracks().every((t) => t.readyState === 'live') ? mine.stream : null
 }
 
 /** Records one request: stops after a pause in speaking, or after a few seconds of nothing. Resolves null when nothing was said. */
@@ -81,14 +102,16 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
   let stop = () => {}
   let cancelled = false
   const done = (async () => {
-    const stream = await cleanMic()
+    const handed = takeCarried()
+    const stream = handed ?? (await cleanMic())
     if (cancelled) return void stream.getTracks().forEach((track) => track.stop())
     const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 })
     const chunks: Blob[] = []
     const ear = listener(stream, 3, 0.02)
     return new Promise<Blob | null>((resolve) => {
-      let spoke = false
-      let lastLoud = 0
+      // A microphone handed over from the interruption already heard the customer start: that counts as speaking.
+      let spoke = Boolean(handed)
+      let lastLoud = handed ? Date.now() : 0
       const began = Date.now()
       recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data)
       recorder.onstop = () => {
@@ -100,7 +123,7 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
       const watch = setInterval(() => {
         const now = Date.now()
         if (ear.loud()) (spoke = true), (lastLoud = now)
-        if ((spoke && now - lastLoud > 1200) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
+        if ((spoke && now - lastLoud > 900) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
       }, 100)
       stop = () => recorder.state !== 'inactive' && recorder.stop()
       recorder.start()
@@ -113,6 +136,7 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
 /** While Sathi speaks, listens for the customer starting to talk over it. Calls onSpeech once, then stops. Returns a stop function. */
 export function watchBargeIn(onSpeech: () => void): () => void {
   let stopped = false
+  let handOver = false
   let release = () => {}
   const stop = () => ((stopped = true), release())
   void (async () => {
@@ -122,11 +146,12 @@ export function watchBargeIn(onSpeech: () => void): () => void {
     let loudSince = 0
     const watch = setInterval(() => {
       loudSince = ear.loud() ? loudSince || Date.now() : 0
-      if (loudSince && Date.now() - loudSince > 200) (stop(), onSpeech())
+      // The open microphone goes to the recording that follows (the rest of the sentence is still being said).
+      if (loudSince && Date.now() - loudSince > 200) ((handOver = true), (carried = { stream, at: Date.now() }), setTimeout(() => takeCarried()?.getTracks().forEach((track) => track.stop()), 4000), stop(), onSpeech())
     }, 50)
     release = () => {
       clearInterval(watch)
-      stream.getTracks().forEach((track) => track.stop())
+      if (!handOver) stream.getTracks().forEach((track) => track.stop())
       ear.close()
     }
     if (stopped) release()
@@ -154,6 +179,7 @@ export function cloudListen(cloud: Cloud, lang: string, onText: (text: string) =
   return () => ((cancelled = true), recording.cancel())
 }
 
+const spoken = new Map<string, Blob>()
 let playing: { audio: HTMLAudioElement; url: string; finish: () => void } | null = null
 
 export function stopCloudSpeech() {
@@ -164,7 +190,15 @@ export function stopCloudSpeech() {
 /** Plays the server's voice. Resolves when it has finished (or was stopped); throws when it could not be fetched or played. */
 export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice?: Voice): Promise<void> {
   stopCloudSpeech()
-  const url = URL.createObjectURL(await cloud.tts(text, lang, voice))
+  // The same sentence in the same voice is fetched once: a greeting or a repeated answer costs nothing the second time.
+  const key = `${lang}|${voice?.speaker ?? ''}|${voice?.tone ?? ''}|${text}`
+  let clip = spoken.get(key)
+  if (!clip) {
+    clip = await cloud.tts(text, lang, voice)
+    if (spoken.size >= 30) spoken.delete(spoken.keys().next().value!)
+    spoken.set(key, clip)
+  }
+  const url = URL.createObjectURL(clip)
   const audio = new Audio(url)
   await new Promise<void>((resolve, reject) => {
     const finish = () => {

@@ -5,7 +5,7 @@ import type { Lang, Pack } from '../web/src/journey.ts'
 import { createSession } from '../web/src/sathi/session.ts'
 import { captureAll } from '../web/src/sathi/statement.ts'
 
-const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
 const loan = pack.screens.find((s) => s.id === 'loan')!
 const read = (lang: Lang, text: string, expected?: string) =>
   Object.fromEntries(captureAll(loan, text, expected).map((c) => [c.fieldId, c.value]))

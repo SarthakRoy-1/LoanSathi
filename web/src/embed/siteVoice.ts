@@ -35,17 +35,26 @@ const list = (items: { hi: string; en: string }[], lang: Lang, most: number) => 
 const about = (pack: Pack, lang: Lang): SiteReply => {
   const site = pack.site!
   // Bill figures repeat by the dozen, so the figures named are the first few distinct labels.
-  return { kind: 'say', say: fill(WORDS.about[lang], { pages: list(site.pages.map((p) => p.title), lang, 8), figures: list(site.readables.map((r) => r.label), lang, 5) }) }
+  return { kind: 'say', say: fill((site.forms?.length ? WORDS.about : WORDS.aboutNoForms)[lang], { pages: list(site.pages.map((p) => p.title), lang, 5), figures: list(site.readables.map((r) => r.label), lang, 3) }) }
+}
+
+/** The same button or figure on the page the customer is on, when one there has the same name ("Apply now" on Home and on Loans). */
+export function nearest(pack: Pack, reply: SiteReply | null, here?: string): SiteReply | null {
+  if (!reply || (reply.kind !== 'light' && reply.kind !== 'read') || !here || reply.page.id === here) return reply
+  const items = reply.kind === 'light' ? pack.site?.buttons ?? [] : pack.site?.readables ?? []
+  const twin = items.find((i) => i.page === here && i.label.en === reply.item.label.en)
+  const page = pack.site?.pages.find((p) => p.id === here)
+  return twin && page ? ({ kind: reply.kind, page, item: twin } as SiteReply) : reply
 }
 
 /** The reply for what the language model chose. Only an id from the pack, "help" or "secret" counts; anything else is null. */
-export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string): SiteReply | null {
+export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string, here?: string): SiteReply | null {
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
   const asked = intent.startsWith('faq:') ? pack.site?.faq?.find((q) => q.id === intent.slice(4)) : undefined
   if (asked) return { kind: 'say', say: asked.answer[lang], native: asked.answers }
   if (intent === 'help') return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
-  return replyFor(pack, intent)
+  return nearest(pack, replyFor(pack, intent), here)
 }
 
 /** `here` is the page the bank's site is showing, so "do it for me" can mean the form on it. */
@@ -72,8 +81,10 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
     ...(site.faq ?? []).map((q) => ({ points: score(said, named(q.question, q.phrases)), rank: 5, reply: { kind: 'say', say: q.answer[lang], native: q.answers } as SiteReply })),
     ...site.pages.map((p) => ({ points: score(said, named(p.title, p.phrases)), rank: 1, reply: { kind: 'page', page: p } as SiteReply })),
   ]
-  const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points : (a, b) => b.points - a.points || b.rank - a.rank)
-  return best?.reply ?? null
+  // On a tie, the one on the page the customer is looking at.
+  const near = (o: { reply: SiteReply }) => Number('page' in o.reply && o.reply.page.id === here)
+  const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points || near(b) - near(a) : (a, b) => b.points - a.points || b.rank - a.rank || near(b) - near(a))
+  return nearest(pack, best?.reply ?? null, here)
 }
 
 /** A short name for a reply that needs a page, so it can be carried across a page load. Holds no speech. */

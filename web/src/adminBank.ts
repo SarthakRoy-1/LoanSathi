@@ -5,6 +5,7 @@ import type { Result } from './adminCall.ts'
 import { icon } from './adminIcons.ts'
 import type { Bank } from './adminBanks.ts'
 import { clock, timeEl } from './adminTime.ts'
+import { tabTitle } from './adminTitle.ts'
 import { button, codeBlock, confirmDialog, copyButton, emptyState, errorBanner, failField, field, pill, skeleton, stopOnError, switchRow, tabs, toast } from './adminUi.ts'
 
 type Settings = { voice: boolean; lang: string; helpline: string; name: string; buttonSide: string; buttonOffset: number; buttonDrag: boolean; voiceChoice: boolean; sarvam: boolean; ai: boolean }
@@ -16,7 +17,7 @@ const problems = (lines: string[]) => el('div', { className: 'problems', role: '
   el('ul', {}, ...lines.map((line) => el('li', { textContent: line }))))
 
 function connectPanel(bank: Bank, publicUrl: string) {
-  const envLines = `SATHI_URL=${publicUrl}\nSATHI_SITE_ID=${bank.id}\nSATHI_PAIRING_CODE=<paste the code from step 2>`
+  const envLines = `SATHI_URL=${publicUrl}\nSATHI_SITE_ID=${bank.id}\nSATHI_PAIRING_CODE=<paste the code from step 2>\nPUBLIC_ORIGIN=${bank.origin}`
   const script = `<script src="${publicUrl}/sathi.js" data-token="PAGE_TOKEN" defer></script>`
 
   const box = el('div', { className: 'code-box', hidden: true })
@@ -56,7 +57,7 @@ function connectPanel(bank: Bank, publicUrl: string) {
     el('li', { className: 'step' }, el('span', { className: 'step-n', textContent: String(n) }),
       el('div', { className: 'step-body' }, el('h3', { textContent: title }), el('p', { className: 'sub', textContent: text }), ...body))
   return el('ol', { className: 'steps' },
-    step(1, "Add to the bank server's .env", 'Tell the bank server where Sathi is and which bank it is.', codeBlock(envLines)),
+    step(1, "Add to the bank server's .env", 'Tell the bank server where Sathi is, which bank it is and its own exact web address.', codeBlock(envLines)),
     step(2, 'Make a pairing code', 'The bank server spends it once, within 10 minutes, to get its own key.', make, box),
     step(3, 'Put the script on each page', 'The bank server asks Sathi for a page token and puts it in place of PAGE_TOKEN.', codeBlock(script)))
 }
@@ -76,7 +77,14 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
   const save = button('Save settings', 'primary')
   save.type = 'submit'
   const errors = el('div')
-  const choice = switchRow('Let visitors choose the voice and tone', 'The bank own settings page offers a choice of Sathi voices (male and female) and a speaking tone (calm, friendly, brisk). Part of better voice: it turns off with it. Off keeps one standard voice.')
+  // Changes not yet saved: said next to the button, and the browser asks before the page is closed.
+  let dirty = false
+  const unsaved = el('span', { className: 'muted', role: 'status' })
+  const markDirty = () => { dirty = true; unsaved.textContent = 'You have unsaved changes.' }
+  const markClean = () => { dirty = false; unsaved.textContent = '' }
+  window.addEventListener('beforeunload', (event) => { if (dirty && unsaved.isConnected) event.preventDefault() })
+  window.addEventListener('hashchange', () => { if (dirty && unsaved.isConnected === false) toast('Unsaved settings were discarded.', 'error'); dirty = false }, { once: true })
+  const choice = switchRow('Let visitors choose the voice and tone', "The bank's own settings page offers a choice of Sathi voices (male and female) and a speaking tone (calm, friendly, brisk). Part of better voice: it turns off with it. Off keeps one standard voice.")
   // The voice choice belongs to better voice: turning better voice off turns it off too, but turning better voice on leaves it as it was.
   choice.row.classList.add('sub-switch')
   const sync = () => {
@@ -90,7 +98,9 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
     field('Button lift (px)', offset, 'Moves the button up from the bottom, 0 to 200, to clear a bottom navigation bar.'),
     field('Helpline', helpline, 'Shown when Sathi cannot help.'),
     field('Name shown for Sathi', name),
-    errors, el('div', { className: 'form-foot' }, save))
+    errors, el('div', { className: 'form-foot' }, save, unsaved))
+  form.addEventListener('input', markDirty)
+  form.addEventListener('change', markDirty)
   const holder = el('div', {}, skeleton(4))
   const load = async () => {
     holder.replaceChildren(skeleton(4))
@@ -109,6 +119,7 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
     side.value = s.buttonSide
     offset.value = String(s.buttonOffset)
     holder.replaceChildren(form)
+    markClean()
   }
   void load()
   form.addEventListener('submit', async (event) => {
@@ -121,7 +132,7 @@ function settingsPanel(bank: Bank, keys: KeyStatus) {
     save.disabled = true
     const { status, data } = await call(`banks/${bank.id}/settings`, { voice: voice.input.checked, lang: lang.value, helpline: helpline.value, name: name.value, buttonSide: side.value, buttonOffset: lift, buttonDrag: drag.input.checked, voiceChoice: choice.input.checked, sarvam: better.input.checked, ai: ai.input.checked })
     save.disabled = false
-    if (status === 200) return toast('Settings saved.')
+    if (status === 200) return markClean(), toast('Settings saved.')
     const lines = (data.errors as string[] | undefined) ?? [why(data)]
     errors.replaceChildren(problems(lines))
   })
@@ -194,7 +205,7 @@ export async function bankView(view: HTMLElement, id: number) {
     if (stopOnError(view, back, [banks, keys], () => void draw(), why)) return
     const bank = (banks.data.banks as Bank[]).find((b) => b.id === id)
     if (!bank) return void view.replaceChildren(back, emptyState('account_balance', 'Bank not found', 'It may have been removed.', el('a', { className: 'btn primary', href: '#/banks', textContent: 'All banks' })))
-    document.title = `${bank.name} · Sathi admin`
+    document.title = tabTitle(bank.name)
     const head = el('div', { className: 'page-head' }, el('div', {},
       el('div', { className: 'title-row' }, el('h1', { textContent: bank.name }), pill(bank.status)),
       el('p', { className: 'sub' }, el('span', { className: 'mono', textContent: bank.origin }), document.createTextNode(` · site ${bank.id} · paired `),

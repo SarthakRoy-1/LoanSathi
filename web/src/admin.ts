@@ -11,6 +11,7 @@ import { banksView } from './adminBanks.ts'
 import { adminsView } from './adminPeople.ts'
 import { settingsView } from './adminSettings.ts'
 import { button, errorBanner } from './adminUi.ts'
+import { tabTitle } from './adminTitle.ts'
 
 const app = document.getElementById('app')!
 const NAV: { path: string; label: string; icon: IconName }[] = [
@@ -21,7 +22,7 @@ const wordmark = () => el('div', { className: 'brand' }, el('span', { className:
 
 function loginView(note = '') {
   app.className = ''
-  document.title = 'Sign in · Sathi admin'
+  document.title = tabTitle()
   const email = el('input', { type: 'email', id: 'login-email', autocomplete: 'username', required: true, autofocus: true })
   const password = el('input', { type: 'password', id: 'login-password', autocomplete: 'current-password', required: true })
   const error = el('div', { className: 'login-error' })
@@ -48,8 +49,20 @@ function loginView(note = '') {
   app.replaceChildren(el('div', { className: 'login' }, form))
 }
 
+/** The server ends a session 15 minutes after its last call, but a person typing a long form makes none: while they are active, one light call every 5 minutes keeps it. */
+function keepAlive() {
+  let lastTouch = Date.now()
+  let lastPing = Date.now()
+  for (const name of ['pointerdown', 'keydown', 'scroll']) document.addEventListener(name, () => (lastTouch = Date.now()), { capture: true, passive: true })
+  const timer = window.setInterval(() => {
+    if (!app.classList.contains('app')) return window.clearInterval(timer)
+    if (lastTouch > lastPing && Date.now() - lastPing > 5 * 60_000) { lastPing = Date.now(); void call('me') }
+  }, 30_000)
+}
+
 function shell(me: string) {
   app.className = 'app'
+  keepAlive()
   const content = el('main', { id: 'content', className: 'content', tabIndex: -1 })
   const links = NAV.map((item) => el('a', { className: 'nav-link', href: `#/${item.path}` }, icon(item.icon, 20), el('span', { textContent: item.label })))
   const toggle = el('button', { type: 'button', className: 'icon-btn menu-btn', ariaLabel: 'Menu' }, icon('menu', 24))
@@ -72,8 +85,7 @@ function shell(me: string) {
     content.replaceChildren(view)
     const section = NAV.some((n) => n.path === path) ? path : 'banks'
     links.forEach((link, i) => { if (NAV[i].path === section) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current') })
-    const label = NAV.find((n) => n.path === section)!.label
-    document.title = `${label} · Sathi admin`
+    document.title = tabTitle()
     if (section === 'banks' && /^\d+$/.test(id ?? '')) void bankView(view, Number(id))
     else void ({ banks: banksView, settings: settingsView, admins: adminsView, activity: activityView })[section as 'banks'](view)
     if (!first) content.focus({ preventScroll: true })

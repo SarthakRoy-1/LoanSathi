@@ -115,7 +115,7 @@ Bank-facing routes (`server/sathiApi.ts`, all JSON, answered before the demo ban
 
 Allowed actions: `fill`, `select`, `scroll`, `next`.
 
-The real pack is [web/public/journey.json](web/public/journey.json); it also holds `languages`, `ui` strings and each field's `type` and `label`. Field `phrases` are added in Phase 3. Every field's DOM id equals its field id.
+The real pack is [tests/fixtures/journey.json](tests/fixtures/journey.json); it also holds `languages`, `ui` strings and each field's `type` and `label`. Field `phrases` are added in Phase 3. Every field's DOM id equals its field id.
 
 Screens, in order: `welcome`, `aadhaar_upload`, `loan`, `ekyc`, `statement`, `mandate`, `kfs`.
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import type { Pack } from '../web/src/journey.ts'
 
 export function sitePack(): Pack {
-  const pack: Pack = JSON.parse(readFileSync(new URL('../web/public/journey.json', import.meta.url), 'utf8'))
+  const pack: Pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8'))
   pack.site = {
     pages: [
       { id: 'home', path: '#home', title: { hi: 'होम', en: 'Home' }, phrases: { hi: ['होम'], en: ['home'] } },

@@ -51,10 +51,12 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
     ['INSERT INTO login_failures (key, count, until) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET count = count + 1, until = excluded.until', [key, now() + LOCK_MS]],
   ])
 
-  async function login(email: unknown, password: unknown): Promise<string | 'wrong' | 'tooMany'> {
+  async function login(email: unknown, password: unknown): Promise<string | 'wrong' | 'tooMany' | 'busy'> {
     if (typeof email !== 'string' || typeof password !== 'string' || password.length > 200) return 'wrong'
     const key = email.trim().toLowerCase().slice(0, 254)
-    if (hashing >= MOST_HASHING || await locked(key)) return 'tooMany'
+    // Busy is not a lock: nobody here has failed, so the person is told to try again in a moment, not to wait 15 minutes.
+    if (hashing >= MOST_HASHING) return 'busy'
+    if (await locked(key)) return 'tooMany'
     const row = await db.get<{ email: string; salt: Uint8Array; hash: Uint8Array }>('SELECT * FROM admins WHERE email = ?', [key])
     hashing++
     const hash = await derive(password, row?.salt ?? noSalt).finally(() => hashing--)
@@ -73,8 +75,15 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
 
   /** Signs an admin out everywhere, e.g. after removal or a new password. */
   const endSessions = (email: string) => db.run('DELETE FROM sessions WHERE email = ?', [email])
-  const validEmail = (email: unknown): email is string => typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email)
-  const goodPassword = (password: unknown): password is string => typeof password === 'string' && password.length >= MIN_PASSWORD && password.length <= 200
+  const validEmail = (email: unknown): email is string => typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+  const COMMON = ['password', 'passw0rd', '123456', 'qwerty', 'letmein', 'iloveyou', 'welcome', 'admin', 'sathi']
+  /** Long enough, and not built from a well-known word or from the person's own email name. */
+  const goodPassword = (password: unknown, email = ''): password is string => {
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD || password.length > 200) return false
+    const lower = password.toLowerCase()
+    const own = email.toLowerCase().split('@')[0]
+    return !COMMON.some((word) => lower.includes(word)) && !(own.length >= 4 && lower.includes(own))
+  }
   const cookieToken = (req: IncomingMessage) => /(?:^|; )sathi_admin=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]
 
   const who = async (req: IncomingMessage): Promise<string | null> => {
@@ -124,7 +133,11 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       if (!input) return
       const { email, password } = input
       const result = await login(email, password)
-      if (result === 'tooMany') return send(429, { error: 'tooManyTries' })
+      if (result === 'tooMany') {
+        if (typeof email === 'string') await activity.log(email.trim().toLowerCase(), 'sign-in refused')
+        return send(429, { error: 'tooManyTries' })
+      }
+      if (result === 'busy') return send(503, { error: 'busy' })
       if (result === 'wrong') {
         if (typeof email === 'string') await activity.log(email.trim().toLowerCase(), 'sign-in failed')
         return send(401, { error: 'loginWrong' })
@@ -149,6 +162,7 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       send('error' in added ? 400 : 200, added)
     } else if (bank && method === 'GET' && bank[2] === 'pack') {
       // The pack now kept for this bank, so the admin can read it before changing it.
+      if (!(await tenants.settings(Number(bank[1])))) return send(404, { error: 'No such bank' })
       const pack = await tenants.pack(Number(bank[1]))
       send(200, { pack: pack ? JSON.stringify(pack, null, 2) : null })
     } else if (bank && method === 'GET' && bank[2] === 'settings') {
@@ -174,14 +188,15 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
         const before = await tenants.settings(id)
         const errors = await tenants.setSettings(id, input)
         if (!errors.length) {
-          await activity.log(me, 'settings changed', id)
-          // The two switches that send speech or words to a third party get their own lines.
           const after = (await tenants.settings(id))!
+          if (JSON.stringify(before) !== JSON.stringify(after)) await activity.log(me, 'settings changed', id)
+          // The two switches that send speech or words to a third party get their own lines.
           if (before && before.sarvam !== after.sarvam) await activity.log(me, after.sarvam ? 'better voice on' : 'better voice off', id)
           if (before && before.ai !== after.ai) await activity.log(me, after.ai ? 'AI understanding on' : 'AI understanding off', id)
         }
         send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
       } else {
+        if (!(await tenants.settings(id))) return send(404, { error: 'No such bank' })
         if (action === 'disconnect') await tenants.disconnect(id)
         else await tenants.disable(id)
         await activity.log(me, action === 'disconnect' ? 'disconnected' : 'disabled', id)
@@ -195,7 +210,7 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       const input = await body()
       if (!input) return
       const { email, password } = input
-      if (!validEmail(email) || !goodPassword(password)) return send(400, { error: 'badAdmin' })
+      if (!validEmail(email) || !goodPassword(password, email)) return send(400, { error: 'badAdmin' })
       const salt = randomBytes(16)
       // The UNIQUE email makes a repeat (or a race) change nothing.
       const added = await db.run('INSERT OR IGNORE INTO admins (email, salt, hash) VALUES (?, ?, ?)', [email.trim().toLowerCase(), salt, await derive(password, salt)])
@@ -219,7 +234,7 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       const input = await body()
       if (!input) return
       const { current, next } = input
-      if (!goodPassword(next)) return send(400, { error: 'badAdmin' })
+      if (!goodPassword(next, me)) return send(400, { error: 'badAdmin' })
       if (await locked(me)) return send(429, { error: 'tooManyTries' })
       const row = (await db.get<{ salt: Uint8Array; hash: Uint8Array }>('SELECT * FROM admins WHERE email = ?', [me]))!
       if (typeof current !== 'string' || current.length > 200 || !timingSafeEqual(await derive(current, row.salt), row.hash)) {

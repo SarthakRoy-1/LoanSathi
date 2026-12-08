@@ -12,6 +12,8 @@ let region: HTMLElement | undefined
 export function toast(text: string, kind: 'ok' | 'error' = 'ok') {
   // One polite live region, created once, so screen readers hear each message.
   region ??= document.body.appendChild(el('div', { className: 'toasts', role: 'status' }))
+  // The same message again replaces the one showing, so clicks do not stack identical lines.
+  for (const old of region.children) if (old.textContent === text) old.remove()
   const node = el('div', { className: `toast ${kind}` }, icon(kind === 'ok' ? 'check_circle' : 'error', 20), el('span', { textContent: text }))
   region.append(node)
   setTimeout(() => node.remove(), kind === 'ok' ? 3500 : 6000)
@@ -100,9 +102,12 @@ export function modal(title: string, build: (close: () => void) => Node[], cls =
   dialog.append(el('div', { className: 'dialog-head' }, el('h2', { id: 'dlg-title', textContent: title }),
     el('button', { type: 'button', className: 'icon-btn', ariaLabel: 'Close', onclick: close }, icon('close', 20))), ...build(close))
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close() })
-  dialog.addEventListener('close', () => dialog.remove())
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  dialog.addEventListener('close', () => { dialog.remove(); if (opener?.isConnected) opener.focus() })
   document.body.append(dialog)
   dialog.showModal()
+  // The first box takes the cursor, not the Close button (a confirm dialog keeps its Cancel button, set by autofocus).
+  if (!dialog.querySelector('[autofocus]')) dialog.querySelector<HTMLElement>('input, select, textarea')?.focus()
   return dialog
 }
 

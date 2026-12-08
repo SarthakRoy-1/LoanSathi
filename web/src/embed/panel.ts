@@ -71,9 +71,34 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let cloudVoice = Boolean(cloud && settings.sarvam)
   let cloudMind = Boolean(cloud && settings.ai)
   let ringed: HTMLElement | null = null
+  /** How far up a bar fixed along the bottom of the bank's page reaches, so Sathi's button sits above it and never on top of its tabs. */
+  const barHeight = () => {
+    let most = 0
+    for (const node of document.querySelectorAll('nav, footer, [role=navigation], [role=tablist], [class*=bottom], [class*=tabbar], [class*=nav]')) {
+      if (host.contains(node)) continue
+      const position = getComputedStyle(node).position
+      const box = node.getBoundingClientRect()
+      if ((position === 'fixed' || position === 'sticky') && box.width > innerWidth * 0.5 && box.height < innerHeight * 0.25 && box.top > innerHeight * 0.5 && box.bottom >= innerHeight - 2) most = Math.max(most, Math.round(innerHeight - box.top))
+    }
+    return most
+  }
   const helpline = settings.helpline || pack.helpline
   const t = (key: string, words: Record<string, string> = {}) => fill(pack.ui[key]?.[lang] ?? '', words)
   const name = () => settings.name || t('sathiName')
+  // Sathi's own small labels ("You said", "You tap this") in the language being spoken, translated once per language.
+  const labels = new Map<string, string>()
+  const tl = (key: string) => (tongue !== 'hi' && tongue !== 'en' ? labels.get(`${tongue}|${key}`) : undefined) ?? t(key)
+  const warmLabels = async () => {
+    if (!cloud || !(cloudMind || cloudVoice) || tongue === 'hi' || tongue === 'en') return
+    const code = tongue
+    await Promise.all(['heard', 'youTap'].map(async (key) => {
+      const english = pack.ui[key]?.en
+      if (!english || labels.has(`${code}|${key}`)) return
+      const done = await cloud.translate(english, code).catch(() => null)
+      if (done) labels.set(`${code}|${key}`, done.replace(/\s*\|\s*$/, ''))
+    }))
+  }
+  let asking = 0
   // The server's listening needs a recorder; browser speech needs the browser's recogniser.
   const hearsHere = () => (cloudVoice && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)) || canListen()
   const canMic = () => settings.voice && hearsHere()
@@ -81,7 +106,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const host = el('div', { id: 'sathi-root' })
   // Set with the CSSOM, which a bank's style-src does not block; the shadow styles read them.
   host.dataset.side = settings.buttonSide === 'left' ? 'left' : 'right'
-  host.style.setProperty('--lift', `${Math.min(200, Math.max(0, Number(settings.buttonOffset) || 0))}px`)
+  const setLift = () => host.style.setProperty('--lift', `${Math.min(300, Math.max(Math.min(200, Math.max(0, Number(settings.buttonOffset) || 0)), barHeight() && barHeight() + 8))}px`)
   const root = host.attachShadow({ mode: 'open' })
   // A constructed sheet is not blocked by a bank's style-src; a <style> element would be.
   try {
@@ -103,13 +128,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const caption = el('p', { className: 'caption' })
   caption.setAttribute('aria-live', 'polite')
   const note = el('p', { className: 'note' })
+  const choices = el('div', { className: 'choices' })
   const privacy = el('p', { className: 'privacy' })
   const input = el('input', { type: 'text', maxLength: 200, autocomplete: 'off' })
   const send = el('button', { type: 'submit', className: 'round' }, icon('send'))
   const mic = el('button', { type: 'button', className: 'round mic' }, icon('mic'))
   const panel = el('section', { className: 'panel', hidden: true },
     el('div', { className: 'head' }, dot, title, status, close),
-    heard, caption, note,
+    heard, caption, note, choices,
     el('form', {}, input, send, mic), privacy)
   panel.setAttribute('role', 'dialog')
   // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
@@ -117,20 +143,50 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   root.append(ring, panel, fab)
   if (settings.buttonDrag) makeDraggable(host, fab)
 
+  /** The card sits at the bottom; when the lit element would be behind it, the card moves to the top, and back when it would be behind it there. */
+  const keepClear = (box: DOMRect) => {
+    if (panel.hidden || host.hasAttribute('data-placed')) return
+    const height = Math.min(panel.offsetHeight, innerHeight * 0.8)
+    const lift = parseFloat(host.style.getPropertyValue('--lift')) || 0
+    const hits = (top: number, bottom: number) => box.bottom > top - 8 && box.top < bottom + 8
+    const low = hits(innerHeight - 16 - lift - height, innerHeight - 16 - lift)
+    const high = hits(16, 16 + height)
+    if (low && !high) host.setAttribute('data-top', '')
+    else if (high && !low) host.removeAttribute('data-top')
+  }
   const place = () => {
     if (!ringed || ring.hidden) return
+    // The bank's page may draw the element again (a new one with the same id); the ring moves to the new one.
+    if (!ringed.isConnected) ringed = ringed.id ? document.getElementById(ringed.id) : null
+    if (!ringed) return void (ring.hidden = true)
     const box = ringed.getBoundingClientRect()
+    keepClear(box)
     Object.assign(ring.style, { left: `${box.left - 6}px`, top: `${box.top - 6}px`, width: `${box.width + 12}px`, height: `${box.height + 12}px` })
   }
   addEventListener('scroll', place, true)
-  addEventListener('resize', place)
+  addEventListener('resize', () => (setLift(), place()))
+  // A smooth scroll or the page's own layout changing moves the element with no event, so the ring follows it each frame while it shows.
+  let following = false
+  const follow = () => {
+    following = Boolean(ringed && !ring.hidden)
+    if (!following) return
+    place()
+    requestAnimationFrame(follow)
+  }
   function light(node: HTMLElement | null, mine = false) {
     ringed = node
     ring.hidden = !node
-    ring.dataset.label = mine ? t('youTap') : ''
+    ring.dataset.label = mine ? tl('youTap') : ''
     if (!node) return
     node.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    // A smooth scroll can be cut short (the page scrolls itself back, a hidden tab, a busy phone): if the element is still out of sight a moment later, jump to it.
+    setTimeout(() => {
+      if (ringed !== node) return
+      const box = node.getBoundingClientRect()
+      if (box.bottom < 0 || box.top > innerHeight) node.scrollIntoView({ block: 'center', behavior: 'auto' })
+    }, 900)
     place()
+    if (!following) follow()
   }
 
   function setState(next: State) {
@@ -161,11 +217,15 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     halt()
     const mine = turn
     const other = tongue !== 'hi' && tongue !== 'en'
-    if (other && cloud && cloudMind) {
+    // Translated by the server when the bank uses Sarvam or the language model. A failed translation is not kept, so the next reply tries again.
+    if (other && cloud && (cloudMind || cloudVoice)) {
       const key = `${tongue}|${text}`
-      if (!translations.has(key)) translations.set(key, await cloud.translate(text, tongue).catch(() => text))
+      const done = translations.get(key) ?? (await cloud.translate(text, tongue).catch(() => null))
       if (mine !== turn) return
-      text = translations.get(key)!
+      if (done) translations.set(key, done)
+      else note.textContent = WORDS.notTranslated[lang]
+      // Sarvam ends some languages (Odia) with a bar where the sentence stop is a danda.
+      text = done?.replace(/\s*\|\s*$/, '।') ?? text
     }
     caption.textContent = text
     if (!settings.voice) return setState('ready')
@@ -175,18 +235,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const stopWatching = micOn && navigator.mediaDevices?.getUserMedia !== undefined
       ? watchBargeIn(() => ((barged = true), run++, stopCloudSpeech(), stopSpeaking()))
       : () => {}
+    // Sarvam's voice speaks 11 languages; for the others (Urdu, Nepali, Assamese ...) the device's own voice is used when it has one.
     let spoken: boolean
-    if (other && !(cloud && cloudVoice && VOICED.includes(tongue))) spoken = false
-    else if (cloud && cloudVoice) {
+    if (cloud && cloudVoice && VOICED.includes(tongue)) {
       try {
         await cloudSpeak(cloud, text, tongue, chooses ? voice : undefined)
         spoken = true
       } catch {
         if (mine !== turn) return
         basic('basicVoice')
-        spoken = await speak(text, lang)
+        spoken = await speak(text, tongue)
       }
-    } else spoken = await speak(text, lang)
+    } else spoken = await speak(text, tongue)
     stopWatching()
     if (barged && mine === turn) return hear()
     if (mine !== turn) return
@@ -232,7 +292,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let answered = false
     setState('ready')
     cancelListening = (cloud && cloudVoice ? (...[l, onText, onEnd, onReady = () => {}]: Parameters<typeof listen>) => cloudListen(cloud, l, onText, onEnd, onReady) : listen)(
-      lang,
+      // The server is told the language last spoken (Kannada, say), not only the page's Hindi or English.
+      (cloud && cloudVoice ? tongue : lang) as Lang,
       (text) => {
         if (mine !== turn) return
         answered = true
@@ -275,7 +336,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (reply.kind === 'page') return say(t('siteOpen', { page: reply.page.title[lang] }))
     if (reply.kind === 'form') return begin(reply.form)
     const label = reply.item.label[lang]
+    const mineAsk = asking
     const node = await waitFor(reply.item.selector)
+    if (mineAsk !== asking) return
     if (!node) return say(t('siteMissing'))
     if (reply.kind === 'light') {
       light(node, true)
@@ -299,19 +362,36 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     note.textContent = ''
     if (flow) {
       adapt(spokenIn(text))
-      heard.textContent = `${t('heard')}: ${isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text}`
+      await warmLabels()
+      heard.textContent = `${tl('heard')}: ${isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text}`
       // A question or a long ramble in the middle of a form: answer it if it is one the bank has answered, then ask the same question again.
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       return play(flow.hear(text))
     }
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
+    const mineAsk = ++asking
+    clearChoices()
     const smart = cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
+    // A newer request came while this one was being understood: only the newest acts, so the page does not jump back and forth.
+    if (mineAsk !== asking) return
     adapt(spokenIn(text))
     const reply = smart ?? siteAsk(pack, lang, text, helpline, currentPage(site.pages))
     // Digits are hidden when a secret was named, in case someone read out an OTP.
-    heard.textContent = `${t('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
+    await warmLabels()
+    heard.textContent = `${tl('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
+    // The reply says to choose, so there is something to choose: the first pages as large buttons, shown while Sathi says it.
+    if (!reply) showChoices()
     await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
+  }
+
+  const clearChoices = () => choices.replaceChildren()
+  function showChoices() {
+    choices.replaceChildren(...site.pages.slice(0, 4).map((page) => {
+      const pick = el('button', { type: 'button', textContent: page.title[lang] })
+      pick.onclick = () => (clearChoices(), void act({ kind: 'page', page }))
+      return pick
+    }))
   }
 
   /** The bank's own answer to a side question (a Q&A answer, what Sathi can do, the helpline), or null when the words are not one. */
@@ -326,7 +406,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const mine = turn
     try {
       const intent = await server.understand(text, tongue, currentPage(site.pages) ?? '')
-      return mine === turn ? intentReply(pack, lang, intent, helpline) : null
+      if (mine !== turn) return null
+      // The answer is put together in the language just spoken, not the one before it.
+      adapt(spokenIn(text))
+      return intentReply(pack, lang, intent, helpline, currentPage(site.pages))
     } catch {
       basic('basicMatch')
       return null
@@ -336,7 +419,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   function relabel() {
     fab.replaceChildren(icon('mic'), el('span', { textContent: name() }))
     fab.setAttribute('aria-label', `${t('sathiOpen')}`)
-    close.setAttribute('aria-label', t('sathiClose'))
+    close.setAttribute('aria-label', WORDS.close[lang])
     mic.setAttribute('aria-label', t('mic'))
     mic.hidden = !canMic()
     send.setAttribute('aria-label', t('send'))
@@ -365,6 +448,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     flow?.cancel()
     flow = null
     open = next
+    // The card starts in the language the bank's page is showing.
+    const pageLang = document.documentElement.lang.toLowerCase().slice(0, 2)
+    if (next && (LANGS as readonly string[]).includes(pageLang)) lang = tongue = pageLang as Lang
+    host.removeAttribute('data-top')
+    clearChoices()
     micOn = next && canMic()
     // A new visit to the card tries the server again.
     cloudVoice = Boolean(cloud && settings.sarvam)
@@ -421,6 +509,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   relabel()
   setState('ready')
   document.body.append(host)
+  // The bank's own bar may be drawn a moment after the script runs, and again when its page changes.
+  setLift()
+  setTimeout(setLift, 800)
+  setTimeout(setLift, 3000)
+  addEventListener('hashchange', setLift)
 
   return {
     /** Carries on after a page load that Sathi itself started: opens the card and does the one thing left. */

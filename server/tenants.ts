@@ -10,12 +10,15 @@ const CODE_MS = 10 * 60_000
 const TOKEN_MS = 15 * 60_000
 const STAMP_MS = 5 * 60_000
 const TRIES = 10
+/** Wrong codes the whole service takes in a minute from everyone: a ceiling, so one address cannot stop the others from pairing but a flood still ends. */
+const TRIES_ALL = 300
 const TRY_WINDOW_MS = 60_000
 const MAX_PACK = 500_000
 
 export type TenantError = 'badName' | 'badOrigin' | 'badCode' | 'tooManyTries' | 'badSignature'
 const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, buttonDrag: false, voiceChoice: false, sarvam: false, ai: false }
-const PLAIN = /^[\p{L}\p{N} +\-().,/]*$/u
+// \p{M}: the vowel signs of Hindi, Kannada, Tamil ... are marks, not letters.
+const PLAIN = /^[\p{L}\p{M}\p{N} +\-().,/]*$/u
 
 export type Status = 'waiting' | 'connected' | 'disabled'
 interface Row { id: number; name: string; origin: string; status: Status; version: number; code_hash: string | null; code_expires: number; paired: number | null }
@@ -78,13 +81,13 @@ export function openTenants(db: Db, now: () => number = Date.now) {
     },
 
     /** Spends the code, from the bank's own web address, and hands over the bank's key. */
-    async pair(code: unknown, origin: unknown): Promise<{ siteId: number; key: string } | { error: TenantError }> {
+    async pair(code: unknown, origin: unknown, who = ''): Promise<{ siteId: number; key: string } | { error: TenantError }> {
       const since = now() - TRY_WINDOW_MS
-      // Wrong guesses are counted for the whole service, in the database, so every server instance sees them.
-      const tried = await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM pair_tries WHERE at > ?', [since])
-      if (tried!.n >= TRIES) return { error: 'tooManyTries' }
+      // Wrong guesses are counted in the database, so every server instance sees them: per address, and a high ceiling for everyone.
+      const tried = await db.get<{ mine: number; total: number }>('SELECT COALESCE(SUM(who = ?), 0) AS mine, COUNT(*) AS total FROM pair_log WHERE at > ?', [who, since])
+      if (tried!.mine >= TRIES || tried!.total >= TRIES_ALL) return { error: 'tooManyTries' }
       const refuse = async (): Promise<{ error: TenantError }> => {
-        await db.batch([['DELETE FROM pair_tries WHERE at <= ?', [since]], ['INSERT INTO pair_tries (at) VALUES (?)', [now()]]])
+        await db.batch([['DELETE FROM pair_log WHERE at <= ?', [since]], ['INSERT INTO pair_log (at, who) VALUES (?, ?)', [now(), who]]])
         return { error: 'badCode' }
       }
       const bank = typeof code === 'string' && code.length < 200
