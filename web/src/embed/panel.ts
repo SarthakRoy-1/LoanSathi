@@ -78,7 +78,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (host.contains(node)) continue
       const position = getComputedStyle(node).position
       const box = node.getBoundingClientRect()
-      if ((position === 'fixed' || position === 'sticky') && box.width > innerWidth * 0.5 && box.height < innerHeight * 0.25 && box.top > innerHeight * 0.5 && box.bottom >= innerHeight - 2) most = Math.max(most, Math.round(innerHeight - box.top))
+      if ((position === 'fixed' || position === 'sticky') && box.width > innerWidth * 0.5 && box.height < innerHeight * 0.25 && box.top > innerHeight * 0.5 && box.bottom >= innerHeight - 24) most = Math.max(most, Math.round(innerHeight - box.top))
     }
     return most
   }

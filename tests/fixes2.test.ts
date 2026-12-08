@@ -162,3 +162,12 @@ describe('S-10: the model is asked once more when it gives up on a non-English s
   })
 })
 
+
+describe('decimals in a spoken or typed amount', () => {
+  it('refuses 100.50 instead of reading it as 100', async () => {
+    const { parseAmount } = await import('../web/src/sathi/numbers.ts')
+    for (const text of ['100.50', '1000.5', '१००.५०']) expect(parseAmount(text)).toBeNull()
+    expect(parseAmount('1,000')).toBe(1000)
+    expect(parseAmount('100')).toBe(100)
+  })
+})

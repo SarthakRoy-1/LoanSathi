@@ -56,6 +56,8 @@ export function parseAmount(text: string): number | null {
   const plain = asciiDigits(text)
     .replace(/(\d),(?=\d)/g, '$1')
     .replace(/(\d)\.(?=\d)/g, '$1point')
+  // A decimal ("100.50") is refused whole; split into tokens it would read as 100.
+  if (/\dpoint\d/.test(plain)) return null
   const tokens: string[] = []
   const raw = normalize(plain).split(' ')
   for (let i = 0; i < raw.length; i++) {
