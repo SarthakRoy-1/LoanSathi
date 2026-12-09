@@ -2,6 +2,10 @@
 import type { Text } from '../journey.ts'
 
 export const WORDS = {
+  waiting: { hi: 'ज़रूर {name}, आराम से। तैयार होकर माइक दबा दीजिए।', en: 'Of course {name}, take your time. Tap the mic when you are ready.' },
+  louder: { hi: 'मैं आपके फ़ोन की आवाज़ नहीं बदल सकता। फ़ोन के साइड वाले बटन से आवाज़ बढ़ा लीजिए, फिर मुझसे कहिए।', en: 'I cannot change your phone volume. Please raise it with the volume buttons on the side, then ask me again.' },
+  goingBack: { hi: 'ठीक है, पिछले पेज पर चलते हैं।', en: 'Alright, going back one page.' },
+  noBack: { hi: 'पीछे जाने के लिए कोई पिछला पेज नहीं है।', en: 'There is no earlier page to go back to.' },
   basicVoice: { hi: 'अभी साधारण आवाज़ चल रही है।', en: 'Using the basic voice for now.' },
   basicMatch: { hi: 'अभी आसान मिलान चल रहा है।', en: 'Using simpler matching for now.' },
   sarvamNotice: { hi: 'बेहतर आवाज़ चालू है। इसके लिए आपकी आवाज़ Sarvam नाम की बाहरी सेवा तक जाती है।', en: 'Better voice is on. Your voice is sent to Sarvam, an outside service, to make this work.' },
@@ -117,11 +121,12 @@ export const greeting = (pick: number, hour: number, lang: 'hi' | 'en') =>
   GREETINGS[pick % GREETINGS.length][lang].replace('{time}', TIMES[hour < 12 ? 0 : hour < 17 ? 1 : 2][lang])
 
 /** Everyday talk, answered warmly and always leading back to the bank. Fixed lines only: nothing here states a figure, a term or advice. */
-export const CHAT: Record<'hello' | 'how' | 'thanks' | 'worried' | 'bye', Text> = {
+export const CHAT: Record<'hello' | 'how' | 'thanks' | 'worried' | 'ok' | 'bye', Text> = {
   hello: { hi: 'नमस्ते {name}! आपसे बात करके अच्छा लगा। बताइए, क्या देखना है?', en: 'Hello {name}! Lovely to hear from you. What shall we look at?' },
   how: { hi: 'मैं बढ़िया हूँ {name}, पूछने के लिए शुक्रिया! आप बताइए, आज किस काम में साथ दूँ?', en: 'I am doing well, {name}, thank you for asking! What can I help you with today?' },
   thanks: { hi: 'आपका स्वागत है {name}! और कुछ चाहिए तो बस कह दीजिए।', en: 'You are most welcome, {name}! Just say if you need anything else.' },
   worried: { hi: 'घबराइए मत {name}, मैं आपके साथ हूँ। हम एक-एक कदम करके करेंगे, और बटन तभी दबेगा जब आप खुद दबाएँगे। बताइए, कहाँ अटके हैं?', en: 'Please do not worry, {name}, I am with you. We will go one step at a time, and nothing gets pressed unless you press it. Where are you stuck?' },
+  ok: { hi: 'ठीक है {name}। जब आप तैयार हों, बस बता दीजिए।', en: 'Alright {name}. Tell me whenever you are ready.' },
   bye: { hi: 'ठीक है {name}, अपना ध्यान रखिए! जब भी ज़रूरत हो, मैं यहीं हूँ।', en: 'Alright {name}, take care! I am right here whenever you need me.' },
 }
 

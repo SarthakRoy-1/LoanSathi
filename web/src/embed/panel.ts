@@ -13,6 +13,7 @@ import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor
 import { cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
+import { helperAsk } from './helpers.ts'
 import { asksRepeat, fill, helplineLine, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
 import { MAX_VOICES, removeVoice, renameVoice, savedVoices, watcher } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
@@ -90,6 +91,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let cancelListening = () => {}
   // The form Sathi is filling for the customer, and a counter that stops a read-back when the card is closed or interrupted.
   let flow: Flow | null = null
+  let flowForm: SiteForm | null = null
   let run = 0
   // Keyed mode: each part is used until it fails once, then the card carries on with browser speech and its own matching.
   let cloudVoice = Boolean(cloud && settings.sarvam)
@@ -339,8 +341,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const callName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
   /** What Sathi last said (before translation), for "can you repeat". */
   let lastSaid = ''
+  /** The next thing said goes slowly ("speak slowly", "I did not understand"). Only the device voice can be slowed. */
+  let slowNext = false
   async function say(text: string, listenAfter = true, onStart?: () => void) {
     lastSaid = text
+    const rate = slowNext ? 0.7 : 1
+    slowNext = false
     const call = callName()
     if (welcome) {
       welcome = false
@@ -388,11 +394,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         if (mine !== turn) return
         basic('basicVoice')
         onStart?.()
-        spoken = await speak(text, tongue)
+        spoken = await speak(text, tongue, rate)
       }
     } else {
       onStart?.()
-      spoken = await speak(text, tongue)
+      spoken = await speak(text, tongue, rate)
     }
     stopWatching()
     if (barged && mine === turn) return hear()
@@ -424,6 +430,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function begin(form: SiteForm) {
     const first = await waitFor(form.fields[0].selector)
     if (!first) return say(t('siteMissing'))
+    flowForm = form
     flow = startForm(pack, form, () => lang, (selector) => (isSiteSelector(selector) ? (document.getElementById(selector.slice(1)) as Box | null) : null))
     await play(flow.begin())
   }
@@ -471,11 +478,42 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     )
   }
 
+  /** The small helpers: stop, wait, back, start again, louder, a language. None of them presses or fills anything. */
+  async function helper(reply: Extract<SiteReply, { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' | 'lang' }>) {
+    if (reply.kind === 'stop' || reply.kind === 'wait') {
+      interrupt()
+      micOn = false
+      light(null)
+      if (reply.kind === 'wait') return say(WORDS.waiting[lang], false)
+      note.textContent = t('tapMic')
+      return setState('ready')
+    }
+    if (reply.kind === 'louder') return say(WORDS.louder[lang])
+    if (reply.kind === 'back') {
+      if (history.length < 2) return say(WORDS.noBack[lang])
+      setTimeout(() => history.back(), 400)
+      return say(WORDS.goingBack[lang], false)
+    }
+    if (reply.kind === 'lang') {
+      lang = tongue = reply.code
+      relabel()
+      return say(t('bvHint'))
+    }
+    // Start again: the form being filled is asked from its first box, else Sathi greets again.
+    clearChoices()
+    if (flow && flowForm) {
+      flow.cancel()
+      return begin(flowForm)
+    }
+    return say(t('bvHint'))
+  }
+
   /** Does what a reply says: go to its page, then read or light what it names. */
   async function act(reply: SiteReply, arrived = false) {
     light(null)
     if (reply.kind === 'tour') return tour()
-    if (reply.kind === 'repeat') return say(lastSaid || t('bvHint'))
+    if (reply.kind === 'repeat') return slowNext = !!reply.slow, say(lastSaid || t('bvHint'))
+    if (reply.kind !== 'say' && !('page' in reply)) return helper(reply)
     if (reply.kind === 'say') {
       // The bank's own wording in the customer's language, when it wrote one, is used instead of a translation.
       if (reply.native?.[tongue]) translations.set(`${tongue}|${reply.say}`, reply.native[tongue])
@@ -523,6 +561,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       addLog('me', said)
       // A question or a long ramble in the middle of a form: answer it if it is one the bank has answered, then ask the same question again.
       if (asksRepeat(text)) return play(flow.repeat())
+      // In the middle of a form only the harmless helpers apply; "stop" and "cancel" are the form's own.
+      const aid = helperAsk(text)
+      if (aid?.kind === 'repeat') return slowNext = true, play(flow.repeat())
+      if (aid && (aid.kind === 'wait' || aid.kind === 'louder' || aid.kind === 'restart')) return helper(aid)
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       return play(flow.hear(text))
@@ -532,7 +574,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     clearChoices()
     // A short Hindi or English request the pack's own matching already understands skips the model, which saves a second or more.
     const inHiEn = spokenIn(text) === 'hi' || spokenIn(text) === 'en'
-    const quick = inHiEn && text.trim().split(/\s+/).length <= 4 ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
+    const quick = (inHiEn && text.trim().split(/\s+/).length <= 4) || asksRepeat(text) || helperAsk(text) ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
     const smart = !quick && cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
     // A newer request came while this one was being understood: only the newest acts, so the page does not jump back and forth.
     if (mineAsk !== asking) return

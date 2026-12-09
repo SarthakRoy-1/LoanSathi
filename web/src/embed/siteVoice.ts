@@ -2,6 +2,7 @@
 // Nothing here touches the page. The panel opens a page, reads a figure or lights a button, and that is all it can do.
 import { score } from '../sathi/match.ts'
 import { normalize } from '../sathi/text.ts'
+import { helperAsk } from './helpers.ts'
 import { AROUND_CUES, CHAT, ABOUT_CUES, TOUR_CUES, WORDS } from './strings.ts'
 import type { Lang, Pack, Phrases, SiteForm, SiteItem, SitePage } from '../journey.ts'
 
@@ -10,7 +11,10 @@ export type SiteReply =
   /** Start the walkthrough. */
   | { kind: 'tour' }
   /** Say Sathi's last reply again. */
-  | { kind: 'repeat' }
+  | { kind: 'repeat'; slow?: boolean }
+  /** Small helpers: stop talking, wait, go back, start again, "louder", switch language. They touch no page except going back in history. */
+  | { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' }
+  | { kind: 'lang'; code: 'hi' | 'en' }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
@@ -70,6 +74,7 @@ const SMALL_TALK: [Chat, RegExp][] = [
   ['hello', /^(?:hi|hello|hey|namaste|namaskar|good (?:morning|afternoon|evening)|नमस्ते|नमस्कार|हेलो|हाय)(?: sathi| साथी)?$/],
   ['thanks', /^(?:ok(?:ay)? )?(?:thank you|thanks|thank you so much|shukriya|dhanyavaad|धन्यवाद|शुक्रिया|थैंक यू)(?: (?:sathi|साथी|so much|very much))?$/],
   ['worried', /^(?:i am|i'm|im|i feel) (?:so |very |a bit )?(?:confused|worried|scared|stuck|lost|nervous)(?: .{0,20})?$|^(?:मुझे )?(?:डर लग रहा है|समझ नहीं आ रहा|कुछ समझ नहीं आ रहा|घबराहट हो रही है)$/],
+  ['ok', /^(?:ok(?:ay)?|alright|all right|fine|got it|i see|theek hai|thik hai|ठीक है|ठीक|अच्छा ठीक है|समझ गया|समझ गई|samajh gaya|samajh gayi)(?: (?:sathi|साथी))?$/],
   ['bye', /^(?:ok(?:ay)? )?(?:bye|goodbye|bye bye|see you|अलविदा|बाय)(?: (?:sathi|साथी))?$/],
 ]
 const chat = (key: Chat, lang: Lang): SiteReply => ({ kind: 'say', say: CHAT[key][lang] })
@@ -81,6 +86,9 @@ export const asksRepeat = (text: string): boolean => {
   const said = text.toLowerCase().replace(/[.,!?।'’]/g, ' ').replace(/\s+/g, ' ').trim()
   return REPEAT_CORE.test(said.replace(REPEAT_LEAD, '').replace(REPEAT_TAIL, ''))
 }
+// "Help" or "madad" alone asks what Sathi can do; the helpline is for asking for a number.
+const ASKS_HELP = /^(?:(?:please )?help(?: me| karo| kijiye)?|(?:mujhe )?madad(?: karo| kijiye| chahiye)?|(?:मुझे )?मदद(?: करो| करें| कीजिए| चाहिए)?|(?:what|kya) (?:can|kar) (?:you do|sakte ho|sakti ho|sakte hain)|आप क्या कर सकते हैं|तुम क्या कर सकते हो)$/
+const plainWords = (text: string) => text.toLowerCase().replace(/[.,!?।'’]/g, ' ').replace(/\s+/g, ' ').trim()
 export const smallTalk = (text: string): Chat | null => {
   const said = text.toLowerCase().replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim()
   return SMALL_TALK.find(([, words]) => words.test(said))?.[0] ?? null
@@ -105,6 +113,9 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   if (!said || !site) return null
   if (score(said, pack.bankVoice.secret)) return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (asksRepeat(text)) return { kind: 'repeat' }
+  const helper = helperAsk(text)
+  if (helper) return helper
+  if (ASKS_HELP.test(plainWords(text))) return about(pack, lang)
   const talk = smallTalk(text)
   if (talk) return chat(talk, lang)
   if (score(said, TOUR_CUES)) return { kind: 'tour' }
@@ -135,7 +146,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
 
 /** A short name for a reply that needs a page, so it can be carried across a page load. Holds no speech. */
 export const keyOf = (reply: SiteReply) =>
-  reply.kind === 'say' || reply.kind === 'tour' || reply.kind === 'repeat' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
+  !('page' in reply) ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
 
 export function replyFor(pack: Pack, key: string): SiteReply | null {
   const site = pack.site

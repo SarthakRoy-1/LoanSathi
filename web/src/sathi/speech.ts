@@ -146,7 +146,7 @@ export function primeSpeech() {
 let latest = 0 // Changes when speech is replaced or stopped, so a late one stays silent.
 
 /** Speaks the text in a language (hi, en, or another short code such as ur). Resolves false when this device has no voice for it. */
-export async function speak(text: string, lang: string): Promise<boolean> {
+export async function speak(text: string, lang: string, rate = 1): Promise<boolean> {
   const synth = window.speechSynthesis
   if (!synth) return false
   synth.cancel()
@@ -163,6 +163,7 @@ export async function speak(text: string, lang: string): Promise<boolean> {
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = localeOf(lang)
+    utterance.rate = rate
     if (voice) utterance.voice = voice
     // Some browsers never fire "end", so also watch whether speech has stopped.
     let started = false
