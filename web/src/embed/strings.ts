@@ -54,11 +54,19 @@ export const FORM = {
   notSure: { hi: 'मुझे समझ नहीं आया कौन सा खाना। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
 } satisfies Record<string, Text | { hi: string[]; en: string[] }>
 
-/** Good morning, afternoon or evening by the customer's own clock. */
-export const greeting = (hour: number): Text =>
-  hour < 12 ? { hi: 'सुप्रभात {name}! मैं साथी हूँ। बताइए, आज क्या करना है?', en: 'Good morning {name}! Sathi here. What can I do for you today?' }
-  : hour < 17 ? { hi: 'नमस्ते {name}! मैं साथी हूँ। बताइए, कैसे मदद करूँ?', en: 'Good afternoon {name}! Sathi here. How can I help?' }
-  : { hi: 'शुभ संध्या {name}! मैं साथी हूँ। बताइए, क्या काम है?', en: 'Good evening {name}! Sathi here. What do you need?' }
+/** What Sathi says each time it is opened after the walkthrough: one of these, never the same twice in a row. */
+export const GREETINGS: Text[] = [
+  { hi: 'नमस्ते {name}! तो आज क्या करना है?', en: 'Hi {name}! So, what are we doing today?' },
+  { hi: 'हेलो {name}! बताइए, किस काम में साथ दूँ?', en: 'Hello {name}! What shall I help you with?' },
+  { hi: '{name}, आपको फिर देखकर अच्छा लगा! कहाँ से शुरू करें?', en: 'Good to see you again, {name}! Where shall we start?' },
+  { hi: 'जी {name}, मैं सुन रहा हूँ। क्या चल रहा है आज?', en: 'I am all ears, {name}. What is on your mind today?' },
+  { hi: 'नमस्ते {name}! बैलेंस देखें, बिल भरें, या कुछ और?', en: 'Hey {name}! Check your balance, pay a bill, or something else?' },
+  { hi: '{time} {name}! आज के लिए क्या सोचा है?', en: '{time}, {name}! What is the plan for today?' },
+]
+const TIMES: Text[] = [{ hi: 'सुप्रभात', en: 'Good morning' }, { hi: 'नमस्ते', en: 'Good afternoon' }, { hi: 'शुभ संध्या', en: 'Good evening' }]
+/** The line for pick (any whole number from 0), with the time of day by the customer's own clock. */
+export const greeting = (pick: number, hour: number, lang: 'hi' | 'en') =>
+  GREETINGS[pick % GREETINGS.length][lang].replace('{time}', TIMES[hour < 12 ? 0 : hour < 17 ? 1 : 2][lang])
 
 /** Everyday talk, answered warmly and always leading back to the bank. Fixed lines only: nothing here states a figure, a term or advice. */
 export const CHAT: Record<'hello' | 'how' | 'thanks' | 'worried' | 'bye', Text> = {

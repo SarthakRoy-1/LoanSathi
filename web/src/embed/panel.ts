@@ -14,7 +14,7 @@ import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchB
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
-import { greeting, sectionLine, TOUR, WORDS } from './strings.ts'
+import { greeting, GREETINGS, sectionLine, TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -543,7 +543,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!hearsHere() && settings.voice) note.textContent = t('micUnavailable')
     if (!greet) return
     if (!toured()) return void tour()
-    void say(greeting(new Date().getHours())[lang])
+    // Remembered across page loads, so the next opening is worded differently.
+    let last = Math.floor(Math.random() * GREETINGS.length)
+    try { last = Number(localStorage.getItem('sathi-greeting') ?? last) || 0; localStorage.setItem('sathi-greeting', String((last + 1) % GREETINGS.length)) } catch { /* private browsing: picked at random */ }
+    void say(greeting(last, new Date().getHours(), lang))
   }
 
   /** The bank's own menu headings: what it marked with data-sathi-tour, else the links of its main menu, else its pack's top pages. */
