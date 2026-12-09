@@ -196,8 +196,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Sathi's own buttons are inside the card: the card must not move out of their way.
     if (ringed.getRootNode() !== root) keepClear(box)
     arrow.hidden = !host.hasAttribute('data-tour')
-    // A menu down the left side is pointed at from its right; anything near the top, from below; the rest, from above.
-    const side = innerWidth > 600 && box.right < innerWidth * 0.3 && box.width < 320
+    // A menu down the left side (not a top bar, whose next link is to the right) is pointed at from its right; anything near the top, from below; the rest, from above.
+    const side = innerWidth > 600 && box.right < innerWidth * 0.3 && box.width < 320 && box.top >= 70
     const below = !side && box.top < 70
     const x = side ? box.right + 10 : box.left + box.width / 2 - 22
     const y = side ? box.top + box.height / 2 - 22 : below ? box.bottom + 10 : box.top - 54
@@ -503,8 +503,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     note.textContent = ''
     // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
     await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
-    // Already said when the voice was refused; shown again, not repeated.
-    if (stranger) return void (note.textContent = WORDS.voiceStranger[lang])
+    // Already said when the voice was refused; shown again as the caption only (not also in the note), not repeated aloud.
+    if (stranger) return void (caption.textContent = WORDS.voiceStranger[lang])
     if (flow) {
       adapt(spokenIn(text))
       void warmLabels()
