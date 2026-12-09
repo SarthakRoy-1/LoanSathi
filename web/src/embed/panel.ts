@@ -289,6 +289,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const openVoices = () => {
     interrupt()
     micOn = false
+    setState('ready')
     clearChoices()
     light(null)
     note.textContent = ''
