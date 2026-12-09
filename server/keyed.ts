@@ -14,9 +14,9 @@
 //   POST https://openrouter.ai/api/v1/chat/completions   header Authorization: Bearer, JSON { model, messages, response_format }.
 import type { Lang, Pack } from '../web/src/journey.ts'
 
-export interface Keys { sarvam?: string; openrouter?: string; model?: string }
+export interface Keys { sarvam?: string; openrouter?: string; model?: string; reasoningOff?: boolean }
 export const keysFrom = (env: Record<string, string | undefined>): Keys =>
-  ({ sarvam: env.SARVAM_API_KEY?.trim() || undefined, openrouter: env.OPENROUTER_API_KEY?.trim() || undefined, model: env.OPENROUTER_MODEL?.trim() || undefined })
+  ({ sarvam: env.SARVAM_API_KEY?.trim() || undefined, openrouter: env.OPENROUTER_API_KEY?.trim() || undefined, model: env.OPENROUTER_MODEL?.trim() || undefined, reasoningOff: env.OPENROUTER_REASONING?.trim() === 'off' })
 
 export const LOCALE: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
 /** The languages Sathi understands (Sarvam's 22 Indian languages and English), by short code. Mixed speech like Hinglish counts as its Indian language. */
@@ -206,8 +206,9 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
           model: keys.model ?? DEFAULT_MODEL,
           temperature: 0,
           // Room for the model's reasoning as well as its short answer (see translate).
-          max_tokens: 1500,
-          reasoning: { effort: 'minimal' },
+          // OPENROUTER_REASONING=off is for models that do not reason: thinking off, room for the short answer only.
+          max_tokens: keys.reasoningOff ? 80 : 1500,
+          reasoning: keys.reasoningOff ? { enabled: false } : { effort: 'minimal' },
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: `${SYSTEM}\n\nOptions:\n${list}` },
