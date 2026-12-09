@@ -14,6 +14,9 @@ import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchB
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
+import { savedVoices, watcher } from './voiceMatch.ts'
+import { samplesOf, voiceScreen } from './voiceUi.ts'
+import type { Embed } from './voiceUi.ts'
 import { greeting, GREETINGS, sectionLine, TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
@@ -35,7 +38,7 @@ const loadPrefs = (): Prefs => {
   }
 }
 
-export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null = null, who: { name: string; key: string } | null = null) {
+export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null = null, who: { name: string; key: string; voiceBase?: string } | null = null) {
   const site = pack.site!
   const prefs = loadPrefs()
   const baseSide = settings.buttonSide
@@ -148,6 +151,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const minimise = el('button', { type: 'button', className: 'round tiny' }, icon('minimize'))
   const resize = el('button', { type: 'button', className: 'round tiny' }, icon('expand'))
   const log = el('div', { className: 'log' })
+  const voiceButton = el('button', { type: 'button', className: 'round tiny' }, icon('voice'))
   const languages = el('div', { className: 'languages' })
   const heard = el('p', { className: 'heard' })
   const caption = el('p', { className: 'caption' })
@@ -159,7 +163,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const send = el('button', { type: 'submit', className: 'round' }, icon('send'))
   const mic = el('button', { type: 'button', className: 'round mic' }, icon('mic'))
   const panel = el('section', { className: 'panel', hidden: true },
-    el('div', { className: 'head' }, dot, title, status, minimise, resize, close),
+    el('div', { className: 'head' }, dot, title, status, voiceButton, minimise, resize, close),
     log, heard, caption, note, choices,
     el('form', {}, input, send, mic), privacy)
   panel.setAttribute('role', 'dialog')
@@ -223,6 +227,59 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     while (log.childElementCount > 60) log.firstElementChild!.remove()
     log.scrollTop = log.scrollHeight
   }
+  // Voice recognition: only for a signed-in customer, and only with the keyed voice, which already records each request.
+  const voiceBase = who?.voiceBase
+  const recognises = () => Boolean(voiceBase && cloud && cloudVoice)
+  const passedKey = `sathi-verified-${who?.key ?? ''}`
+  let loading: Promise<Embed> | null = null
+  const model = () => {
+    loading ??= import(/* @vite-ignore */ `${voiceBase}voice-model.js`).then((m: { load: (base: string) => Promise<Embed> }) => m.load(voiceBase!))
+    loading.catch(() => (loading = null))
+    return loading
+  }
+  const check = watcher(async (speech) => (await model())(speech), () => savedVoices(who!.key))
+  let checking: Promise<unknown> = Promise.resolve()
+  let welcome = false
+  let welcomed = false
+  let stranger = false
+  /** True once the bank has already re-checked this customer in this tab. */
+  const passed = () => { try { return sessionStorage.getItem(passedKey) === '1' } catch { return false } }
+  function listenFor(audio: Blob) {
+    if (!recognises() || !savedVoices(who!.key).length || passed()) return
+    checking = samplesOf(audio).then(check).then((verdict) => {
+      if (verdict === 'match' && !welcomed) welcome = welcomed = true
+      if (verdict === 'challenge') void challenge()
+    }).catch(() => { note.textContent = WORDS.voiceFail[lang] })
+  }
+  /** An unknown voice: Sathi stops acting and asks the bank to check. The bank shows its own sign-in; Sathi never takes an MPIN or password. */
+  async function challenge() {
+    stranger = true
+    flow?.cancel()
+    flow = null
+    light(null)
+    micOn = false
+    await say(WORDS.voiceStranger[lang], false)
+    // A bank that can check defines window.sathiVerify, which shows its own sign-in screen and answers true.
+    if ((window as unknown as { sathiVerify?: () => unknown }).sathiVerify?.() === true) {
+      try { sessionStorage.setItem(passedKey, '1') } catch { /* it may be asked again */ }
+    }
+  }
+  const voices = voiceScreen({
+    who: who?.key ?? '', lang: () => lang, model,
+    read: (text, code) => (cloud ? cloudSpeak(cloud, text, code, chooses ? voice : undefined) : Promise.reject(new Error('no voice'))),
+    done: () => panel.classList.remove('enrolling'),
+  })
+  choices.after(voices.box)
+  voiceButton.onclick = () => {
+    if (!voices.box.hidden) return voices.close()
+    interrupt()
+    micOn = false
+    clearChoices()
+    light(null)
+    panel.classList.add('enrolling')
+    voices.open()
+  }
+
   function setView(next: View) {
     view = next
     host.dataset.view = next
@@ -264,6 +321,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const callName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
   async function say(text: string, listenAfter = true) {
     const call = callName()
+    if (welcome) {
+      welcome = false
+      text = `${WORDS.welcomeBack[lang]} ${text}`
+    }
     // A line written with a name still reads naturally without one.
     text = text.replace(/\{name\}[,!]? */g, (hit) => (call ? hit.replace('{name}', call) : '')).replace(/ +\{name\}/g, call ? ` ${call}` : '').replace(/ +([,!.?।])/g, '$1').replace(/^[,!] */, '')
     // The mic is off while Sathi speaks, so it never hears itself.
@@ -346,7 +407,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const mine = ++turn
     let answered = false
     setState('ready')
-    cancelListening = (cloud && cloudVoice ? (...[l, onText, onEnd, onReady = () => {}]: Parameters<typeof listen>) => cloudListen(cloud, l, onText, onEnd, onReady) : listen)(
+    cancelListening = (cloud && cloudVoice ? (...[l, onText, onEnd, onReady = () => {}]: Parameters<typeof listen>) => cloudListen(cloud, l, onText, onEnd, onReady, listenFor) : listen)(
       // The server is told the language last spoken (Kannada, say), not only the page's Hindi or English.
       (cloud && cloudVoice ? tongue : lang) as Lang,
       (text) => {
@@ -415,6 +476,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   async function handle(text: string) {
     note.textContent = ''
+    // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
+    await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
+    // Already said when the voice was refused; shown again, not repeated.
+    if (stranger) return void (note.textContent = WORDS.voiceStranger[lang])
     if (flow) {
       adapt(spokenIn(text))
       void warmLabels()
@@ -485,6 +550,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     fab.replaceChildren(icon('mic'), el('span', { textContent: name() }))
     fab.setAttribute('aria-label', `${t('sathiOpen')}`)
     close.setAttribute('aria-label', WORDS.close[lang])
+    voiceButton.hidden = !(who?.voiceBase && cloud && settings.sarvam)
+    voiceButton.setAttribute('aria-label', WORDS.voiceTitle[lang])
+    voiceButton.title = WORDS.voiceTitle[lang]
     minimise.setAttribute('aria-label', WORDS.minimise[lang])
     minimise.title = WORDS.minimise[lang]
     resize.setAttribute('aria-label', view === 'max' ? WORDS.restore[lang] : WORDS.maximise[lang])
@@ -516,6 +584,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Closing the card ends a form that was not confirmed: every box goes back as it was.
     flow?.cancel()
     flow = null
+    voices.close()
     open = next
     view = 'card'
     host.dataset.view = 'card'
@@ -541,6 +610,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!open) return fab.focus()
     input.focus()
     if (!hearsHere() && settings.voice) note.textContent = t('micUnavailable')
+    // Fetched ahead of the first request, so judging it is quick.
+    if (recognises() && savedVoices(who!.key).length && !passed()) void model().catch(() => {})
     if (!greet) return
     if (!toured()) return void tour()
     // Remembered across page loads, so the next opening is worded differently.

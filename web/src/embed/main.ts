@@ -34,7 +34,7 @@ async function start() {
   const { pack, settings } = data
   if (!pack?.site || !settings || validatePack(pack).length) return warn("the bank's pack has no usable site section")
   const cloud = settings.sarvam || settings.ai ? openCloud(new URL(script.src).origin, source) : null
-  const sathi = mountSathi(pack, settings, cloud, script.dataset.name ? { name: script.dataset.name.trim().slice(0, 60), key: (script.dataset.user ?? script.dataset.name).slice(0, 120) } : null)
+  const sathi = mountSathi(pack, settings, cloud, script.dataset.name ? { name: script.dataset.name.trim().slice(0, 60), key: (script.dataset.user ?? script.dataset.name).slice(0, 120), voiceBase: `${new URL(script.src).origin}/voice/` } : null)
   const after = recall()
   if (after) sathi.resume(after)
 }

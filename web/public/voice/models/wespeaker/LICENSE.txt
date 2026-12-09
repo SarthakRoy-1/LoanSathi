@@ -1,0 +1,4 @@
+Voice model: WeSpeaker ResNet34-LM, trained on VoxCeleb.
+Source: https://huggingface.co/onnx-community/wespeaker-voxceleb-resnet34-LM (from https://github.com/wenet-e2e/wespeaker)
+Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+The files here are unchanged.

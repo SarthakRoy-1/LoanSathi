@@ -107,6 +107,15 @@ input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 
 :host([data-view='max']) .heard, :host([data-view='max']) .caption { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @keyframes slide { from { opacity: 0; transform: translateX(24px); } }
 
+/* Voice recognition screen: it takes the place of the conversation while open. */
+.voice { margin-top: 12px; max-height: 60vh; overflow-y: auto; font-size: .9rem; line-height: 1.5; }
+.voice p { margin: 0 0 8px; }
+.voice .phrase { font-size: 1.2rem; font-weight: 600; line-height: 1.6; }
+.voice select { display: block; width: 100%; min-height: 44px; margin-top: 4px; border-radius: 12px; background: var(--field); color: inherit; border: 1px solid var(--edge); font: inherit; padding: 0 12px; }
+.voice option { color: #111; }
+.voice .choices span { align-self: center; }
+.panel.enrolling .log, .panel.enrolling .heard, .panel.enrolling .caption, .panel.enrolling .choices:not(.voice .choices), .panel.enrolling form { display: none !important; }
+
 @keyframes pulse { 50% { transform: scale(1.35); opacity: .65; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .panel, :host([data-view='max']) .panel, .panel[data-state='listening'] .dot { animation: none; } .fab, .fab:hover { transition: none; transform: none; } }

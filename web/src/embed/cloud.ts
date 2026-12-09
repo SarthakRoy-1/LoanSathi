@@ -160,12 +160,13 @@ export function watchBargeIn(onSpeech: () => void): () => void {
 }
 
 /** Listens like speech.ts `listen`: one utterance, then exactly one of onText or onEnd. A server failure ends with 'cloud-failed'. */
-export function cloudListen(cloud: Cloud, lang: string, onText: (text: string) => void, onEnd: (error?: string) => void, onReady: () => void): () => void {
+export function cloudListen(cloud: Cloud, lang: string, onText: (text: string) => void, onEnd: (error?: string) => void, onReady: () => void, onAudio?: (audio: Blob) => void): () => void {
   const recording = record(onReady)
   let cancelled = false
   recording.done.then(async (audio) => {
     if (cancelled) return
     if (!audio) return onEnd('no-speech')
+    onAudio?.(audio)
     let text: string
     try {
       text = await cloud.stt(audio, lang)

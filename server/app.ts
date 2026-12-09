@@ -15,6 +15,8 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
 }
 
 export const HEADERS = {
@@ -43,8 +45,10 @@ export function resolveStatic(root: string, url: string): string | null {
 /** The request listener: the api first, then files from root. The Vercel function uses it directly; createApp puts it in a server. */
 export function requestHandler(root: string, api?: Api) {
   return async (req: IncomingMessage, res: ServerResponse) => {
+    // The voice model's public files are loaded by the banks' own pages, which are on other addresses.
+    const shared: Record<string, string> = req.url?.startsWith('/voice/') ? { 'Access-Control-Allow-Origin': '*' } : {}
     const send = (status: number, type: string, body: string | Buffer) => {
-      res.writeHead(status, { ...HEADERS, 'Content-Type': type })
+      res.writeHead(status, { ...HEADERS, ...shared, 'Content-Type': type })
       res.end(req.method === 'HEAD' ? undefined : body)
     }
     const fail = (status: number, message: string) => send(status, 'text/plain; charset=utf-8', message)

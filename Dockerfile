@@ -1,7 +1,8 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# No install scripts: the build needs none, and the voice library's optional native add-ons are not used.
+RUN npm ci --ignore-scripts
 COPY tsconfig.json vite.config.ts ./
 COPY web ./web
 COPY server ./server
