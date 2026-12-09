@@ -14,7 +14,7 @@ import { cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VO
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { helperAsk } from './helpers.ts'
-import { asksRepeat, fill, helplineLine, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
+import { asksRepeat, fill, helplineLine, intentReply, isPlainAsk, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
 import { MAX_VOICES, removeVoice, renameVoice, savedVoices, watcher } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
@@ -495,7 +495,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       return say(WORDS.goingBack[lang], false)
     }
     if (reply.kind === 'lang') {
-      lang = tongue = reply.code
+      tongue = reply.code
+      lang = reply.code === 'hi' ? 'hi' : 'en'
       relabel()
       return say(t('bvHint'))
     }
@@ -572,9 +573,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
     const mineAsk = ++asking
     clearChoices()
-    // A short Hindi or English request the pack's own matching already understands skips the model, which saves a second or more.
+    // Meaning first: only a whole-sentence command or an exact page, figure or button name skips the model (saving a second or more).
+    // A name inside a longer request ("show me around all services") is interpreted by the model; without it the pack's own matching answers.
     const inHiEn = spokenIn(text) === 'hi' || spokenIn(text) === 'en'
-    const quick = (inHiEn && text.trim().split(/\s+/).length <= 4) || asksRepeat(text) || helperAsk(text) ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
+    const quick = isPlainAsk(pack, text) ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
     const smart = !quick && cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
     // A newer request came while this one was being understood: only the newest acts, so the page does not jump back and forth.
     if (mineAsk !== asking) return

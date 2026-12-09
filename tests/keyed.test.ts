@@ -9,7 +9,7 @@ import { sathiApi } from '../server/sathiApi.ts'
 import { openTenants, sign } from '../server/tenants.ts'
 import { dailyCap } from '../server/config.ts'
 import { openCloud } from '../web/src/embed/cloud.ts'
-import { intentReply, keyOf, siteAsk } from '../web/src/embed/siteVoice.ts'
+import { intentReply, isPlainAsk, keyOf, siteAsk } from '../web/src/embed/siteVoice.ts'
 import { sitePack } from './sitePack.ts'
 
 const pack = sitePack()
@@ -333,5 +333,44 @@ describe('other Indian languages', () => {
     expect(await openKeyed({ sarvam: SARVAM, openrouter: ROUTER }, sarvamOnly.fetcher).translate('Hi', 'kn', { sarvam: true, ai: false })).toEqual({ error: 'failed' })
     expect(sarvamOnly.seen).toHaveLength(1)
     expect(await openKeyed({ sarvam: SARVAM }, fakeNet(() => json({})).fetcher).translate('Hi', 'kn', { sarvam: false, ai: true })).toEqual({ error: 'unavailable' })
+  })
+})
+
+describe('meaning first, keywords second', () => {
+  const plain = (text: string) => isPlainAsk(pack, text)
+  it('skips the model only for a whole-sentence command or an exact name', () => {
+    for (const said of ['bills', 'Open my bills', 'please show cards', 'Balance', 'repeat', 'slower please', 'hello', 'बिल', 'कार्ड खोलो']) expect(plain(said), said).toBe(true)
+  })
+  it('sends a name inside a longer request, or any paraphrase, to the model', () => {
+    for (const said of ['can you show me around all my bills', 'show me around bills', 'I missed that, could you go over it once more', 'too fast yaar', 'mujhe paise bhejne hain', 'how much money do I have left', 'card band karna hai', 'take me to where I was'])
+      expect(plain(said), said).toBe(false)
+  })
+  it('offers the model every Sathi action, and nothing that could press, submit or say yes', () => {
+    const ids = choices(pack).map((c) => c.id)
+    expect(ids).toEqual(expect.arrayContaining(['tour', 'around', 'about', 'repeat', 'slower', 'simpler', 'stop', 'wait', 'back', 'restart', 'louder', 'doit', 'lang:hi', 'lang:ta', 'chat:hello', 'help']))
+    expect(ids.filter((id) => /yes|confirm|submit|press|pay:|^ok$/i.test(id))).toEqual([])
+    for (const bad of ['yes', 'confirm', 'ok', 'chat:yes', 'press:#pay-power']) expect(checkIntent(JSON.stringify({ intent: bad }), pack), bad).toBe('unknown')
+    expect(intentReply(pack, 'en', 'yes', '1800')).toBeNull()
+  })
+  it('turns the model\'s pick into the same replies the keyless words give', async () => {
+    const net = fakeNet(() => model('{"intent":"tour","lang":"en"}'))
+    const got = await openKeyed({ openrouter: ROUTER }, net.fetcher).understand(pack, 'can you show me around all services', 'home')
+    expect(got).toMatchObject({ intent: 'tour' })
+    expect(intentReply(pack, 'en', (got as { intent: string }).intent, '1800')).toEqual({ kind: 'tour' })
+    expect(net.seen[0].init.body as string).toContain('lang:ta')
+    expect(intentReply(pack, 'en', 'repeat', '1800')).toEqual({ kind: 'repeat' })
+    expect(intentReply(pack, 'en', 'slower', '1800')).toEqual({ kind: 'repeat', slow: true })
+    expect(intentReply(pack, 'en', 'back', '1800')).toEqual({ kind: 'back' })
+    expect(intentReply(pack, 'en', 'lang:ta', '1800')).toEqual({ kind: 'lang', code: 'ta' })
+    expect(intentReply(pack, 'en', 'doit', '1800', 'bills')).toMatchObject({ kind: 'form', form: { id: 'pay' } })
+    expect(intentReply(pack, 'en', 'doit', '1800', 'home')).toBeNull()
+    expect(intentReply(pack, 'en', 'lang:../x', '1800')).toBeNull()
+  })
+  it('falls back to the pack\'s own words when the model times out, fails, or has no key', async () => {
+    const waits = (async (_url: string | URL | Request, init: RequestInit = {}) => new Promise<Response>((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)))) as typeof fetch
+    expect(await openKeyed({ openrouter: ROUTER }, waits, 30).understand(pack, 'what is my balance', 'home')).toEqual({ error: 'timeout' })
+    expect(await openKeyed({}, fakeNet(() => json({})).fetcher).understand(pack, 'what is my balance', 'home')).toEqual({ error: 'unavailable' })
+    // The page then answers by its own matching.
+    expect(siteAsk(pack, 'en', 'what is my balance', '1800')).toMatchObject({ kind: 'read', item: { selector: '#balance' } })
   })
 })

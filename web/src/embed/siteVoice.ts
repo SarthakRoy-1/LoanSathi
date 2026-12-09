@@ -14,7 +14,7 @@ export type SiteReply =
   | { kind: 'repeat'; slow?: boolean }
   /** Small helpers: stop talking, wait, go back, start again, "louder", switch language. They touch no page except going back in history. */
   | { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' }
-  | { kind: 'lang'; code: 'hi' | 'en' }
+  | { kind: 'lang'; code: string }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
@@ -94,7 +94,18 @@ export const smallTalk = (text: string): Chat | null => {
   return SMALL_TALK.find(([, words]) => words.test(said))?.[0] ?? null
 }
 
+/** The model's ids for the small helpers, each the same reply the keyless words give. */
+const HELPER_IDS: Record<string, SiteReply> = {
+  repeat: { kind: 'repeat' }, slower: { kind: 'repeat', slow: true }, simpler: { kind: 'repeat', slow: true },
+  stop: { kind: 'stop' }, wait: { kind: 'wait' }, back: { kind: 'back' }, restart: { kind: 'restart' }, louder: { kind: 'louder' },
+}
+
 export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string, here?: string): SiteReply | null {
+  if (Object.hasOwn(HELPER_IDS, intent)) return HELPER_IDS[intent]
+  if (/^lang:[a-z]{2,3}$/.test(intent)) return { kind: 'lang', code: intent.slice(5) }
+  // "Do it for me": the form on the page the customer is looking at.
+  const here_ = intent === 'doit' ? pack.site?.forms?.find((f) => f.page === here) : undefined
+  if (here_) return replyFor(pack, `form:${here_.id}`)
   if (intent.startsWith('chat:') && Object.hasOwn(CHAT, intent.slice(5))) return chat(intent.slice(5) as Chat, lang)
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
@@ -104,6 +115,26 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
   if (asked) return { kind: 'say', say: asked.answer[lang], native: asked.answers }
   if (intent === 'help') return { kind: 'say', say: helplineLine(pack.ui.helpline[lang], helpline) }
   return nearest(pack, replyFor(pack, intent), here)
+}
+
+// A polite lead or tail around a name ("please open", "kholo") does not make a request ambiguous.
+const NAME_LEAD = /^(?:(?:please|plz|open|show me|show|go to|take me to|kholo|dikhao|खोलो|दिखाओ)\s+)+/
+const NAME_TAIL = /(?:\s+(?:please|plz|kholo|kholiye|dikhao|dikhaiye|खोलो|खोलिए|दिखाओ|दिखाइए))+$/
+
+/**
+ * True when the whole sentence is a known command, small talk, or exactly the name of a page, figure, button, form or question:
+ * nothing to interpret, so the model is not asked. A name inside a longer sentence ("show me around all services") is NOT plain.
+ */
+export function isPlainAsk(pack: Pack, text: string): boolean {
+  if (asksRepeat(text) || helperAsk(text) || smallTalk(text) || ASKS_HELP.test(plainWords(text))) return true
+  const site = pack.site
+  const said = normalize(text).replace(NAME_LEAD, '').replace(NAME_TAIL, '').trim()
+  if (!site || !said) return false
+  const named_ = [
+    ...site.pages.map((p) => named(p.title, p.phrases)), ...site.readables.map((r) => named(r.label, r.phrases)), ...(site.buttons ?? []).map((b) => named(b.label, b.phrases)),
+    ...(site.forms ?? []).filter((f) => f.label || f.phrases).map((f) => named(f.label ?? { hi: '', en: '' }, f.phrases)), ...(site.faq ?? []).map((q) => named(q.question, q.phrases)),
+  ]
+  return named_.some((p) => [...p.hi, ...p.en].some((phrase) => normalize(phrase) === said))
 }
 
 /** `here` is the page the bank's site is showing, so "do it for me" can mean the form on it. */
