@@ -50,8 +50,8 @@ describe('what Sathi says it can do', () => {
     const without = sitePack()
     without.site!.forms = []
     const said = (pack: Pack) => { const reply = siteAsk(pack, 'en', 'what can you do', '1800'); return reply?.kind === 'say' ? reply.say : '' }
-    expect(said(withForms)).toContain('filling forms')
+    expect(said(withForms)).toContain('help you fill forms')
     expect(said(without)).not.toContain('form')
-    expect(said(without)).toContain('pointing at buttons')
+    expect(said(without)).toContain('point to buttons')
   })
 })

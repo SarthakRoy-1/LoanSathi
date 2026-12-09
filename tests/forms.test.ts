@@ -109,7 +109,7 @@ describe('filling a form for the customer', () => {
   it('asks each box, fills and shows each answer as given, reads it all back with each box lit, and on yes lights submit without pressing it', () => {
     const { boxes, looked, flow } = run()
     const begun = flow.begin()
-    expect(says(begun)).toContain('What is the Name?')
+    expect(says(begun)).toContain("What's the Name?")
     expect(lit(begun)).toEqual(['#payee'])
     // Nothing is written until the customer answers.
     expect(boxes['#payee'].value).toBe('old name')
@@ -118,7 +118,7 @@ describe('filling a form for the customer', () => {
     expect(boxes['#payee'].value).toBe('Sunita Devi')
     const asked = flow.hear('five thousand rupees')
     expect(boxes['#amount'].value).toBe('5000')
-    expect(says(asked)).toContain('Choose one: Rent, Electricity')
+    expect(says(asked)).toContain('pick one of these: Rent, Electricity')
     expect(boxes['#amount'].events).toEqual(['input', 'change'])
 
     const review = flow.hear('electricity')
@@ -162,7 +162,7 @@ describe('filling a form for the customer', () => {
       for (const answer of answers.slice(0, stopAt)) flow.hear(answer)
       const turn = flow.hear('cancel')
       expect(turn.end).toBe('cancelled')
-      expect(says(turn)).toContain('back as they were')
+      expect(says(turn)).toContain('back to how they were')
       expect([boxes['#payee'].value, boxes['#amount'].value, boxes['#purpose'].value]).toEqual(['old name', '10', 'rent'])
     }
   })
@@ -183,7 +183,7 @@ describe('filling a form for the customer', () => {
       for (const answer of ['Sunita', '800', 'rent']) flow.hear(answer)
       const turn = flow.hear(reply)
       expect(turn.end, reply).toBeUndefined()
-      expect(says(turn), reply).toContain('What should I change')
+      expect(says(turn), reply).toContain('What would you like to change')
     }
     // The wish to change goes on until the customer says which one; two unclear answers in a row cancel.
     const { boxes, flow } = run()
@@ -233,9 +233,9 @@ describe('filling a form for the customer', () => {
     flow.begin()
     flow.hear('Sunita')
     flow.hear('800')
-    expect(says(flow.hear('blah blah'))).toContain('Choose one')
+    expect(says(flow.hear('blah blah'))).toContain('pick one of these')
     const skipped = flow.hear('mumble mumble')
-    expect(says(skipped)).toContain('skipped')
+    expect(says(skipped)).toContain('skipping it')
     expect(boxes['#purpose'].value).toBe('rent')
     expect(says(skipped)).toContain('Name: Sunita')
 
@@ -255,7 +255,7 @@ describe('filling a form for the customer', () => {
     flow.hear('Sunita')
     expect(says(flow.hear('skip'))).toContain('Sorry')
     flow.hear('700')
-    expect(says(flow.hear('skip'))).toContain('skipped')
+    expect(says(flow.hear('skip'))).toContain('skipping it')
     expect(boxes['#purpose'].value).toBe('rent')
   })
 
@@ -272,8 +272,8 @@ describe('filling a form for the customer', () => {
       const world = page({ '#payee': hidden })
       const flow = startForm(pack, form, () => 'en', world.find)
       const begun = flow.begin()
-      expect(says(begun)).toContain('I do not fill Name')
-      expect(says(begun)).toContain('What is the Amount?')
+      expect(says(begun)).toContain("I don't fill in Name")
+      expect(says(begun)).toContain("What's the Amount?")
       flow.hear('1000')
       flow.hear('rent')
       expect(hidden.value === 'secret' || hidden.value === '').toBe(true)
@@ -286,7 +286,7 @@ describe('filling a form for the customer', () => {
     copy.site!.protect = ['#payee']
     const world = page({ '#payee': box({ matchesOnly: ['#payee'], value: 'old name' }) })
     const flow = startForm(copy, copy.site!.forms![0], () => 'en', world.find)
-    expect(says(flow.begin())).toContain('I do not fill Name')
+    expect(says(flow.begin())).toContain("I don't fill in Name")
     flow.hear('1000')
     expect(world.boxes['#payee'].value).toBe('old name')
     expect(world.boxes['#payee'].events).toEqual([])
@@ -295,7 +295,7 @@ describe('filling a form for the customer', () => {
   it('says it cannot find the form when none of its boxes are on the page', () => {
     const flow = startForm(pack, form, () => 'en', () => null)
     const turn = flow.begin()
-    expect(says(turn)).toContain('cannot find')
+    expect(says(turn)).toContain("can't find")
     expect(turn.end).toBe('cancelled')
   })
 

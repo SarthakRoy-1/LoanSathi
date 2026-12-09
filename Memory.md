@@ -173,3 +173,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-08: Applied engine patch 08 (barHeight tolerance 24 px for floating bars, panel.ts) and fixed decimals: parseAmount now refuses 100.50 instead of reading 100 (numbers.ts, test in tests/fixes2.test.ts). 590/590 tests pass. Not committed.
 
 - 2026-12-09: the name Sathi is respelled for the voice (`forVoice` in speech.ts, used for device and Sarvam voices): साथी / Saathi / সাথী / ಸಾಥಿ ... so it is said saa-thee, not Sath-ee. Screen text unchanged. Not yet heard on a real phone. 591/591 tests.
+- 2026-12-09: Sathi's built-in lines (strings.ts) rewritten to sound spoken, not robotic (hi + en); tests updated to the new wording. All lines listed in SathiLines.md with proposed natural versions of the pack lines (ui, explain) for the partner to put in the Lumen pack template. 591/591 tests.
