@@ -272,7 +272,7 @@ describe('filling a form for the customer', () => {
       const world = page({ '#payee': hidden })
       const flow = startForm(pack, form, () => 'en', world.find)
       const begun = flow.begin()
-      expect(says(begun)).toContain("I don't fill in Name")
+      expect(says(begun)).toContain("I can't fill in Name")
       expect(says(begun)).toContain("What's the Amount?")
       flow.hear('1000')
       flow.hear('rent')
@@ -286,7 +286,7 @@ describe('filling a form for the customer', () => {
     copy.site!.protect = ['#payee']
     const world = page({ '#payee': box({ matchesOnly: ['#payee'], value: 'old name' }) })
     const flow = startForm(copy, copy.site!.forms![0], () => 'en', world.find)
-    expect(says(flow.begin())).toContain("I don't fill in Name")
+    expect(says(flow.begin())).toContain("I can't fill in Name")
     flow.hear('1000')
     expect(world.boxes['#payee'].value).toBe('old name')
     expect(world.boxes['#payee'].events).toEqual([])

@@ -3,7 +3,7 @@ import type { Text } from '../journey.ts'
 
 export const WORDS = {
   basicVoice: { hi: 'अभी साधारण आवाज़ चल रही है।', en: 'Using the basic voice for now.' },
-  basicMatch: { hi: 'अभी सरल पहचान चल रही है।', en: 'Using simpler matching for now.' },
+  basicMatch: { hi: 'अभी आसान मिलान चल रहा है।', en: 'Using simpler matching for now.' },
   sarvamNotice: { hi: 'बेहतर आवाज़ चालू है। इसके लिए आपकी आवाज़ Sarvam नाम की बाहरी सेवा तक जाती है।', en: 'Better voice is on. Your voice is sent to Sarvam, an outside service, to make this work.' },
   aiNotice: { hi: 'आपकी बात समझने के लिए आपके शब्द OpenRouter की भाषा-मॉडल सेवा को भेजे जाते हैं।', en: 'To understand you, your words are sent to OpenRouter, an AI language service.' },
   about: {
@@ -17,7 +17,7 @@ export const WORDS = {
   },
   notTranslated: { hi: 'अभी इसका अनुवाद नहीं हो पाया, इसलिए जवाब अंग्रेज़ी में है।', en: "I couldn't translate that just now, so here it is in English." },
   close: { hi: 'बंद करें', en: 'Close' },
-  noSecrets: { hi: 'OTP या निजी जानकारी बोलिए मत।', en: "Please don't say your OTP or private details." },
+  noSecrets: { hi: 'कृपया अपना OTP या निजी जानकारी बोलकर न बताएँ।', en: "Please don't say your OTP or share private information aloud." },
 } satisfies Record<string, Text>
 
 /** Words that ask what Sathi can do. */
@@ -34,14 +34,14 @@ export const FORM = {
   askChoice: { hi: '{label} बताइए। इनमें से कोई एक: {options}।', en: "What's the {label}? You can pick one of these: {options}." },
   skipWords: { hi: ['छोड़ो', 'छोड़ दो', 'स्किप'], en: ['skip', 'skip it', 'leave it empty'] },
   skipped: { hi: 'ठीक है, इसे छोड़ देते हैं।', en: 'No problem, skipping it.' },
-  refused: { hi: '{label} मैं नहीं भरता। यह आप खुद लिख दीजिए।', en: "I don't fill in {label}. Please type that one yourself." },
+  refused: { hi: '{label} मैं नहीं भर सकता। यह आप खुद लिख दीजिए।', en: "I can't fill in {label}. Please type that one yourself." },
   missing: { hi: 'यह फ़ॉर्म मुझे इस पेज पर नहीं दिख रहा।', en: "I can't find that form on this page." },
-  review: { hi: 'अब मैं सब एक बार पढ़कर सुनाता हूँ। आप हर डिब्बा देखते चलिए।', en: "Now I'll read it all back. Check each box as I go." },
+  review: { hi: 'अब मैं सब कुछ एक बार पढ़कर सुनाता हूँ। आप हर खाने को देखते जाइए।', en: "Now I'll read it all back. Check each box as I go." },
   item: { hi: '{label}: {value}।', en: '{label}: {value}.' },
   confirm: { hi: 'सब सही है न? "हाँ" कहेंगे तो यही रहेगा। कुछ बदलना हो तो "नहीं" कहिए, या "रद्द" कहिए।', en: 'Is everything right? Say yes to keep it, or no if you want to change something. You can also say cancel.' },
   whichChange: { hi: 'क्या बदलना है? उसका नाम बोलिए। या "रद्द" कहिए, तो सब पहले जैसा हो जाएगा।', en: "What would you like to change? Say its name, or say cancel and I'll put everything back." },
-  finished: { hi: 'ठीक है, सब भर गया। जब आप तैयार हों, चमकता हुआ बटन खुद दबा दीजिए। उसे मैं कभी नहीं दबाता।', en: "All set. Everything stays filled in. When you're ready, press the lit button yourself. I never press it." },
-  cancelled: { hi: 'रद्द कर दिया। सब डिब्बे पहले जैसे हैं।', en: 'Cancelled. The boxes are back to how they were.' },
-  gaveUp: { hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। डिब्बे पहले जैसे कर दिए हैं, आप खुद लिख सकते हैं।', en: "Sorry, I couldn't get that. I've put the boxes back, so you can type it yourself." },
-  notSure: { hi: 'मुझे समझ नहीं आया कौन सा डिब्बा। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
+  finished: { hi: 'ठीक है, सब भर गया। जब आप तैयार हों, दिखाए गए बटन को खुद दबा दीजिए। उसे मैं कभी नहीं दबाता।', en: "All set. Everything stays filled in. When you're ready, press the lit button yourself. I never press it." },
+  cancelled: { hi: 'रद्द कर दिया। सब खाने पहले जैसे हैं।', en: 'Cancelled. The boxes are back to how they were.' },
+  gaveUp: { hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। सब खाने पहले जैसे कर दिए हैं, आप खुद लिख सकते हैं।', en: "Sorry, I couldn't get that. I've put the boxes back, so you can type it yourself." },
+  notSure: { hi: 'मुझे समझ नहीं आया कौन सा खाना। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
 } satisfies Record<string, Text | { hi: string[]; en: string[] }>
