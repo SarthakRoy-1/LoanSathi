@@ -277,11 +277,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       try { sessionStorage.setItem(passedKey, '1') } catch { /* it may be asked again */ }
     }
   }
+  let changed = () => {}
   const voices = voiceScreen({
     who: who?.key ?? '', lang: () => lang, model,
     read: (text, code) => (cloud ? cloudSpeak(cloud, text, code, chooses ? voice : undefined) : Promise.reject(new Error('no voice'))),
     // The bank's settings page lists the voices; it redraws when the voice screen closes.
-    done: () => (panel.classList.remove('enrolling'), dispatchEvent(new Event('sathi-voices'))),
+    done: () => (panel.classList.remove('enrolling'), changed()),
     name: () => who?.name.split(/\s+/)[0] ?? '',
   })
   choices.after(voices.box)
@@ -789,6 +790,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     prints: {
       available: () => recognises(),
       max: MAX_VOICES,
+      /** The page's function is called whenever the voice screen closes, so a list of voices can be redrawn. */
+      onChange: (fn: () => void) => { changed = fn },
       list: () => savedVoices(who?.key ?? '').map((p, i) => ({ name: p.name || WORDS.voiceName[lang].replace('{n}', String(i + 1)) })),
       rename: (index: number, next: string) => renameVoice(who?.key ?? '', index, next),
       remove: (index: number) => removeVoice(who?.key ?? '', index),
