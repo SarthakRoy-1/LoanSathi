@@ -2,7 +2,7 @@
 // Nothing here touches the page. The panel opens a page, reads a figure or lights a button, and that is all it can do.
 import { score } from '../sathi/match.ts'
 import { normalize } from '../sathi/text.ts'
-import { ABOUT_CUES, WORDS } from './strings.ts'
+import { CHAT, ABOUT_CUES, WORDS } from './strings.ts'
 import type { Lang, Pack, Phrases, SiteForm, SiteItem, SitePage } from '../journey.ts'
 
 export type SiteReply =
@@ -48,7 +48,23 @@ export function nearest(pack: Pack, reply: SiteReply | null, here?: string): Sit
 }
 
 /** The reply for what the language model chose. Only an id from the pack, "help" or "secret" counts; anything else is null. */
+type Chat = keyof typeof CHAT
+// Only when the whole sentence is small talk, so a real request that happens to say "thanks" is still done.
+const SMALL_TALK: [Chat, RegExp][] = [
+  ['how', /^(?:(?:hi|hello|hey|namaste) )?(?:sathi )?(?:how are you(?: doing)?|kaise ho|aap kaise (?:ho|hain)|कैसे हो|आप कैसे हैं)(?: sathi| साथी)?$/],
+  ['hello', /^(?:hi|hello|hey|namaste|namaskar|good (?:morning|afternoon|evening)|नमस्ते|नमस्कार|हेलो|हाय)(?: sathi| साथी)?$/],
+  ['thanks', /^(?:ok(?:ay)? )?(?:thank you|thanks|thank you so much|shukriya|dhanyavaad|धन्यवाद|शुक्रिया|थैंक यू)(?: (?:sathi|साथी|so much|very much))?$/],
+  ['worried', /^(?:i am|i'm|im|i feel) (?:so |very |a bit )?(?:confused|worried|scared|stuck|lost|nervous)(?: .{0,20})?$|^(?:मुझे )?(?:डर लग रहा है|समझ नहीं आ रहा|कुछ समझ नहीं आ रहा|घबराहट हो रही है)$/],
+  ['bye', /^(?:ok(?:ay)? )?(?:bye|goodbye|bye bye|see you|अलविदा|बाय)(?: (?:sathi|साथी))?$/],
+]
+const chat = (key: Chat, lang: Lang): SiteReply => ({ kind: 'say', say: CHAT[key][lang] })
+export const smallTalk = (text: string): Chat | null => {
+  const said = text.toLowerCase().replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim()
+  return SMALL_TALK.find(([, words]) => words.test(said))?.[0] ?? null
+}
+
 export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string, here?: string): SiteReply | null {
+  if (intent.startsWith('chat:') && Object.hasOwn(CHAT, intent.slice(5))) return chat(intent.slice(5) as Chat, lang)
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
   const asked = intent.startsWith('faq:') ? pack.site?.faq?.find((q) => q.id === intent.slice(4)) : undefined
@@ -63,6 +79,8 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   const site = pack.site
   if (!said || !site) return null
   if (score(said, pack.bankVoice.secret)) return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
+  const talk = smallTalk(text)
+  if (talk) return chat(talk, lang)
   if (score(said, ABOUT_CUES)) return about(pack, lang)
   if (score(said, pack.commands.help)) return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
 

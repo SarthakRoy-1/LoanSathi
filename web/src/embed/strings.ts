@@ -16,10 +16,11 @@ export const WORDS = {
     en: 'I can open pages ({pages}), read out your figures ({figures}) and point to buttons. You press the buttons yourself. Just talk to me normally, a full sentence is fine.',
   },
   notTranslated: { hi: 'अभी इसका अनुवाद नहीं हो पाया, इसलिए जवाब अंग्रेज़ी में है।', en: "I couldn't translate that just now, so here it is in English." },
-  hello: { hi: 'नमस्ते {name}! मैं साथी हूँ।', en: 'Hello {name}! I am Sathi.' },
+  miss: { hi: 'माफ़ कीजिए {name}, मैं ठीक से समझ नहीं पाया। अपने शब्दों में एक बार फिर बताइए, या नीचे से चुनिए।', en: 'Sorry {name}, I did not quite get that. Tell me once more in your own words, or pick one of these.' },
+  missAgain: { hi: 'कोई बात नहीं {name}, यह मुझसे नहीं हो पा रहा। नीचे से चुनिए, या हेल्पलाइन से बात कीजिए।', en: 'No worries {name}, I still cannot work that one out. Pick one of these, or the helpline can help you.' },
   tourNext: { hi: 'आगे', en: 'Next' },
   tourSkip: { hi: 'टूर छोड़ें', en: 'Skip tour' },
-  tourDone: { hi: 'टूर पूरा हुआ, {name}। साथी को अपने हिसाब से बदलने के लिए सेटिंग्स में "साथी सेटिंग्स" खोलिए। अब बताइए, क्या करें?', en: 'That is the tour, {name}. To change how I work, open Settings and look for "Sathi settings". Now, what would you like to do?' },
+  tourDone: { hi: 'बस इतना ही, {name}! साथी को अपने हिसाब से बदलने के लिए सेटिंग्स में "साथी सेटिंग्स" खोलिए। अब बताइए, क्या करें?', en: 'That is everything, {name}! To change how I work, open Settings and look for "Sathi settings". Now, what would you like to do?' },
   close: { hi: 'बंद करें', en: 'Close' },
   minimise: { hi: 'छोटा करें', en: 'Minimise' },
   maximise: { hi: 'बड़ा करें, साइड पैनल में खोलें', en: 'Expand to a side panel' },
@@ -53,9 +54,44 @@ export const FORM = {
   notSure: { hi: 'मुझे समझ नहीं आया कौन सा खाना। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
 } satisfies Record<string, Text | { hi: string[]; en: string[] }>
 
-/** The first steps of the walkthrough, about Sathi's own card. The steps about the bank's page come from the bank's own markup. */
+/** Good morning, afternoon or evening by the customer's own clock. */
+export const greeting = (hour: number): Text =>
+  hour < 12 ? { hi: 'सुप्रभात {name}! मैं साथी हूँ। बताइए, आज क्या करना है?', en: 'Good morning {name}! Sathi here. What can I do for you today?' }
+  : hour < 17 ? { hi: 'नमस्ते {name}! मैं साथी हूँ। बताइए, कैसे मदद करूँ?', en: 'Good afternoon {name}! Sathi here. How can I help?' }
+  : { hi: 'शुभ संध्या {name}! मैं साथी हूँ। बताइए, क्या काम है?', en: 'Good evening {name}! Sathi here. What do you need?' }
+
+/** Everyday talk, answered warmly and always leading back to the bank. Fixed lines only: nothing here states a figure, a term or advice. */
+export const CHAT: Record<'hello' | 'how' | 'thanks' | 'worried' | 'bye', Text> = {
+  hello: { hi: 'नमस्ते {name}! आपसे बात करके अच्छा लगा। बताइए, क्या देखना है?', en: 'Hello {name}! Lovely to hear from you. What shall we look at?' },
+  how: { hi: 'मैं बढ़िया हूँ {name}, पूछने के लिए शुक्रिया! आप बताइए, आज किस काम में साथ दूँ?', en: 'I am doing well, {name}, thank you for asking! What can I help you with today?' },
+  thanks: { hi: 'आपका स्वागत है {name}! और कुछ चाहिए तो बस कह दीजिए।', en: 'You are most welcome, {name}! Just say if you need anything else.' },
+  worried: { hi: 'घबराइए मत {name}, मैं आपके साथ हूँ। हम एक-एक कदम करके करेंगे, और बटन तभी दबेगा जब आप खुद दबाएँगे। बताइए, कहाँ अटके हैं?', en: 'Please do not worry, {name}, I am with you. We will go one step at a time, and nothing gets pressed unless you press it. Where are you stuck?' },
+  bye: { hi: 'ठीक है {name}, अपना ध्यान रखिए! जब भी ज़रूरत हो, मैं यहीं हूँ।', en: 'Alright {name}, take care! I am right here whenever you need me.' },
+}
+
+/** The walkthrough's steps about Sathi itself: everything it can do. */
 export const TOUR: Text[] = [
-    { hi: '{name}, आपका स्वागत है! मैं साथी हूँ, आपका बैंकिंग साथी। चलिए एक छोटा टूर करते हैं। यहाँ माइक दबाकर बोलिए, या नीचे लिखिए। मैं कई भारतीय भाषाएँ समझता हूँ।', en: 'Welcome, {name}! I am Sathi, your banking companion. Let us take a quick tour. Tap the mic to talk, or type below. I understand many Indian languages.' },
-    { hi: 'आप कह सकते हैं "मेरा बैलेंस क्या है" या "कार्ड खोलो"। मैं पेज खोलता हूँ और बटन दिखाता हूँ, पर बटन हमेशा आप खुद दबाते हैं।', en: 'Try saying "what is my balance" or "open cards". I open pages and point to buttons, but you always press the buttons yourself.' },
-    { hi: 'ऊपर का छोटा करें बटन मुझे छोटा कर देता है, और बड़ा करें बटन दाईं तरफ पूरी बातचीत का पैनल खोलता है।', en: 'The minimise button shrinks me, and the expand button opens a big conversation panel on the right.' },
+  { hi: '{name}, आपका स्वागत है! मैं साथी हूँ, इस बैंक में आपका साथी। चलिए एक छोटा टूर करते हैं। आप आगे या टूर छोड़ें भी दबा सकते हैं।', en: 'Welcome, {name}! I am Sathi, your companion at this bank. Let me show you around. You can press Next, or skip the tour.' },
+  { hi: 'मुझसे बात करने के लिए माइक दबाइए, या नीचे लिखिए। हिंदी, अंग्रेज़ी या अपनी भारतीय भाषा में, जैसे घर पर बोलते हैं वैसे ही।', en: 'Tap the mic and talk to me, or type below. Hindi, English or your own Indian language, just the way you speak at home.' },
+  { hi: 'कहिए "कार्ड खोलो" तो पेज खोल दूँगा। पूछिए "मेरा बैलेंस क्या है" तो पढ़कर सुना दूँगा।', en: 'Say "open cards" and I will take you there. Ask "what is my balance" and I will read it out.' },
+  { hi: 'फ़ॉर्म भरना हो तो कहिए "मेरे लिए भर दो"। मैं एक-एक करके पूछूँगा, और आख़िर में सब पढ़कर सुनाऊँगा। "रद्द करो" कहने पर सब पहले जैसा हो जाएगा।', en: 'For a form, say "do it for me". I ask one question at a time and read everything back at the end. Say "cancel" and the boxes go back as they were.' },
+  { hi: 'मैं बटन चमकाकर दिखाता हूँ, पर दबाते हमेशा आप हैं। पासवर्ड, OTP या PIN मुझे कभी मत बताइए।', en: 'I light up the button you need, but you always press it. Never tell me your password, OTP or PIN.' },
+  { hi: 'मैं बोल रहा हूँ तब भी आप बीच में बोल सकते हैं। ऊपर के बटन मुझे छोटा करते हैं या बड़ा पैनल खोलते हैं।', en: 'You can talk over me at any time. The buttons at the top shrink me or open a big chat panel.' },
 ]
+
+/** What each part of a bank is for, found by the words in its menu heading. Anything else is simply named. */
+export const SECTIONS: [RegExp, Text][] = [
+  [/home|होम/i, { hi: '{title}: आपके खाते की एक झलक।', en: '{title}: your account at a glance.' }],
+  [/transaction|statement|history|लेन-?देन/i, { hi: '{title}: आपके पैसे कहाँ आए और कहाँ गए।', en: '{title}: where your money came from and went.' }],
+  [/pay|transfer|upi|bill|send|भुगतान|भेज|बिल/i, { hi: '{title}: पैसे भेजने और बिल भरने के लिए।', en: '{title}: to send money and pay bills.' }],
+  [/card|कार्ड/i, { hi: '{title}: आपके कार्ड और उनके नियंत्रण।', en: '{title}: your cards and their controls.' }],
+  [/loan|लोन|ऋण/i, { hi: '{title}: लोन देखने और आवेदन करने के लिए।', en: '{title}: to see loans and apply.' }],
+  [/invest|deposit|fund|saving|निवेश|जमा/i, { hi: '{title}: जमा और निवेश के लिए।', en: '{title}: for deposits and investments.' }],
+  [/insight|analy|spend|खर्च/i, { hi: '{title}: आपके खर्च का हिसाब।', en: '{title}: how you are spending.' }],
+  [/reward|offer|point|इनाम|ऑफ़र/i, { hi: '{title}: आपके पॉइंट और ऑफ़र।', en: '{title}: your points and offers.' }],
+  [/support|help|contact|मदद|सहायता/i, { hi: '{title}: मदद या शिकायत के लिए।', en: '{title}: for help or a complaint.' }],
+  [/setting|profile|सेटिंग|प्रोफ़ाइल/i, { hi: '{title}: अपनी पसंद बदलने के लिए, साथी की सेटिंग भी।', en: '{title}: to change your preferences, including mine.' }],
+  [/service|more|all|सेवा|और/i, { hi: '{title}: बैंक की बाकी सारी सेवाएँ।', en: '{title}: every other service of the bank.' }],
+]
+export const sectionLine = (title: string, lang: 'hi' | 'en') =>
+  (SECTIONS.find(([words]) => words.test(title))?.[1] ?? { hi: 'यह है {title}।', en: 'This is {title}.' })[lang].replace('{title}', title)

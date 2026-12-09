@@ -14,7 +14,7 @@ import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchB
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
-import { TOUR, WORDS } from './strings.ts'
+import { greeting, sectionLine, TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -83,6 +83,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let state: State = 'ready'
   let turn = 0 // Changes whenever pending speech or listening must be ignored.
   let silences = 0
+  let misses = 0
   let cancelListening = () => {}
   // The form Sathi is filling for the customer, and a counter that stops a read-back when the card is closed or interrupted.
   let flow: Flow | null = null
@@ -259,7 +260,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     relabel()
   }
 
+  /** What Sathi calls this customer: their own choice, else their first name when they want to be greeted by it. */
+  const callName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
   async function say(text: string, listenAfter = true) {
+    const call = callName()
+    // A line written with a name still reads naturally without one.
+    text = text.replace(/\{name\}[,!]? */g, (hit) => (call ? hit.replace('{name}', call) : '')).replace(/ +\{name\}/g, call ? ` ${call}` : '').replace(/ +([,!.?।])/g, '$1').replace(/^[,!] */, '')
     // The mic is off while Sathi speaks, so it never hears itself.
     halt()
     const mine = turn
@@ -438,7 +444,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     addLog('me', said)
     // The reply says to choose, so there is something to choose: the first pages as large buttons, shown while Sathi says it.
     if (!reply) showChoices()
-    await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helplineOf(lang)}` })
+    misses = reply ? 0 : misses + 1
+    // The helpline is always on screen for something Sathi does not know; it is not read out each time.
+    if (!reply) note.textContent = `${t('helpline')}: ${helplineOf(lang)}`
+    await act(reply ?? { kind: 'say', say: (misses > 1 ? WORDS.missAgain : WORDS.miss)[lang] })
   }
 
   const clearChoices = () => choices.replaceChildren()
@@ -533,38 +542,60 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     input.focus()
     if (!hearsHere() && settings.voice) note.textContent = t('micUnavailable')
     if (!greet) return
-    const call = prefs.nick || who?.name.split(/\s+/)[0]
-    if (who && who.name && !toured()) return void tour(call!)
-    void say(`${call && prefs.greet ? fill(WORDS.hello[lang], { name: call }) : t('greeting')} ${t('bvHint')}`)
+    if (!toured()) return void tour()
+    void say(greeting(new Date().getHours())[lang])
   }
 
-  /** A short walkthrough, shown once per customer: Sathi's own card first, then the parts of the bank's page marked data-sathi-tour. It only speaks and lights things up. */
+  /** The bank's own menu headings: what it marked with data-sathi-tour, else the links of its main menu, else its pack's top pages. */
+  function sections(): { text: string; node: HTMLElement | null }[] {
+    const shown = (n: HTMLElement) => n.getBoundingClientRect().width > 0
+    const marked = [...document.querySelectorAll<HTMLElement>('[data-sathi-tour]')].filter(shown)
+    const menus = [...document.querySelectorAll<HTMLElement>('nav, [role=navigation], [role=tablist], aside')].map((menu) => {
+      const seen = new Set<string>()
+      return [...menu.querySelectorAll<HTMLElement>('a, button, [role=tab]')].filter((n) => {
+        const title = readText(n)
+        if (!shown(n) || title.length < 2 || title.length > 24 || seen.has(title) || /log ?out|sign ?out|लॉग ?आउट/i.test(title)) return false
+        return Boolean(seen.add(title))
+      })
+    })
+    const links = menus.sort((a, b) => b.length - a.length)[0] ?? []
+    const heads = links.length > 2
+      ? links.slice(0, 12).map((node) => ({ text: sectionLine(readText(node), lang), node }))
+      : site.pages.filter((page) => !page.id.includes('-')).slice(0, 10).map((page) => ({ text: sectionLine(page.title[lang], lang), node: null }))
+    return [...heads, ...marked.filter((n) => !links.includes(n)).map((node) => ({ text: node.dataset[lang === 'hi' ? 'sathiTourHi' : 'sathiTourEn'] ?? node.dataset.sathiTour ?? '', node }))]
+  }
+
+  /** A walkthrough, shown once per customer: what Sathi can do, then each part of the bank. It only speaks and lights things up. */
   let tourRun = 0
-  async function tour(call: string) {
+  async function tour() {
     const mine = ++tourRun
-    const marked = [...document.querySelectorAll<HTMLElement>('[data-sathi-tour]')].filter((n) => !host.contains(n))
-    const steps = [
-      ...TOUR.map((text) => ({ text: fill(text[lang], { name: call }), node: null as HTMLElement | null })),
-      ...marked.map((node) => ({ text: node.dataset[lang === 'hi' ? 'sathiTourHi' : 'sathiTourEn'] ?? node.dataset.sathiTour ?? '', node })),
-    ].filter((step) => step.text)
+    // No microphone during the tour: nothing listens until the customer asks for it.
+    micOn = false
+    const steps = [...TOUR.map((text) => ({ text: text[lang], node: null as HTMLElement | null })), ...sections()].filter((step) => step.text)
+    let at = 0
     const finish = (said: boolean) => {
       tourRun++
       clearChoices()
       light(null)
+      micOn = canMic()
       try { localStorage.setItem(tourKey, '1') } catch { /* private browsing: it may show again */ }
-      if (said) void say(fill(WORDS.tourDone[lang], { name: call }))
+      if (said) void say(WORDS.tourDone[lang], false)
     }
     const show = async (i: number) => {
       if (mine !== tourRun || !open) return
       if (i >= steps.length) return finish(true)
-      clearChoices()
+      at = i
       const next = el('button', { type: 'button', textContent: WORDS.tourNext[lang] })
       const skip = el('button', { type: 'button', textContent: WORDS.tourSkip[lang] })
       next.onclick = () => void show(i + 1)
-      skip.onclick = () => finish(false)
+      skip.onclick = () => (halt(), finish(false))
       choices.replaceChildren(next, skip)
       light(steps[i].node)
+      const began = Date.now()
       await say(steps[i].text, false)
+      // Moves on by itself once the line is said, or after time to read it when there is no voice.
+      const read = Math.max(2500, steps[i].text.length * 60)
+      setTimeout(() => mine === tourRun && at === i && void show(i + 1), Math.max(700, read - (Date.now() - began)))
     }
     await show(0)
   }
@@ -634,8 +665,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       },
     },
     /** Plays the walkthrough again, from the settings page. */
-    tour: () => { if (!open) setOpen(true, false); void tour(prefs.nick || who?.name.split(/\s+/)[0] || '') },
+    tour: () => { if (!open) setOpen(true, false); void tour() },
   })
+
+  // A new customer is shown around without having to find Sathi first. Not when Sathi itself just loaded this page.
+  if (!toured()) setTimeout(() => !open && !toured() && setOpen(true), 1500)
 
   return {
     /** Carries on after a page load that Sathi itself started: opens the card and does the one thing left. */
