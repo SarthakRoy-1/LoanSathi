@@ -189,7 +189,7 @@ export function stopCloudSpeech() {
 }
 
 /** Plays the server's voice. Resolves when it has finished (or was stopped); throws when it could not be fetched or played. */
-export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice?: Voice): Promise<void> {
+export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice?: Voice, onStart?: () => void): Promise<void> {
   stopCloudSpeech()
   // The same sentence in the same voice is fetched once: a greeting or a repeated answer costs nothing the second time.
   const key = `${lang}|${voice?.speaker ?? ''}|${voice?.tone ?? ''}|${text}`
@@ -209,6 +209,7 @@ export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice
     }
     playing = { audio, url, finish }
     audio.onended = finish
+    if (onStart) audio.onplaying = onStart
     audio.onerror = () => (URL.revokeObjectURL(url), reject(new Error('audio')))
     audio.play().catch((error) => (URL.revokeObjectURL(url), reject(error)))
   })

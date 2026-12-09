@@ -169,7 +169,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   panel.setAttribute('role', 'dialog')
   // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
   const ring = el('div', { className: 'ring', hidden: true })
-  root.append(ring, panel, fab)
+  // The walkthrough's pointer, shown beside whatever is lit while Sathi shows the customer around.
+  const arrow = el('div', { className: 'arrow', hidden: true }, icon('arrow'))
+  root.append(ring, panel, fab, arrow)
   if (settings.buttonDrag) makeDraggable(host, fab)
 
   /** The card sits at the bottom; when the lit element would be behind it, the card moves to the top, and back when it would be behind it there. */
@@ -189,9 +191,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!ringed || ring.hidden) return
     // The bank's page may draw the element again (a new one with the same id); the ring moves to the new one.
     if (!ringed.isConnected) ringed = ringed.id ? document.getElementById(ringed.id) : null
-    if (!ringed) return void (ring.hidden = true)
+    if (!ringed) return void (ring.hidden = arrow.hidden = true)
     const box = ringed.getBoundingClientRect()
-    keepClear(box)
+    // Sathi's own buttons are inside the card: the card must not move out of their way.
+    if (ringed.getRootNode() !== root) keepClear(box)
+    arrow.hidden = !host.hasAttribute('data-tour')
+    // A menu down the left side is pointed at from its right; anything near the top, from below; the rest, from above.
+    const side = innerWidth > 600 && box.right < innerWidth * 0.3 && box.width < 320
+    const below = !side && box.top < 70
+    const x = side ? box.right + 10 : box.left + box.width / 2 - 22
+    const y = side ? box.top + box.height / 2 - 22 : below ? box.bottom + 10 : box.top - 54
+    Object.assign(arrow.style, { left: `${Math.max(4, Math.min(innerWidth - 48, x))}px`, top: `${y}px`, transform: `rotate(${side ? 90 : below ? 180 : 0}deg)` })
     Object.assign(ring.style, { left: `${box.left - 6}px`, top: `${box.top - 6}px`, width: `${box.width + 12}px`, height: `${box.height + 12}px` })
   }
   addEventListener('scroll', place, true)
@@ -207,6 +217,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   function light(node: HTMLElement | null, mine = false) {
     ringed = node
     ring.hidden = !node
+    arrow.hidden = !node || !host.hasAttribute('data-tour')
     ring.dataset.label = mine ? tl('youTap') : ''
     if (!node) return
     node.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -319,7 +330,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   /** What Sathi calls this customer: their own choice, else their first name when they want to be greeted by it. */
   const callName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
-  async function say(text: string, listenAfter = true) {
+  async function say(text: string, listenAfter = true, onStart?: () => void) {
     const call = callName()
     if (welcome) {
       welcome = false
@@ -343,7 +354,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }
     caption.textContent = text
     addLog('sathi', text)
-    if (!talks()) return setState('ready')
+    if (!talks()) return onStart?.(), setState('ready')
     setState('speaking')
     // The customer may talk over Sathi: its voice stops, the rest of what it was going to say is dropped, and it listens.
     let barged = false
@@ -354,14 +365,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let spoken: boolean
     if (cloud && cloudVoice && VOICED.includes(tongue)) {
       try {
-        await cloudSpeak(cloud, forVoice(text, tongue), tongue, chooses ? voice : undefined)
+        await cloudSpeak(cloud, forVoice(text, tongue), tongue, chooses ? voice : undefined, onStart)
         spoken = true
       } catch {
         if (mine !== turn) return
         basic('basicVoice')
+        onStart?.()
         spoken = await speak(text, tongue)
       }
-    } else spoken = await speak(text, tongue)
+    } else {
+      onStart?.()
+      spoken = await speak(text, tongue)
+    }
     stopWatching()
     if (barged && mine === turn) return hear()
     if (mine !== turn) return
@@ -475,6 +490,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
 
   async function handle(text: string) {
+    stopTour()
     note.textContent = ''
     // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
     await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
@@ -585,6 +601,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     flow?.cancel()
     flow = null
     voices.close()
+    host.removeAttribute('data-tour')
     open = next
     view = 'card'
     host.dataset.view = 'card'
@@ -641,32 +658,54 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   /** A walkthrough, shown once per customer: what Sathi can do, then each part of the bank. It only speaks and lights things up. */
   let tourRun = 0
+  /** Ends a running walkthrough, also when the customer simply starts using Sathi. */
+  function stopTour() {
+    if (!host.hasAttribute('data-tour')) return
+    tourRun++
+    host.removeAttribute('data-tour')
+    clearChoices()
+    light(null)
+    micOn = canMic()
+    try { localStorage.setItem(tourKey, '1') } catch { /* private browsing: it may show again */ }
+  }
   async function tour() {
     const mine = ++tourRun
     // No microphone during the tour: nothing listens until the customer asks for it.
     micOn = false
-    const steps = [...TOUR.map((text) => ({ text: text[lang], node: null as HTMLElement | null })), ...sections()].filter((step) => step.text)
+    host.setAttribute('data-tour', '')
+    const button = (textContent: string, onclick: () => void) => {
+      const b = el('button', { type: 'button', textContent })
+      b.onclick = onclick
+      return b
+    }
+    const skip = () => button(WORDS.tourSkip[lang], () => (halt(), stopTour()))
+    // A browser plays no sound until the customer has touched the page, so a walkthrough that opened by itself asks for one tap first.
+    if (talks() && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      const start = button(WORDS.tourStart[lang], () => void tour())
+      const call = callName()
+      caption.textContent = WORDS.tourOffer[lang].replace(' {name}', call ? ` ${call}` : '')
+      choices.replaceChildren(start, skip())
+      return light(start)
+    }
+    // What each of Sathi's own lines is about, in the order of TOUR.
+    const parts = [null, mic, input, input, null, resize]
+    const own = TOUR.map((text, i) => ({ text: text[lang], node: (parts[i] && !parts[i].hidden ? parts[i] : null) as HTMLElement | null }))
+    if (!voiceButton.hidden) own.push({ text: WORDS.tourVoice[lang], node: voiceButton })
+    const steps = [...own, ...sections()].filter((step) => step.text)
     let at = 0
     const finish = (said: boolean) => {
-      tourRun++
-      clearChoices()
-      light(null)
-      micOn = canMic()
-      try { localStorage.setItem(tourKey, '1') } catch { /* private browsing: it may show again */ }
+      stopTour()
       if (said) void say(WORDS.tourDone[lang], false)
     }
     const show = async (i: number) => {
       if (mine !== tourRun || !open) return
       if (i >= steps.length) return finish(true)
       at = i
-      const next = el('button', { type: 'button', textContent: WORDS.tourNext[lang] })
-      const skip = el('button', { type: 'button', textContent: WORDS.tourSkip[lang] })
-      next.onclick = () => void show(i + 1)
-      skip.onclick = () => (halt(), finish(false))
-      choices.replaceChildren(next, skip)
-      light(steps[i].node)
+      choices.replaceChildren(button(WORDS.tourNext[lang], () => void show(i + 1)), skip())
+      light(null)
       const began = Date.now()
-      await say(steps[i].text, false)
+      // The arrow appears as the voice starts, not while the sound is still being fetched.
+      await say(steps[i].text, false, () => mine === tourRun && at === i && light(steps[i].node))
       // Moves on by itself once the line is said, or after time to read it when there is no voice.
       const read = Math.max(2500, steps[i].text.length * 60)
       setTimeout(() => mine === tourRun && at === i && void show(i + 1), Math.max(700, read - (Date.now() - began)))
@@ -682,6 +721,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   resize.onclick = () => setView(view === 'max' ? 'card' : 'max')
   panel.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false))
   mic.onclick = () => {
+    stopTour()
     // A tap while Sathi talks cuts it off and listens, instead of switching the mic off.
     const cut = state === 'speaking'
     interrupt()

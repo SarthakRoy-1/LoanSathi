@@ -72,6 +72,13 @@ input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 
   background: var(--highlight); color: #1c1100; font-size: .85rem; font-weight: 700; white-space: nowrap;
 }
 
+/* The walkthrough's arrow: it nods towards what is lit. Both sit above the card, so Sathi's own buttons can be pointed at. */
+:host([data-tour]) .ring { z-index: 2147483001; }
+.arrow { position: fixed; z-index: 2147483002; width: 44px; height: 44px; pointer-events: none; color: #f59e0b; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6)); }
+.arrow .icon { width: 44px; height: 44px; animation: nod .7s ease-in-out infinite alternate; }
+@keyframes nod { from { transform: translateY(-6px); } to { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .arrow .icon { animation: none; } }
+
 /* The bank may choose the left corner. */
 :host([data-side='left']) .fab, :host([data-side='left']) .panel { right: auto; left: 16px; }
 
