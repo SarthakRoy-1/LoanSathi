@@ -16,7 +16,7 @@ import type { Lang, Pack } from '../web/src/journey.ts'
 
 export interface Keys { sarvam?: string; openrouter?: string; model?: string; reasoningOff?: boolean }
 export const keysFrom = (env: Record<string, string | undefined>): Keys =>
-  ({ sarvam: env.SARVAM_API_KEY?.trim() || undefined, openrouter: env.OPENROUTER_API_KEY?.trim() || undefined, model: env.OPENROUTER_MODEL?.trim() || undefined, reasoningOff: env.OPENROUTER_REASONING?.trim() === 'off' })
+  ({ sarvam: env.SARVAM_API_KEY?.trim() || undefined, openrouter: env.OPENROUTER_API_KEY?.trim() || undefined, model: env.OPENROUTER_MODEL?.trim() || undefined, reasoningOff: env.OPENROUTER_REASONING?.trim() === 'off' || undefined })
 
 export const LOCALE: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
 /** The languages Sathi understands (Sarvam's 22 Indian languages and English), by short code. Mixed speech like Hinglish counts as its Indian language. */
