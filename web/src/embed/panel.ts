@@ -102,7 +102,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }
     return most
   }
-  const helpline = settings.helpline || pack.helpline
+  // A pack may give its helpline as one text or as one per language.
+  const helplineOf = (l: Lang) => settings.helpline || (typeof pack.helpline === 'string' ? pack.helpline : pack.helpline?.[l] ?? pack.helpline?.en ?? '')
   const t = (key: string, words: Record<string, string> = {}) => fill(pack.ui[key]?.[lang] ?? '', words)
   const name = () => settings.name || t('sathiName')
   // Sathi's own small labels ("You said", "You tap this") in the language being spoken, translated once per language.
@@ -410,7 +411,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     note.textContent = ''
     if (flow) {
       adapt(spokenIn(text))
-      await warmLabels()
+      void warmLabels()
       const said = isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text
       heard.textContent = `${tl('heard')}: ${said}`
       addLog('me', said)
@@ -422,19 +423,22 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
     const mineAsk = ++asking
     clearChoices()
-    const smart = cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
+    // A short Hindi or English request the pack's own matching already understands skips the model, which saves a second or more.
+    const inHiEn = spokenIn(text) === 'hi' || spokenIn(text) === 'en'
+    const quick = inHiEn && text.trim().split(/\s+/).length <= 4 ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
+    const smart = !quick && cloud && cloudMind && !isSecret(pack, text) ? await understand(cloud, text) : null
     // A newer request came while this one was being understood: only the newest acts, so the page does not jump back and forth.
     if (mineAsk !== asking) return
     adapt(spokenIn(text))
-    const reply = smart ?? siteAsk(pack, lang, text, helpline, currentPage(site.pages))
+    const reply = smart ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
     // Digits are hidden when a secret was named, in case someone read out an OTP.
-    await warmLabels()
+    void warmLabels()
     const said = reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text
     heard.textContent = `${tl('heard')}: ${said}`
     addLog('me', said)
     // The reply says to choose, so there is something to choose: the first pages as large buttons, shown while Sathi says it.
     if (!reply) showChoices()
-    await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
+    await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helplineOf(lang)}` })
   }
 
   const clearChoices = () => choices.replaceChildren()
@@ -449,7 +453,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** The bank's own answer to a side question (a Q&A answer, what Sathi can do, the helpline), or null when the words are not one. */
   async function sideAnswer(text: string): Promise<string | null> {
     if (isSecret(pack, text)) return null
-    const reply = (cloud && cloudMind ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helpline)
+    const reply = (cloud && cloudMind ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helplineOf(lang))
     return reply?.kind === 'say' && !reply.secret ? reply.say : null
   }
 
@@ -461,7 +465,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (mine !== turn) return null
       // The answer is put together in the language just spoken, not the one before it.
       adapt(spokenIn(text))
-      return intentReply(pack, lang, intent, helpline, currentPage(site.pages))
+      return intentReply(pack, lang, intent, helplineOf(lang), currentPage(site.pages))
     } catch {
       basic('basicMatch')
       return null

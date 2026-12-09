@@ -123,7 +123,7 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
       const watch = setInterval(() => {
         const now = Date.now()
         if (ear.loud()) (spoke = true), (lastLoud = now)
-        if ((spoke && now - lastLoud > 900) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
+        if ((spoke && now - lastLoud > 700) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
       }, 100)
       stop = () => recorder.state !== 'inactive' && recorder.stop()
       recorder.start()

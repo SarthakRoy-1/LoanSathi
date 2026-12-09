@@ -140,7 +140,7 @@ export const isSiteSelector = (value: unknown): value is string => typeof value 
 export interface Pack {
   bank: Bank
   app: string
-  helpline: string
+  helpline: string | Text
   languages: Text
   ui: Record<string, Text>
   commands: Record<(typeof COMMANDS)[number], Phrases>
