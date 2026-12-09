@@ -7,6 +7,13 @@ describe('voice enrolment phrases', () => {
     expect(Object.keys(PHRASES).sort()).toEqual([...VOICED].sort())
     for (const list of Object.values(PHRASES)) expect(new Set(list).size).toBe(5)
   })
+  it('ask for the name in the first sentence only, and are long enough to give a few seconds of speech', () => {
+    for (const [code, list] of Object.entries(PHRASES)) {
+      expect(list[0], code).toContain('{name}')
+      expect(list.slice(1).some((s) => s.includes('{name}')), code).toBe(false)
+      for (const s of list) expect(s.replace('{name}', 'Asha').length, `${code}: ${s}`).toBeGreaterThanOrEqual(40)
+    }
+  })
   it('follow the device language, else English', () => {
     expect(phraseLang(['bn-IN', 'en-IN'])).toBe('bn')
     expect(phraseLang(['or-IN'])).toBe('od')

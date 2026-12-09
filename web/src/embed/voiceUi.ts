@@ -1,12 +1,13 @@
-// The "voice recognition" screen inside Sathi's card: consent, five sentences read aloud and repeated, and delete.
-// Recordings are turned into numbers on this device and thrown away; only the numbers are kept, in this browser.
+// The "voice recognition" screen inside Sathi's card: consent, a name, five sentences read aloud, and rename or delete.
+// Recordings are turned into numbers on this device and thrown away; only the numbers (and the name given) are kept, in this browser.
 import { el } from '../dom.ts'
+import { icon } from '../icons.ts'
 import type { Lang } from '../journey.ts'
 import { record } from './cloud.ts'
 import { phraseLang, PHRASES } from './phrases.ts'
 import type { PhraseLang } from './phrases.ts'
 import { WORDS } from './strings.ts'
-import { keepVoices, MAX_VOICES, print, RATE, savedVoices, voiced } from './voiceMatch.ts'
+import { cleanName, enoughSpeech, keepVoices, MAX_VOICES, MIN_CLIP_SECONDS, oddOne, print, RATE, removeVoice, renameVoice, savedVoices, voiced } from './voiceMatch.ts'
 
 export type Embed = (speech: Float32Array) => Promise<Float32Array>
 
@@ -22,7 +23,7 @@ export async function samplesOf(audio: Blob): Promise<Float32Array> {
   }
 }
 
-export function voiceScreen(options: { who: string; lang: () => Lang; model: () => Promise<Embed>; read: (text: string, lang: PhraseLang) => Promise<unknown>; done: () => void }) {
+export function voiceScreen(options: { who: string; lang: () => Lang; model: () => Promise<Embed>; read: (text: string, lang: PhraseLang) => Promise<unknown>; done: () => void; name?: () => string }) {
   const box = el('div', { className: 'voice', hidden: true })
   let run = 0
   let stop = () => {}
@@ -44,8 +45,12 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
     run++
     stop()
     const voices = savedVoices(options.who)
-    const rows = voices.map((_, i) => el('div', { className: 'choices' }, el('span', { textContent: w('voiceName').replace('{n}', String(i + 1)) }),
-      button(w('voiceDelete'), () => (keepVoices(options.who, voices.filter((__, j) => j !== i)), home()))))
+    const rows = voices.map((voice, i) => {
+      const name = el('input', { type: 'text', maxLength: 30, autocomplete: 'off', value: voice.name || w('voiceName').replace('{n}', String(i + 1)), ariaLabel: w('voiceNameLabel') })
+      return el('div', { className: 'choices' }, name,
+        button(w('voiceSave'), () => (renameVoice(options.who, i, name.value) ? home(w('voiceRenamed')) : home(w('voiceNameNeeded')))),
+        button(w('voiceDelete'), () => (removeVoice(options.who, i), home())))
+    })
     const device = phraseLang(navigator.languages)
     const language = el('select', { ariaLabel: w('voiceLang') }, ...Object.entries(NAMES).map(([value, textContent]) => el('option', { value, textContent, selected: value === device })))
     box.replaceChildren(
@@ -53,14 +58,32 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
       el('p', { textContent: w('voiceWhy') }),
       el('p', { role: 'status', textContent: message }),
       ...rows,
-      ...(voices.length < MAX_VOICES ? [el('label', { textContent: w('voiceLang') }, language), el('div', { className: 'choices' }, button(w('voiceStart'), () => void enrol(language.value as PhraseLang)))] : []),
+      ...(voices.length < MAX_VOICES ? [el('label', { textContent: w('voiceLang') }, language), el('div', { className: 'choices' }, button(w('voiceStart'), () => askName(language.value as PhraseLang)))] : []),
       el('div', { className: 'choices' }, button(w('close'), close)),
     )
   }
 
-  async function enrol(lang: PhraseLang) {
+  /** The name step: Sathi needs to know who is speaking. One sentence will say it. */
+  function askName(lang: PhraseLang) {
     const mine = ++run
-    const clips: Float32Array[] = []
+    const note = el('p', { role: 'status' })
+    const name = el('input', { type: 'text', maxLength: 30, autocomplete: 'off', value: cleanName(options.name?.() ?? ''), ariaLabel: w('voiceNameLabel') })
+    const go = () => {
+      const typed = cleanName(name.value)
+      if (!typed) return void (note.textContent = w('voiceNameNeeded'))
+      if (mine === run) void enrol(lang, typed)
+    }
+    name.onkeydown = (event) => event.key === 'Enter' && go()
+    box.replaceChildren(el('p', { textContent: w('voiceNameAsk') }), el('label', { textContent: w('voiceNameLabel') }, name), note, el('div', { className: 'choices' }, button(w('voiceContinue'), go), button(w('close'), close)))
+    name.focus()
+  }
+
+  async function enrol(lang: PhraseLang, who: string) {
+    const mine = ++run
+    const total = PHRASES[lang].length
+    // One slot per sentence, so a sentence that has to be said again is only that one.
+    const clips: (Float32Array | undefined)[] = new Array(total).fill(undefined)
+    const vectors: (Float32Array | undefined)[] = new Array(total).fill(undefined)
     const status = el('p', { role: 'status', textContent: w('voiceWorking') })
     box.replaceChildren(status, el('div', { className: 'choices' }, button(w('close'), close)))
     let embed: Embed
@@ -69,36 +92,48 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
     } catch {
       return mine === run ? home(w('voiceFail')) : undefined
     }
+    const forget = (i: number) => ((clips[i] = vectors[i] = undefined), i)
     const ask = (message = '') => {
       if (mine !== run) return
-      const text = PHRASES[lang][clips.length]
+      const at = clips.findIndex((c) => !c)
+      const text = PHRASES[lang][at].replace('{name}', who)
       const note = el('p', { role: 'status', textContent: message })
       const listen = button(w('voiceListen'), () => void options.read(text, lang).catch(() => (note.textContent = w('voiceFail'))))
-      const speak = button(w('voiceRecord'), async () => {
+      const speak = el('button', { type: 'button', className: 'round mic', ariaLabel: w('voiceRecord'), title: w('voiceRecord') }, icon('mic'))
+      speak.onclick = async () => {
         speak.disabled = listen.disabled = true
-        const recording = record(() => (note.textContent = w('voiceRecording')))
+        const recording = record(() => (speak.setAttribute('aria-pressed', 'true'), (note.textContent = w('voiceRecording'))))
         stop = recording.cancel
         try {
           const audio = await recording.done
           if (mine !== run) return
+          speak.removeAttribute('aria-pressed')
           const speech = audio && voiced(await samplesOf(audio))
-          if (!speech || speech.length < RATE) return ask(w('voiceAgain'))
-          clips.push(speech)
-          if (clips.length < PHRASES[lang].length) return ask()
-          box.replaceChildren(el('p', { role: 'status', textContent: w('voiceWorking') }))
-          const vectors = []
-          for (const clip of clips) vectors.push(await embed(clip))
+          if (!speech || !speech.length) return ask(w('voiceAgain'))
+          if (speech.length < MIN_CLIP_SECONDS * RATE) return ask(w('voiceShort'))
+          note.textContent = w('voiceWorking')
+          const vector = await embed(speech)
           if (mine !== run) return
-          home(keepVoices(options.who, [...savedVoices(options.who), print(vectors)]) ? w('voiceDone') : w('voiceFail'))
+          clips[at] = speech
+          vectors[at] = vector
+          // A sentence very unlike the others is probably someone else or noise: only that one is asked again.
+          const present = vectors.flatMap((v, i) => (v ? [i] : []))
+          const odd = oddOne(present.map((i) => vectors[i]!))
+          if (odd >= 0) return ask((forget(present[odd]), w('voiceOdd')))
+          if (clips.some((c) => !c)) return ask()
+          // All five heard, but not enough speech between them: the shortest is asked again.
+          if (!enoughSpeech(clips as Float32Array[])) return ask((forget(clips.reduce((low, c, i) => (c!.length < clips[low]!.length ? i : low), 0)), w('voiceMore')))
+          home(keepVoices(options.who, [...savedVoices(options.who), print(vectors as Float32Array[], who)]) ? w('voiceDone') : w('voiceFail'))
         } catch {
           if (mine === run) ask(w('voiceFail'))
         }
-      })
+      }
       box.replaceChildren(
-        el('p', { className: 'muted', textContent: w('voiceStep').replace('{n}', String(clips.length + 1)) }),
+        el('p', { className: 'muted', textContent: w('voiceStep').replace('{n}', String(at + 1)) }),
         el('p', { className: 'phrase', lang: lang === 'od' ? 'or' : lang, textContent: text }),
         note,
-        el('div', { className: 'choices' }, listen, speak, button(w('close'), close)),
+        el('div', { className: 'microw' }, speak),
+        el('div', { className: 'choices' }, listen, button(w('close'), close)),
       )
     }
     ask()

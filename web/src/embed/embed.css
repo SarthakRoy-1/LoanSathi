@@ -118,10 +118,17 @@ input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 
 .voice { margin-top: 12px; max-height: 60vh; overflow-y: auto; font-size: .9rem; line-height: 1.5; }
 .voice p { margin: 0 0 8px; }
 .voice .phrase { font-size: 1.2rem; font-weight: 600; line-height: 1.6; }
-.voice select { display: block; width: 100%; min-height: 44px; margin-top: 4px; border-radius: 12px; background: var(--field); color: inherit; border: 1px solid var(--edge); font: inherit; padding: 0 12px; }
-.voice option { color: #111; }
+.voice select { display: block; width: 100%; min-height: 44px; margin-top: 4px; border-radius: 12px; background: #1f242b; color: #f4f6f8; color-scheme: dark; border: 1px solid var(--edge); font: inherit; padding: 0 12px; }
+.voice option { background: #1f242b; color: #f4f6f8; }
+.voice .microw { display: flex; justify-content: center; margin: 12px 0 4px; }
+.voice .mic { width: 64px; height: 64px; }
+.voice .mic .icon { width: 1.8em; height: 1.8em; }
+.voice .mic:disabled:not([aria-pressed='true']) { opacity: .5; cursor: default; }
+.voice label { display: block; margin-bottom: 4px; }
+.voice input { display: block; width: 100%; margin-top: 4px; }
+.voice .choices input { flex: 1; width: auto; min-width: 8rem; margin-top: 0; }
 .voice .choices span { align-self: center; }
-.panel.enrolling .log, .panel.enrolling .heard, .panel.enrolling .caption, .panel.enrolling .choices:not(.voice .choices), .panel.enrolling form { display: none !important; }
+.panel.enrolling .note, .panel.enrolling .log, .panel.enrolling .heard, .panel.enrolling .caption, .panel.enrolling .choices:not(.voice .choices), .panel.enrolling form { display: none !important; }
 
 @keyframes pulse { 50% { transform: scale(1.35); opacity: .65; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.985); } }

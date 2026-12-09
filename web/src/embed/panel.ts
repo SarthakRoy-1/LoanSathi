@@ -14,7 +14,7 @@ import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchB
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
-import { savedVoices, watcher } from './voiceMatch.ts'
+import { removeVoice, renameVoice, savedVoices, watcher } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
 import { greeting, GREETINGS, sectionLine, TOUR, WORDS } from './strings.ts'
@@ -251,15 +251,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const check = watcher(async (speech) => (await model())(speech), () => savedVoices(who!.key))
   let checking: Promise<unknown> = Promise.resolve()
   let welcome = false
+  /** Who the voice was recognised as, when the customer named that voice. */
+  let welcomeAs = ''
   let welcomed = false
   let stranger = false
   /** True once the bank has already re-checked this customer in this tab. */
   const passed = () => { try { return sessionStorage.getItem(passedKey) === '1' } catch { return false } }
   function listenFor(audio: Blob) {
     if (!recognises() || !savedVoices(who!.key).length || passed()) return
-    checking = samplesOf(audio).then(check).then((verdict) => {
-      if (verdict === 'match' && !welcomed) welcome = welcomed = true
-      if (verdict === 'challenge') void challenge()
+    checking = samplesOf(audio).then(check).then(({ result, who: heardAs }) => {
+      if (result === 'match' && !welcomed) (welcome = welcomed = true), (welcomeAs = heardAs?.name ?? '')
+      if (result === 'challenge') void challenge()
     }).catch(() => { note.textContent = WORDS.voiceFail[lang] })
   }
   /** An unknown voice: Sathi stops acting and asks the bank to check. The bank shows its own sign-in; Sathi never takes an MPIN or password. */
@@ -279,17 +281,19 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     who: who?.key ?? '', lang: () => lang, model,
     read: (text, code) => (cloud ? cloudSpeak(cloud, text, code, chooses ? voice : undefined) : Promise.reject(new Error('no voice'))),
     done: () => panel.classList.remove('enrolling'),
+    name: () => who?.name.split(/\s+/)[0] ?? '',
   })
   choices.after(voices.box)
-  voiceButton.onclick = () => {
-    if (!voices.box.hidden) return voices.close()
+  const openVoices = () => {
     interrupt()
     micOn = false
     clearChoices()
     light(null)
+    note.textContent = ''
     panel.classList.add('enrolling')
     voices.open()
   }
+  voiceButton.onclick = () => (voices.box.hidden ? openVoices() : voices.close())
 
   function setView(next: View) {
     view = next
@@ -334,7 +338,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const call = callName()
     if (welcome) {
       welcome = false
-      text = `${WORDS.welcomeBack[lang]} ${text}`
+      // Greeted by the name given to the voice that was recognised; a voice saved before names existed is greeted as the customer.
+      text = `${WORDS.welcomeBack[lang].replace('{name}', welcomeAs || '{name}')} ${text}`
     }
     // A line written with a name still reads naturally without one.
     text = text.replace(/\{name\}[,!]? */g, (hit) => (call ? hit.replace('{name}', call) : '')).replace(/ +\{name\}/g, call ? ` ${call}` : '').replace(/ +([,!.?।])/g, '$1').replace(/^[,!] */, '')
@@ -776,6 +781,19 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)) } catch { /* kept until the page closes */ }
         host.dataset.side = (prefs.side || baseSide) === 'left' ? 'left' : 'right'
         if (!prefs.speak) halt()
+        return true
+      },
+    },
+    /** The voices Sathi knows on this device, for the bank's settings page. A name can be changed or a voice deleted; adding one opens Sathi's own voice screen. */
+    prints: {
+      available: () => recognises(),
+      list: () => savedVoices(who?.key ?? '').map((p, i) => ({ name: p.name || WORDS.voiceName[lang].replace('{n}', String(i + 1)) })),
+      rename: (index: number, next: string) => renameVoice(who?.key ?? '', index, next),
+      remove: (index: number) => removeVoice(who?.key ?? '', index),
+      enrol: () => {
+        if (!recognises()) return false
+        if (!open) setOpen(true, false)
+        openVoices()
         return true
       },
     },
