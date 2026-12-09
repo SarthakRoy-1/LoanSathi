@@ -5,7 +5,7 @@ import { LANGS, isSiteSelector } from '../journey.ts'
 import type { Lang, Pack, Settings, SiteForm } from '../journey.ts'
 import { el } from '../dom.ts'
 import { icon } from '../icons.ts'
-import { canListen, listen, speak, stopSpeaking } from '../sathi/speech.ts'
+import { canListen, forVoice, listen, speak, stopSpeaking } from '../sathi/speech.ts'
 import type { Box } from './fill.ts'
 import { startForm } from './forms.ts'
 import type { Flow, Turn } from './forms.ts'
@@ -239,7 +239,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let spoken: boolean
     if (cloud && cloudVoice && VOICED.includes(tongue)) {
       try {
-        await cloudSpeak(cloud, text, tongue, chooses ? voice : undefined)
+        await cloudSpeak(cloud, forVoice(text, tongue), tongue, chooses ? voice : undefined)
         spoken = true
       } catch {
         if (mine !== turn) return

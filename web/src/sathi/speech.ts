@@ -121,6 +121,15 @@ const quality = (voice: SpeechSynthesisVoice, lang: string) =>
   (voice.lang.replace('_', '-') === localeOf(lang) ? 4 : 0)
   + (/premium/i.test(voice.name) ? 3 : /enhanced|natural|neural|online|google/i.test(voice.name) ? 2 : 0)
 
+// The name is said as the Indian word साथी (saa-thee, a soft dental "th"), not as English "Sath-ee". Each voice gets the name in
+// its own script, because a voice reads its own script with its own natural sounds; only the screen text keeps "Sathi".
+const SAATHI: Record<string, string> = {
+  hi: 'साथी', mr: 'साथी', ne: 'साथी', en: 'Saathi', bn: 'সাথী', as: 'সাথী', gu: 'સાથી', pa: 'ਸਾਥੀ', od: 'ସାଥୀ',
+  kn: 'ಸಾಥಿ', te: 'సాథి', ml: 'സാഥി', ta: 'சாத்தி', ur: 'ساتھی',
+}
+/** The text as it is to be spoken: the default name Sathi (in Latin letters or Devanagari) respelled for the voice's language. */
+export const forVoice = (text: string, lang: string) => (SAATHI[lang] ? text.replace(/\bsathi\b|साथी/gi, SAATHI[lang]) : text)
+
 let latest = 0 // Changes when speech is replaced or stopped, so a late one stays silent.
 
 /** Speaks the text in a language (hi, en, or another short code such as ur). Resolves false when this device has no voice for it. */
@@ -128,6 +137,7 @@ export async function speak(text: string, lang: string): Promise<boolean> {
   const synth = window.speechSynthesis
   if (!synth) return false
   synth.cancel()
+  text = forVoice(text, lang)
   const mine = ++latest
   let found = voicesFor(synth, lang)
   // Waited for only when needed: iPhones may stay silent unless speech starts inside the tap itself.

@@ -171,3 +171,15 @@ describe('decimals in a spoken or typed amount', () => {
     expect(parseAmount('100')).toBe(100)
   })
 })
+
+describe('the name Sathi is respelled for the voice', () => {
+  it('says साथी in each language own script, and changes nothing else', async () => {
+    const { forVoice } = await import('../web/src/sathi/speech.ts')
+    expect(forVoice('Hello, I am Sathi.', 'hi')).toBe('Hello, I am साथी.')
+    expect(forVoice('Hello, I am Sathi.', 'en')).toBe('Hello, I am Saathi.')
+    expect(forVoice('Sathi ಹೇಳಿ', 'kn')).toBe('ಸಾಥಿ ಹೇಳಿ')
+    expect(forVoice('Sathi ப', 'ta')).toContain('சாத்தி')
+    expect(forVoice('Sathi', 'xx')).toBe('Sathi')
+    expect(forVoice('Mathisha', 'hi')).toBe('Mathisha')
+  })
+})
