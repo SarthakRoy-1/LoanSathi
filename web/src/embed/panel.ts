@@ -14,7 +14,7 @@ import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchB
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
-import { removeVoice, renameVoice, savedVoices, watcher } from './voiceMatch.ts'
+import { MAX_VOICES, removeVoice, renameVoice, savedVoices, watcher } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
 import { greeting, GREETINGS, sectionLine, TOUR, WORDS } from './strings.ts'
@@ -280,7 +280,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const voices = voiceScreen({
     who: who?.key ?? '', lang: () => lang, model,
     read: (text, code) => (cloud ? cloudSpeak(cloud, text, code, chooses ? voice : undefined) : Promise.reject(new Error('no voice'))),
-    done: () => panel.classList.remove('enrolling'),
+    // The bank's settings page lists the voices; it redraws when the voice screen closes.
+    done: () => (panel.classList.remove('enrolling'), dispatchEvent(new Event('sathi-voices'))),
     name: () => who?.name.split(/\s+/)[0] ?? '',
   })
   choices.after(voices.box)
@@ -787,6 +788,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     /** The voices Sathi knows on this device, for the bank's settings page. A name can be changed or a voice deleted; adding one opens Sathi's own voice screen. */
     prints: {
       available: () => recognises(),
+      max: MAX_VOICES,
       list: () => savedVoices(who?.key ?? '').map((p, i) => ({ name: p.name || WORDS.voiceName[lang].replace('{n}', String(i + 1)) })),
       rename: (index: number, next: string) => renameVoice(who?.key ?? '', index, next),
       remove: (index: number) => removeVoice(who?.key ?? '', index),
