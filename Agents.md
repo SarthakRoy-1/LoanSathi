@@ -26,6 +26,7 @@ After each task, update Memory.md.
 | Web Speech API | Keyless speech |
 | `@libsql/client` (exact version pinned; owner's choice, 2026-12-07; the `/web` build, pure JS over HTTP) | Turso, the hosted database when Sathi runs on Vercel. With no `TURSO_DATABASE_URL`, Node's built-in SQLite file is used instead and nothing here is loaded |
 | Vercel (owner's choice, 2026-12-07) | Host: static files from `dist/` plus one serverless function in `api/` |
+| `@huggingface/transformers` 4.3.2 (owner's choice, 2026-12-10; dev dependency, built into `dist/voice/`) with the WeSpeaker ResNet34-LM model (CC BY 4.0, in `web/public/voice/`) | On-device voice recognition, loaded only for a customer who set it up |
 | Vitest | Tests |
 | Google Material Symbols (fonts.google.com/icons, Apache 2.0), path data inlined in `icons.ts` and `adminIcons.ts`; every icon comes from there (owner's decision, 2026-12-07; the earlier Phosphor icons are gone) | Icons and pictures |
 
