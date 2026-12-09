@@ -18,6 +18,8 @@ import { WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
+/** The card is small; minimised it is only the round button (Sathi keeps talking and listening); expanded it is a tall panel on the right with the whole conversation. */
+type View = 'card' | 'min' | 'max'
 
 const ASIDE = /\?$|^(?:what|how|why|when|where|who|which|can|could|do|does|is|are|will|should|kya|kaise|kyun|kab|kahan|kaun|क्या|कैसे|क्यों|कब|कहाँ|कौन)(?!\p{L})/iu
 
@@ -59,6 +61,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     } } })
   }
   let open = false
+  let view: View = 'card'
   let micOn = false
   let state: State = 'ready'
   let turn = 0 // Changes whenever pending speech or listening must be ignored.
@@ -122,7 +125,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const status = el('span', { className: 'status', role: 'status' })
   const dot = el('span', { className: 'dot' })
   dot.setAttribute('aria-hidden', 'true')
-  const close = el('button', { type: 'button', className: 'round' }, icon('close'))
+  const close = el('button', { type: 'button', className: 'round tiny' }, icon('close'))
+  const minimise = el('button', { type: 'button', className: 'round tiny' }, icon('minimize'))
+  const resize = el('button', { type: 'button', className: 'round tiny' }, icon('expand'))
+  const log = el('div', { className: 'log' })
   const languages = el('div', { className: 'languages' })
   const heard = el('p', { className: 'heard' })
   const caption = el('p', { className: 'caption' })
@@ -134,8 +140,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const send = el('button', { type: 'submit', className: 'round' }, icon('send'))
   const mic = el('button', { type: 'button', className: 'round mic' }, icon('mic'))
   const panel = el('section', { className: 'panel', hidden: true },
-    el('div', { className: 'head' }, dot, title, status, close),
-    heard, caption, note, choices,
+    el('div', { className: 'head' }, dot, title, status, minimise, resize, close),
+    log, heard, caption, note, choices,
     el('form', {}, input, send, mic), privacy)
   panel.setAttribute('role', 'dialog')
   // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
@@ -146,6 +152,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** The card sits at the bottom; when the lit element would be behind it, the card moves to the top, and back when it would be behind it there. */
   const keepClear = (box: DOMRect) => {
     if (panel.hidden || host.hasAttribute('data-placed')) return
+    // The tall panel stays on the right; if the lit element would sit behind it, it goes back to the small card so the customer can see what is lit.
+    if (view === 'max') return void (box.right > innerWidth - panel.offsetWidth - 8 && setView('card'))
     const height = Math.min(panel.offsetHeight, innerHeight * 0.8)
     const lift = parseFloat(host.style.getPropertyValue('--lift')) || 0
     const hits = (top: number, bottom: number) => box.bottom > top - 8 && box.top < bottom + 8
@@ -189,11 +197,32 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!following) follow()
   }
 
+  /** The whole conversation, shown in the tall panel. Made with textContent only, kept in memory, and cleared when the card is closed. */
+  function addLog(who: 'me' | 'sathi', text: string) {
+    if (!text) return
+    log.append(el('p', { className: `msg ${who}`, textContent: text }))
+    while (log.childElementCount > 60) log.firstElementChild!.remove()
+    log.scrollTop = log.scrollHeight
+  }
+  function setView(next: View) {
+    view = next
+    host.dataset.view = next
+    panel.hidden = !open || next === 'min'
+    fab.hidden = open && next !== 'min'
+    resize.replaceChildren(icon(next === 'max' ? 'collapse' : 'expand'))
+    relabel()
+    if (next !== 'min' && open) {
+      log.scrollTop = log.scrollHeight
+      input.focus()
+    }
+  }
+
   function setState(next: State) {
     state = next
     status.textContent = t(next)
     mic.setAttribute('aria-pressed', String(micOn))
     panel.dataset.state = next
+    host.dataset.state = next
   }
   function halt() {
     turn++
@@ -228,6 +257,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       text = done?.replace(/\s*\|\s*$/, '।') ?? text
     }
     caption.textContent = text
+    addLog('sathi', text)
     if (!settings.voice) return setState('ready')
     setState('speaking')
     // The customer may talk over Sathi: its voice stops, the rest of what it was going to say is dropped, and it listens.
@@ -261,6 +291,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (end) flow = null
     if (!settings.voice) {
       caption.textContent = steps.map((step) => step.say).join(' ')
+      addLog('sathi', caption.textContent)
       const [last] = steps.filter((step) => step.light).slice(-1)
       light(last ? await waitFor(last.light!) : null, last?.mine)
       return setState('ready')
@@ -363,7 +394,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (flow) {
       adapt(spokenIn(text))
       await warmLabels()
-      heard.textContent = `${tl('heard')}: ${isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text}`
+      const said = isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text
+      heard.textContent = `${tl('heard')}: ${said}`
+      addLog('me', said)
       // A question or a long ramble in the middle of a form: answer it if it is one the bank has answered, then ask the same question again.
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
@@ -379,7 +412,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const reply = smart ?? siteAsk(pack, lang, text, helpline, currentPage(site.pages))
     // Digits are hidden when a secret was named, in case someone read out an OTP.
     await warmLabels()
-    heard.textContent = `${tl('heard')}: ${reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text}`
+    const said = reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text
+    heard.textContent = `${tl('heard')}: ${said}`
+    addLog('me', said)
     // The reply says to choose, so there is something to choose: the first pages as large buttons, shown while Sathi says it.
     if (!reply) showChoices()
     await act(reply ?? { kind: 'say', say: `${t('noMatch')} ${t('helpline')}: ${helpline}` })
@@ -420,6 +455,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     fab.replaceChildren(icon('mic'), el('span', { textContent: name() }))
     fab.setAttribute('aria-label', `${t('sathiOpen')}`)
     close.setAttribute('aria-label', WORDS.close[lang])
+    minimise.setAttribute('aria-label', WORDS.minimise[lang])
+    minimise.title = WORDS.minimise[lang]
+    resize.setAttribute('aria-label', view === 'max' ? WORDS.restore[lang] : WORDS.maximise[lang])
+    resize.title = view === 'max' ? WORDS.restore[lang] : WORDS.maximise[lang]
     mic.setAttribute('aria-label', t('mic'))
     mic.hidden = !canMic()
     send.setAttribute('aria-label', t('send'))
@@ -448,6 +487,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     flow?.cancel()
     flow = null
     open = next
+    view = 'card'
+    host.dataset.view = 'card'
+    resize.replaceChildren(icon('expand'))
+    log.replaceChildren()
     // The card starts in the language the bank's page is showing.
     const pageLang = document.documentElement.lang.toLowerCase().slice(0, 2)
     if (next && (LANGS as readonly string[]).includes(pageLang)) lang = tongue = pageLang as Lang
@@ -471,8 +514,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (greet) void say(`${t('greeting')} ${t('bvHint')}`)
   }
 
-  fab.onclick = () => setOpen(true)
+  // A minimised Sathi is still open: its button brings the card back as it was, without a new greeting.
+  fab.onclick = () => (open && view === 'min' ? setView('card') : setOpen(true))
   close.onclick = () => setOpen(false)
+  minimise.onclick = () => setView('min')
+  resize.onclick = () => setView(view === 'max' ? 'card' : 'max')
   panel.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false))
   mic.onclick = () => {
     // A tap while Sathi talks cuts it off and listens, instead of switching the mic off.

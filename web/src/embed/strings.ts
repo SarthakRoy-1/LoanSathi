@@ -17,6 +17,9 @@ export const WORDS = {
   },
   notTranslated: { hi: 'अभी इसका अनुवाद नहीं हो पाया, इसलिए जवाब अंग्रेज़ी में है।', en: "I couldn't translate that just now, so here it is in English." },
   close: { hi: 'बंद करें', en: 'Close' },
+  minimise: { hi: 'छोटा करें', en: 'Minimise' },
+  maximise: { hi: 'बड़ा करें, साइड पैनल में खोलें', en: 'Expand to a side panel' },
+  restore: { hi: 'वापस छोटा करें', en: 'Restore' },
   noSecrets: { hi: 'कृपया अपना OTP या निजी जानकारी बोलकर न बताएँ।', en: "Please don't say your OTP or share private information aloud." },
 } satisfies Record<string, Text>
 
