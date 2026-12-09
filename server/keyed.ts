@@ -38,7 +38,7 @@ export const MAX_AUDIO = 1_000_000
 export const MAX_SAY = 1000
 export const MAX_ASK = 300
 const TIMEOUT_MS = 8000
-const DEFAULT_MODEL = 'minimax/minimax-m4'
+const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5'
 
 export type Failure = { error: 'unavailable' | 'failed' | 'timeout' }
 type Fetch = typeof fetch
