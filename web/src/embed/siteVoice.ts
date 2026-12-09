@@ -9,10 +9,15 @@ export type SiteReply =
   | { kind: 'say'; say: string; secret?: boolean; native?: Record<string, string> }
   /** Start the walkthrough. */
   | { kind: 'tour' }
+  /** Say Sathi's last reply again. */
+  | { kind: 'repeat' }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
   | { kind: 'form'; page: SitePage; form: SiteForm }
+
+/** "Helpline: 1800..." for a label; a bank whose label is already a sentence ("...not a real number.") gets just the helpline text, not a doubled one with a stray ": ". */
+export const helplineLine = (label: string, helpline: string) => (/[.!?।]\s*$/.test(label.trim()) ? helpline : `${label}: ${helpline}`)
 
 /** Fills {name} places in a text from the pack. */
 export const fill = (text: string, words: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, name) => words[name] ?? '')
@@ -68,6 +73,14 @@ const SMALL_TALK: [Chat, RegExp][] = [
   ['bye', /^(?:ok(?:ay)? )?(?:bye|goodbye|bye bye|see you|अलविदा|बाय)(?: (?:sathi|साथी))?$/],
 ]
 const chat = (key: Chat, lang: Lang): SiteReply => ({ kind: 'say', say: CHAT[key][lang] })
+// Asking to hear the last reply again ("can you please repeat", "phir se bolo"). Only when it is the whole sentence.
+const REPEAT_LEAD = /^(?:(?:ok(?:ay)?|sathi|साथी|please|प्लीज़?|कृपया|जी|hmm|sorry)\s+)*(?:(?:can|could|would|will) you\s+)?(?:(?:please|kindly|प्लीज़?|कृपया|zara|ज़रा|जरा)\s+)*/
+const REPEAT_TAIL = /(?:\s+(?:please|plz|sathi|साथी|जी|ji|प्लीज़?|कृपया))+$/
+const REPEAT_CORE = /^(?:repeat(?: (?:that|it|this|again|once more|one more time))?|repeat karo|repeat kijiye|(?:say|tell) (?:that |it |this )?(?:again|once more|one more time)|(?:say|tell) it once more|(?:once|one) more(?: time)?|once again|again|come again|pardon(?: me)?|what did you say|what was that|what did you just say|(?:i )?(?:did not|didn t|couldn t|could not) (?:get|catch|hear) (?:that|it)|(?:phir|fir) se(?: (?:bolo|boliye|boliyega|kaho|kahiye|batao|bataiye|bataiyega|sunao|suniye))?|dobara(?: (?:bolo|boliye|boliyega|kaho|kahiye|batao|bataiye|sunao|suniye))?|dubara(?: (?:bolo|boliye|kaho|batao))?|ek baar (?:phir|fir) se(?: (?:bolo|boliye|kaho|batao))?|kya kaha|kya bola|दोबारा(?: (?:बोलो|बोलिए|बोलिएगा|कहो|कहिए|बताओ|बताइए|सुनाओ|सुनाइए))?|दुबारा(?: (?:बोलो|बोलिए|कहो|बताओ))?|(?:फिर|फ़िर) से(?: (?:बोलो|बोलिए|बोलिएगा|कहो|कहिए|बताओ|बताइए|सुनाओ|सुनाइए))?|एक बार (?:फिर|फ़िर) से(?: (?:बोलो|बोलिए|कहो|बताओ))?|एक बार और(?: (?:बोलो|बोलिए|कहो|बताओ))?|क्या कहा|क्या बोला|रिपीट(?: (?:करो|करिए|कीजिए|कीजिये))?)$/
+export const asksRepeat = (text: string): boolean => {
+  const said = text.toLowerCase().replace(/[.,!?।'’]/g, ' ').replace(/\s+/g, ' ').trim()
+  return REPEAT_CORE.test(said.replace(REPEAT_LEAD, '').replace(REPEAT_TAIL, ''))
+}
 export const smallTalk = (text: string): Chat | null => {
   const said = text.toLowerCase().replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim()
   return SMALL_TALK.find(([, words]) => words.test(said))?.[0] ?? null
@@ -81,7 +94,7 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
   if (intent === 'around' && pack.site) return around(pack, lang, here)
   const asked = intent.startsWith('faq:') ? pack.site?.faq?.find((q) => q.id === intent.slice(4)) : undefined
   if (asked) return { kind: 'say', say: asked.answer[lang], native: asked.answers }
-  if (intent === 'help') return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
+  if (intent === 'help') return { kind: 'say', say: helplineLine(pack.ui.helpline[lang], helpline) }
   return nearest(pack, replyFor(pack, intent), here)
 }
 
@@ -91,12 +104,13 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   const site = pack.site
   if (!said || !site) return null
   if (score(said, pack.bankVoice.secret)) return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
+  if (asksRepeat(text)) return { kind: 'repeat' }
   const talk = smallTalk(text)
   if (talk) return chat(talk, lang)
   if (score(said, TOUR_CUES)) return { kind: 'tour' }
   if (score(said, AROUND_CUES)) return around(pack, lang, here)
   if (score(said, ABOUT_CUES)) return about(pack, lang)
-  if (score(said, pack.commands.help)) return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
+  if (score(said, pack.commands.help)) return { kind: 'say', say: helplineLine(pack.ui.helpline[lang], helpline) }
 
   const page = (id: string) => site.pages.find((p) => p.id === id)!
   const forms = site.forms ?? []
@@ -121,7 +135,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
 
 /** A short name for a reply that needs a page, so it can be carried across a page load. Holds no speech. */
 export const keyOf = (reply: SiteReply) =>
-  reply.kind === 'say' || reply.kind === 'tour' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
+  reply.kind === 'say' || reply.kind === 'tour' || reply.kind === 'repeat' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
 
 export function replyFor(pack: Pack, key: string): SiteReply | null {
   const site = pack.site

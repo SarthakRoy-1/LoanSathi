@@ -5,15 +5,15 @@ import { LANGS, isSiteSelector } from '../journey.ts'
 import type { Lang, Pack, Settings, SiteForm } from '../journey.ts'
 import { el } from '../dom.ts'
 import { icon } from '../icons.ts'
-import { canListen, forVoice, listen, speak, stopSpeaking } from '../sathi/speech.ts'
+import { canListen, forVoice, isIOS, listen, primeSpeech, speak, stopSpeaking } from '../sathi/speech.ts'
 import type { Box } from './fill.ts'
 import { startForm } from './forms.ts'
 import type { Flow, Turn } from './forms.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
-import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
+import { cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
-import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
+import { asksRepeat, fill, helplineLine, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
 import { MAX_VOICES, removeVoice, renameVoice, savedVoices, watcher } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
@@ -337,7 +337,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   /** What Sathi calls this customer: their own choice, else their first name when they want to be greeted by it. */
   const callName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
+  /** What Sathi last said (before translation), for "can you repeat". */
+  let lastSaid = ''
   async function say(text: string, listenAfter = true, onStart?: () => void) {
+    lastSaid = text
     const call = callName()
     if (welcome) {
       welcome = false
@@ -366,9 +369,15 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     setState('speaking')
     // The customer may talk over Sathi: its voice stops, the rest of what it was going to say is dropped, and it listens.
     let barged = false
-    const stopWatching = micOn && navigator.mediaDevices?.getUserMedia !== undefined
+    // Not on iOS: an open microphone there switches the phone to the quiet earpiece and Sathi cannot be heard.
+    const stopWatching = micOn && !isIOS() && navigator.mediaDevices?.getUserMedia !== undefined
       ? watchBargeIn(() => ((barged = true), run++, stopCloudSpeech(), stopSpeaking()))
       : () => {}
+    // iOS needs a moment after the recogniser or recorder closes before it plays at full volume again.
+    if (isIOS()) {
+      await new Promise((r) => setTimeout(r, 300))
+      if (mine !== turn) return
+    }
     // Sarvam's voice speaks 11 languages; for the others (Urdu, Nepali, Assamese ...) the device's own voice is used when it has one.
     let spoken: boolean
     if (cloud && cloudVoice && VOICED.includes(tongue)) {
@@ -466,6 +475,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function act(reply: SiteReply, arrived = false) {
     light(null)
     if (reply.kind === 'tour') return tour()
+    if (reply.kind === 'repeat') return say(lastSaid || t('bvHint'))
     if (reply.kind === 'say') {
       // The bank's own wording in the customer's language, when it wrote one, is used instead of a translation.
       if (reply.native?.[tongue]) translations.set(`${tongue}|${reply.say}`, reply.native[tongue])
@@ -512,6 +522,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       heard.textContent = `${tl('heard')}: ${said}`
       addLog('me', said)
       // A question or a long ramble in the middle of a form: answer it if it is one the bank has answered, then ask the same question again.
+      if (asksRepeat(text)) return play(flow.repeat())
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       return play(flow.hear(text))
@@ -536,7 +547,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!reply) showChoices()
     misses = reply ? 0 : misses + 1
     // The helpline is always on screen for something Sathi does not know; it is not read out each time.
-    if (!reply) note.textContent = `${t('helpline')}: ${helplineOf(lang)}`
+    if (!reply) note.textContent = helplineLine(t('helpline'), helplineOf(lang))
     await act(reply ?? { kind: 'say', say: (misses > 1 ? WORDS.missAgain : WORDS.miss)[lang] })
   }
 
@@ -724,6 +735,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
 
   // A minimised Sathi is still open: its button brings the card back as it was, without a new greeting.
+  // The first tap unlocks sound on iOS (see primeSpeech and primeAudio); clicks inside the card count, e.g. the tour's start button.
+  host.addEventListener('click', () => (primeSpeech(), primeAudio()), true)
   fab.onclick = () => (open && view === 'min' ? setView('card') : setOpen(true))
   close.onclick = () => setOpen(false)
   minimise.onclick = () => setView('min')

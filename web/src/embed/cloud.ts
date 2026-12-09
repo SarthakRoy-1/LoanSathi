@@ -3,6 +3,7 @@
 // Every call has a time limit and any error is thrown, so the panel can fall back to browser speech and its own matching.
 import { tokenSource } from './token.ts'
 import type { TokenSource } from './token.ts'
+import { isIOS } from '../sathi/speech.ts'
 
 export const TIMEOUT_MS = 8000
 /** The languages Sarvam's voice can speak, besides Hindi and English which browsers speak too. */
@@ -181,6 +182,19 @@ export function cloudListen(cloud: Cloud, lang: string, onText: (text: string) =
 }
 
 const spoken = new Map<string, Blob>()
+/** One element for all of Sathi's voice: iOS lets only an element that was started inside a tap play later, after the clip has been fetched. */
+let shared: HTMLAudioElement | undefined
+const player = () => (shared ??= new Audio())
+let unlocked = false
+// A silent 0.1 s clip (8-bit mono WAV).
+const SILENCE = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='
+/** Called inside a tap: plays the silent clip on the shared element so later playback is allowed. Only needed (and only done) on iOS. */
+export function primeAudio() {
+  if (unlocked || !isIOS()) return
+  unlocked = true
+  player().src = SILENCE
+  player().play().catch(() => (unlocked = false))
+}
 let playing: { audio: HTMLAudioElement; url: string; finish: () => void } | null = null
 
 export function stopCloudSpeech() {
@@ -200,7 +214,8 @@ export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice
     spoken.set(key, clip)
   }
   const url = URL.createObjectURL(clip)
-  const audio = new Audio(url)
+  const audio = player()
+  audio.src = url
   await new Promise<void>((resolve, reject) => {
     const finish = () => {
       if (playing?.audio === audio) playing = null
@@ -209,7 +224,7 @@ export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice
     }
     playing = { audio, url, finish }
     audio.onended = finish
-    if (onStart) audio.onplaying = onStart
+    audio.onplaying = onStart ?? null
     audio.onerror = () => (URL.revokeObjectURL(url), reject(new Error('audio')))
     audio.play().catch((error) => (URL.revokeObjectURL(url), reject(error)))
   })

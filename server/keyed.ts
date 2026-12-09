@@ -109,7 +109,7 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
     async transcribe(audio: Buffer, type: string, lang: string): Promise<{ text: string; lang: string | null } | Failure> {
       if (!keys.sarvam) return { error: 'unavailable' }
       const form = new FormData()
-      form.set('file', new Blob([new Uint8Array(audio)], { type }), 'speech')
+      form.set('file', new Blob([new Uint8Array(audio)], { type }), `speech.${type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : type.includes('wav') ? 'wav' : 'webm'}`)
       form.set('model', 'saaras:v4')
       // "unknown" lets Sarvam work out the language, so a customer who switches between Hindi and English mid-conversation is still understood.
       form.set('language_code', 'unknown')

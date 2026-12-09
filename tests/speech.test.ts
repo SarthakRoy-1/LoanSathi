@@ -147,6 +147,19 @@ describe('speak', () => {
     vi.useRealTimers()
   })
 
+  it('gives up with false when speech never starts, so the card is not left on "Speaking"', async () => {
+    vi.useFakeTimers()
+    voices = [english]
+    const speakOnce = synth.speak
+    synth.speak = (u) => void spoken.push(u)
+    const done = speak('hello', 'en')
+    await vi.advanceTimersByTimeAsync(2600)
+    expect(await done).toBe(false)
+    synth.speak = speakOnce
+    spoken.length = 0
+    vi.useRealTimers()
+  })
+
   it('never reads Hindi in another language voice', async () => {
     voices = [english]
     expect(await speak('hello', 'hi')).toBe(false)
@@ -169,5 +182,17 @@ describe('speak', () => {
     announce()
     await done
     expect(spoken).toEqual([])
+  })
+})
+
+describe('iOS detection', () => {
+  it('knows iPhones and iPads that call themselves a Mac, not desktops or Android', async () => {
+    const { isIOS } = await import('../web/src/sathi/speech.ts')
+    const is = (userAgent: string, maxTouchPoints = 0, platform = '') => (vi.stubGlobal('navigator', { userAgent, maxTouchPoints, platform }), isIOS())
+    expect(is('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/130')).toBe(true)
+    expect(is('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605', 5, 'MacIntel')).toBe(true)
+    expect(is('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605', 0, 'MacIntel')).toBe(false)
+    expect(is('Mozilla/5.0 (Linux; Android 14) Chrome/130', 5, 'Linux armv8l')).toBe(false)
+    vi.unstubAllGlobals()
   })
 })

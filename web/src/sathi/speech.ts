@@ -130,6 +130,19 @@ const SAATHI: Record<string, string> = {
 /** The text as it is to be spoken: the default name Sathi (in Latin letters or Devanagari) respelled for the voice's language. */
 export const forVoice = (text: string, lang: string) => (SAATHI[lang] ? text.replace(/\bsathi\b|साथी/gi, SAATHI[lang]) : text)
 
+/** iPhone, iPad (also when it calls itself a Mac) and iPod: every browser there is WebKit, with its own rules for sound and the microphone. */
+export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || navigator.userAgent))
+
+/** On iOS speech is only allowed once something was spoken inside a tap; a silent one-space utterance in the first tap unlocks it for later. */
+let primed = false
+export function primeSpeech() {
+  if (primed || !isIOS() || !window.speechSynthesis) return
+  primed = true
+  const hush = new SpeechSynthesisUtterance(' ')
+  hush.volume = 0
+  window.speechSynthesis.speak(hush)
+}
+
 let latest = 0 // Changes when speech is replaced or stopped, so a late one stays silent.
 
 /** Speaks the text in a language (hi, en, or another short code such as ur). Resolves false when this device has no voice for it. */
@@ -158,9 +171,17 @@ export async function speak(text: string, lang: string): Promise<boolean> {
       else if (started && !synth.pending) done(true)
     }, 200)
     const timer = setTimeout(() => done(true), 3000 + text.length * 120)
+    // Speech that never begins (iOS before it is unlocked, a voice that fails quietly) counts as no voice, so the card does not say "Speaking" in silence.
+    const silent = setTimeout(() => {
+      if (started || synth.speaking) return
+      latest++
+      synth.cancel()
+      done(false)
+    }, 2500)
     const done = (spoken: boolean) => {
       clearInterval(watch)
       clearTimeout(timer)
+      clearTimeout(silent)
       resolve(spoken)
     }
     utterance.onstart = () => (started = true)
