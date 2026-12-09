@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { validatePack } from '../web/src/journey.ts'
 import { resolvePath } from '../web/src/embed/page.ts'
-import { keyOf, replyFor, siteAsk } from '../web/src/embed/siteVoice.ts'
+import { intentReply, keyOf, replyFor, siteAsk } from '../web/src/embed/siteVoice.ts'
 import { sitePack } from './sitePack.ts'
 
 const pack = sitePack()
@@ -40,6 +40,23 @@ describe('matching what was said', () => {
     expect(ask('helpline number')).toMatchObject({ kind: 'say' })
     expect(ask('helpline number') && (ask('helpline number') as { say: string }).say).toContain('1800 000 000')
     expect(ask('my otp is 123456')).toMatchObject({ kind: 'say', secret: true })
+  })
+
+  it('answers "show me around" and "what is on this page" instead of opening a page', () => {
+    const big = sitePack()
+    big.site!.pages.push({ id: 'services', path: '/services', title: { hi: 'सभी सेवाएँ', en: 'All services' }, phrases: { hi: ['सभी सेवाएँ'], en: ['all services', 'services'] } })
+    const say = (text: string, lang: 'hi' | 'en' = 'en', here?: string) => siteAsk(big, lang, text, '1800', here)
+    for (const text of ['Can you show me around all services?', 'give me a tour', 'walk me through the bank', 'take me around']) expect(say(text), text).toEqual({ kind: 'tour' })
+    expect(say('मुझे बैंक घुमाओ', 'hi')).toEqual({ kind: 'tour' })
+    for (const text of ['what services do you have', 'what is on this page', 'explain this page', 'what can I do here', 'tell me about the bank']) expect(say(text, 'en', 'bills'), text).toMatchObject({ kind: 'say' })
+    expect((say('what is on this page', 'en', 'bills') as { say: string }).say).toMatch(/You are on Bills .*Cards/)
+    expect((say('what services do you have') as { say: string }).say).toContain('All services')
+    expect((say('इस पेज पर क्या है', 'hi', 'bills') as { say: string }).say).toContain('बिल')
+    // A request that only names a page still opens it.
+    expect(say('open all services')).toMatchObject({ kind: 'page', page: { id: 'services' } })
+    expect(intentReply(big, 'en', 'tour', '1800')).toEqual({ kind: 'tour' })
+    expect(intentReply(big, 'en', 'around', '1800', 'bills')).toMatchObject({ kind: 'say' })
+    expect(keyOf({ kind: 'tour' })).toBe('')
   })
 
   it('carries a reply across a page load by a short name, without any speech in it', () => {

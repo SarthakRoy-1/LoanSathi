@@ -62,6 +62,8 @@ export function choices(pack: Pack): { id: string; what: string }[] {
     { id: 'chat:worried', what: 'the customer says they are confused, worried, scared or stuck, without naming a task' },
     { id: 'chat:bye', what: 'the customer says goodbye' },
     { id: 'about', what: 'the customer asks what you can do, who you are, or how you can help' },
+    { id: 'tour', what: 'the customer wants to be shown around, a walkthrough or tour of the bank, or all of its services' },
+    { id: 'around', what: 'the customer asks what is on this page or in this bank, what services or sections it has, or to explain the page' },
     { id: 'help', what: 'the customer wants the helpline number' },
     { id: 'secret', what: 'the customer is saying or asking about a password, OTP, PIN or card number' },
   ]

@@ -457,6 +457,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** Does what a reply says: go to its page, then read or light what it names. */
   async function act(reply: SiteReply, arrived = false) {
     light(null)
+    if (reply.kind === 'tour') return tour()
     if (reply.kind === 'say') {
       // The bank's own wording in the customer's language, when it wrote one, is used instead of a translation.
       if (reply.native?.[tongue]) translations.set(`${tongue}|${reply.say}`, reply.native[tongue])

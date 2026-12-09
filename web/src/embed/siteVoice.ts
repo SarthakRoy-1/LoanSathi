@@ -2,11 +2,13 @@
 // Nothing here touches the page. The panel opens a page, reads a figure or lights a button, and that is all it can do.
 import { score } from '../sathi/match.ts'
 import { normalize } from '../sathi/text.ts'
-import { CHAT, ABOUT_CUES, WORDS } from './strings.ts'
+import { AROUND_CUES, CHAT, ABOUT_CUES, TOUR_CUES, WORDS } from './strings.ts'
 import type { Lang, Pack, Phrases, SiteForm, SiteItem, SitePage } from '../journey.ts'
 
 export type SiteReply =
   | { kind: 'say'; say: string; secret?: boolean; native?: Record<string, string> }
+  /** Start the walkthrough. */
+  | { kind: 'tour' }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
@@ -38,6 +40,14 @@ const about = (pack: Pack, lang: Lang): SiteReply => {
   return { kind: 'say', say: fill((site.forms?.length ? WORDS.about : WORDS.aboutNoForms)[lang], { pages: list(site.pages.map((p) => p.title), lang, 5), figures: list(site.readables.map((r) => r.label), lang, 3) }) }
 }
 
+/** What is here: the page the customer is on and the pages Sathi can open, from the pack's own names. */
+const around = (pack: Pack, lang: Lang, here?: string): SiteReply => {
+  const site = pack.site!
+  const now = site.pages.find((p) => p.id === here)
+  const pages = list(site.pages.filter((p) => !p.id.includes('-')).map((p) => p.title), lang, 10)
+  return { kind: 'say', say: fill((now ? WORDS.around : WORDS.aroundNoHere)[lang], { here: now?.title[lang] ?? '', pages }) }
+}
+
 /** The same button or figure on the page the customer is on, when one there has the same name ("Apply now" on Home and on Loans). */
 export function nearest(pack: Pack, reply: SiteReply | null, here?: string): SiteReply | null {
   if (!reply || (reply.kind !== 'light' && reply.kind !== 'read') || !here || reply.page.id === here) return reply
@@ -67,6 +77,8 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
   if (intent.startsWith('chat:') && Object.hasOwn(CHAT, intent.slice(5))) return chat(intent.slice(5) as Chat, lang)
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
+  if (intent === 'tour' && pack.site) return { kind: 'tour' }
+  if (intent === 'around' && pack.site) return around(pack, lang, here)
   const asked = intent.startsWith('faq:') ? pack.site?.faq?.find((q) => q.id === intent.slice(4)) : undefined
   if (asked) return { kind: 'say', say: asked.answer[lang], native: asked.answers }
   if (intent === 'help') return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
@@ -81,6 +93,8 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   if (score(said, pack.bankVoice.secret)) return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   const talk = smallTalk(text)
   if (talk) return chat(talk, lang)
+  if (score(said, TOUR_CUES)) return { kind: 'tour' }
+  if (score(said, AROUND_CUES)) return around(pack, lang, here)
   if (score(said, ABOUT_CUES)) return about(pack, lang)
   if (score(said, pack.commands.help)) return { kind: 'say', say: `${pack.ui.helpline[lang]}: ${helpline}` }
 
@@ -107,7 +121,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
 
 /** A short name for a reply that needs a page, so it can be carried across a page load. Holds no speech. */
 export const keyOf = (reply: SiteReply) =>
-  reply.kind === 'say' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
+  reply.kind === 'say' || reply.kind === 'tour' ? '' : reply.kind === 'page' ? `page:${reply.page.id}` : reply.kind === 'form' ? `form:${reply.form.id}` : `${reply.kind}:${reply.item.selector}`
 
 export function replyFor(pack: Pack, key: string): SiteReply | null {
   const site = pack.site

@@ -15,6 +15,15 @@ export const WORDS = {
     hi: 'मैं पेज खोल सकता हूँ ({pages}), आपके आँकड़े पढ़कर सुना सकता हूँ ({figures}) और बटन दिखा सकता हूँ। बटन आप खुद दबाइएगा। आप सीधे अपनी बात कह सकते हैं।',
     en: 'I can open pages ({pages}), read out your figures ({figures}) and point to buttons. You press the buttons yourself. Just talk to me normally, a full sentence is fine.',
   },
+  // {here} is the page the customer is on, {pages} the bank's own pages.
+  around: {
+    hi: 'आप अभी {here} पर हैं। मैं आपको यहाँ ले जा सकता हूँ: {pages}। पूरा बैंक घूमकर देखना हो तो कहिए "मुझे घुमाओ"।',
+    en: 'You are on {here} right now. I can take you to: {pages}. To be shown around the whole bank, say "show me around".',
+  },
+  aroundNoHere: {
+    hi: 'यहाँ ये पेज हैं: {pages}। पूरा बैंक घूमकर देखना हो तो कहिए "मुझे घुमाओ"।',
+    en: 'This bank has these pages: {pages}. To be shown around, say "show me around".',
+  },
   notTranslated: { hi: 'अभी इसका अनुवाद नहीं हो पाया, इसलिए जवाब अंग्रेज़ी में है।', en: "I couldn't translate that just now, so here it is in English." },
   miss: { hi: 'माफ़ कीजिए {name}, मैं ठीक से समझ नहीं पाया। अपने शब्दों में एक बार फिर बताइए, या नीचे से चुनिए।', en: 'Sorry {name}, I did not quite get that. Tell me once more in your own words, or pick one of these.' },
   missAgain: { hi: 'कोई बात नहीं {name}, यह मुझसे नहीं हो पा रहा। नीचे से चुनिए, या हेल्पलाइन से बात कीजिए।', en: 'No worries {name}, I still cannot work that one out. Pick one of these, or the helpline can help you.' },
@@ -51,6 +60,17 @@ export const WORDS = {
 export const ABOUT_CUES = {
   hi: ['आप क्या कर सकते', 'क्या मदद कर', 'कैसे मदद', 'आप कौन', 'आप क्या क्या'],
   en: ['what can you', 'what do you do', 'how can you help', 'who are you', 'what are you', 'what exactly can you', 'help me with'],
+}
+
+/** Words that ask to be shown around: the walkthrough starts. They are checked before page names, so "show me around all services" is a tour, not the page. */
+export const TOUR_CUES = {
+  hi: ['टूर', 'वॉकथ्रू', 'घुमाओ', 'घुमाइए', 'घुमा दो', 'सब दिखाओ', 'सब दिखाइए', 'सब कुछ दिखाओ', 'सब कुछ दिखाइए', 'पूरा बैंक दिखाओ', 'पूरा बैंक दिखाइए', 'सारी सेवाएँ दिखाओ', 'सारी सेवाएं दिखाओ'],
+  en: ['show me around', 'show me the bank', 'show me everything', 'take me around', 'take a tour', 'take the tour', 'give me a tour', 'walk me through', 'walkthrough', 'walk through', 'tour', 'ghuma do', 'ghumao'],
+}
+/** Words that ask what is on this page or in this bank: Sathi lists the pages. */
+export const AROUND_CUES = {
+  hi: ['इस पेज पर क्या', 'यहाँ क्या क्या', 'यहां क्या क्या', 'यहाँ क्या कर सकता', 'यहां क्या कर सकता', 'कौन सी सेवाएँ', 'कौन सी सेवाएं', 'कौन कौन सी सेवाएँ', 'कौन कौन सी सेवाएं', 'कौन सी सर्विस', 'क्या क्या सेवाएँ', 'क्या सेवाएँ', 'बैंक के बारे में', 'इस पेज के बारे में', 'पेज समझाओ', 'पेज समझाइए', 'यह पेज क्या है'],
+  en: ['what is on this page', 'what is on this screen', 'what is on the page', 'what is here', 'what s here', 'what can i do here', 'what do you have', 'what services', 'which services', 'what all services', 'what sections', 'explain this page', 'explain this screen', 'explain the page', 'tell me about the bank', 'tell me about this bank', 'about this bank', 'about this page', 'what is this page', 'what does this bank', 'what does the bank', 'what do you offer', 'what does this page'],
 }
 
 /** Spoken while Sathi fills a form for the customer. {label} and {value} are filled in. */
