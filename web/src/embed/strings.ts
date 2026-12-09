@@ -16,6 +16,10 @@ export const WORDS = {
     en: 'I can open pages ({pages}), read out your figures ({figures}) and point to buttons. You press the buttons yourself. Just talk to me normally, a full sentence is fine.',
   },
   notTranslated: { hi: 'अभी इसका अनुवाद नहीं हो पाया, इसलिए जवाब अंग्रेज़ी में है।', en: "I couldn't translate that just now, so here it is in English." },
+  hello: { hi: 'नमस्ते {name}! मैं साथी हूँ।', en: 'Hello {name}! I am Sathi.' },
+  tourNext: { hi: 'आगे', en: 'Next' },
+  tourSkip: { hi: 'टूर छोड़ें', en: 'Skip tour' },
+  tourDone: { hi: 'टूर पूरा हुआ, {name}। साथी को अपने हिसाब से बदलने के लिए सेटिंग्स में "साथी सेटिंग्स" खोलिए। अब बताइए, क्या करें?', en: 'That is the tour, {name}. To change how I work, open Settings and look for "Sathi settings". Now, what would you like to do?' },
   close: { hi: 'बंद करें', en: 'Close' },
   minimise: { hi: 'छोटा करें', en: 'Minimise' },
   maximise: { hi: 'बड़ा करें, साइड पैनल में खोलें', en: 'Expand to a side panel' },
@@ -48,3 +52,10 @@ export const FORM = {
   gaveUp: { hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। सब खाने पहले जैसे कर दिए हैं, आप खुद लिख सकते हैं।', en: "Sorry, I couldn't get that. I've put the boxes back, so you can type it yourself." },
   notSure: { hi: 'मुझे समझ नहीं आया कौन सा खाना। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
 } satisfies Record<string, Text | { hi: string[]; en: string[] }>
+
+/** The first steps of the walkthrough, about Sathi's own card. The steps about the bank's page come from the bank's own markup. */
+export const TOUR: Text[] = [
+    { hi: '{name}, आपका स्वागत है! मैं साथी हूँ, आपका बैंकिंग साथी। चलिए एक छोटा टूर करते हैं। यहाँ माइक दबाकर बोलिए, या नीचे लिखिए। मैं कई भारतीय भाषाएँ समझता हूँ।', en: 'Welcome, {name}! I am Sathi, your banking companion. Let us take a quick tour. Tap the mic to talk, or type below. I understand many Indian languages.' },
+    { hi: 'आप कह सकते हैं "मेरा बैलेंस क्या है" या "कार्ड खोलो"। मैं पेज खोलता हूँ और बटन दिखाता हूँ, पर बटन हमेशा आप खुद दबाते हैं।', en: 'Try saying "what is my balance" or "open cards". I open pages and point to buttons, but you always press the buttons yourself.' },
+    { hi: 'ऊपर का छोटा करें बटन मुझे छोटा कर देता है, और बड़ा करें बटन दाईं तरफ पूरी बातचीत का पैनल खोलता है।', en: 'The minimise button shrinks me, and the expand button opens a big conversation panel on the right.' },
+]

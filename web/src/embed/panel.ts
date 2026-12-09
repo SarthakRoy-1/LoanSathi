@@ -14,7 +14,7 @@ import { cloudListen, cloudSpeak, stopCloudSpeech, TONES, VOICED, VOICES, watchB
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { fill, intentReply, isSecret, keyOf, replyFor, siteAsk } from './siteVoice.ts'
-import { WORDS } from './strings.ts'
+import { TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -23,8 +23,25 @@ type View = 'card' | 'min' | 'max'
 
 const ASIDE = /\?$|^(?:what|how|why|when|where|who|which|can|could|do|does|is|are|will|should|kya|kaise|kyun|kab|kahan|kaun|क्या|कैसे|क्यों|कब|कहाँ|कौन)(?!\p{L})/iu
 
-export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null = null) {
+/** What a visitor may change about Sathi on the bank's settings page. Kept in their own browser; it never changes what Sathi is allowed to do. */
+export interface Prefs { speak: boolean; greet: boolean; nick: string; side: 'left' | 'right' | '' }
+const PREFS_KEY = 'sathi-prefs'
+const loadPrefs = (): Prefs => {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<Prefs> | null
+    return { speak: p?.speak !== false, greet: p?.greet !== false, nick: typeof p?.nick === 'string' ? p.nick.slice(0, 30) : '', side: p?.side === 'left' || p?.side === 'right' ? p.side : '' }
+  } catch {
+    return { speak: true, greet: true, nick: '', side: '' }
+  }
+}
+
+export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null = null, who: { name: string; key: string } | null = null) {
   const site = pack.site!
+  const prefs = loadPrefs()
+  const baseSide = settings.buttonSide
+  const talks = () => settings.voice && prefs.speak
+  const tourKey = `sathi-tour-${who?.key ?? ''}`
+  const toured = () => { try { return localStorage.getItem(tourKey) === '1' } catch { return true } }
   let lang: Lang = settings.lang
   // What the customer is speaking: any Indian language. Hindi and English come from the pack; for the others Sathi's sentences are translated.
   let tongue: string = settings.lang
@@ -108,7 +125,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   const host = el('div', { id: 'sathi-root' })
   // Set with the CSSOM, which a bank's style-src does not block; the shadow styles read them.
-  host.dataset.side = settings.buttonSide === 'left' ? 'left' : 'right'
+  host.dataset.side = (prefs.side || settings.buttonSide) === 'left' ? 'left' : 'right'
   const setLift = () => host.style.setProperty('--lift', `${Math.min(300, Math.max(Math.min(200, Math.max(0, Number(settings.buttonOffset) || 0)), barHeight() && barHeight() + 8))}px`)
   const root = host.attachShadow({ mode: 'open' })
   // A constructed sheet is not blocked by a bank's style-src; a <style> element would be.
@@ -258,7 +275,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }
     caption.textContent = text
     addLog('sathi', text)
-    if (!settings.voice) return setState('ready')
+    if (!talks()) return setState('ready')
     setState('speaking')
     // The customer may talk over Sathi: its voice stops, the rest of what it was going to say is dropped, and it listens.
     let barged = false
@@ -289,7 +306,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function play({ steps, end }: Turn) {
     const mine = ++run
     if (end) flow = null
-    if (!settings.voice) {
+    if (!talks()) {
       caption.textContent = steps.map((step) => step.say).join(' ')
       addLog('sathi', caption.textContent)
       const [last] = steps.filter((step) => step.light).slice(-1)
@@ -511,8 +528,43 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!open) return fab.focus()
     input.focus()
     if (!hearsHere() && settings.voice) note.textContent = t('micUnavailable')
-    if (greet) void say(`${t('greeting')} ${t('bvHint')}`)
+    if (!greet) return
+    const call = prefs.nick || who?.name.split(/\s+/)[0]
+    if (who && who.name && !toured()) return void tour(call!)
+    void say(`${call && prefs.greet ? fill(WORDS.hello[lang], { name: call }) : t('greeting')} ${t('bvHint')}`)
   }
+
+  /** A short walkthrough, shown once per customer: Sathi's own card first, then the parts of the bank's page marked data-sathi-tour. It only speaks and lights things up. */
+  let tourRun = 0
+  async function tour(call: string) {
+    const mine = ++tourRun
+    const marked = [...document.querySelectorAll<HTMLElement>('[data-sathi-tour]')].filter((n) => !host.contains(n))
+    const steps = [
+      ...TOUR.map((text) => ({ text: fill(text[lang], { name: call }), node: null as HTMLElement | null })),
+      ...marked.map((node) => ({ text: node.dataset[lang === 'hi' ? 'sathiTourHi' : 'sathiTourEn'] ?? node.dataset.sathiTour ?? '', node })),
+    ].filter((step) => step.text)
+    const finish = (said: boolean) => {
+      tourRun++
+      clearChoices()
+      light(null)
+      try { localStorage.setItem(tourKey, '1') } catch { /* private browsing: it may show again */ }
+      if (said) void say(fill(WORDS.tourDone[lang], { name: call }))
+    }
+    const show = async (i: number) => {
+      if (mine !== tourRun || !open) return
+      if (i >= steps.length) return finish(true)
+      clearChoices()
+      const next = el('button', { type: 'button', textContent: WORDS.tourNext[lang] })
+      const skip = el('button', { type: 'button', textContent: WORDS.tourSkip[lang] })
+      next.onclick = () => void show(i + 1)
+      skip.onclick = () => finish(false)
+      choices.replaceChildren(next, skip)
+      light(steps[i].node)
+      await say(steps[i].text, false)
+    }
+    await show(0)
+  }
+
 
   // A minimised Sathi is still open: its button brings the card back as it was, without a new greeting.
   fab.onclick = () => (open && view === 'min' ? setView('card') : setOpen(true))
@@ -560,6 +612,26 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   setTimeout(setLift, 800)
   setTimeout(setLift, 3000)
   addEventListener('hashchange', setLift)
+
+  // The bank's settings page reads and changes these; see sathiVoice.ts and sathiSettings.ts there.
+  const api = (window as unknown as { sathi?: Record<string, unknown> })
+  api.sathi = Object.assign(api.sathi ?? {}, {
+    prefs: {
+      get: () => ({ ...prefs }),
+      set: (next: Partial<Prefs>) => {
+        if (typeof next?.speak === 'boolean') prefs.speak = next.speak
+        if (typeof next?.greet === 'boolean') prefs.greet = next.greet
+        if (typeof next?.nick === 'string') prefs.nick = next.nick.replace(/[<>]/g, '').trim().slice(0, 30)
+        if (next?.side === 'left' || next?.side === 'right' || next?.side === '') prefs.side = next.side
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)) } catch { /* kept until the page closes */ }
+        host.dataset.side = (prefs.side || baseSide) === 'left' ? 'left' : 'right'
+        if (!prefs.speak) halt()
+        return true
+      },
+    },
+    /** Plays the walkthrough again, from the settings page. */
+    tour: () => { if (!open) setOpen(true, false); void tour(prefs.nick || who?.name.split(/\s+/)[0] || '') },
+  })
 
   return {
     /** Carries on after a page load that Sathi itself started: opens the card and does the one thing left. */
