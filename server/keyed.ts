@@ -52,7 +52,7 @@ export function choices(pack: Pack): { id: string; what: string }[] {
   const on = (id: string) => ` on the page "${site.pages.find((p) => p.id === id)?.title.en ?? id}" (${id})`
   return [
     ...site.pages.map((p) => ({ id: `page:${p.id}`, what: `open the page "${both(p.title)}"` })),
-    ...(site.forms ?? []).map((f) => ({ id: `form:${f.id}`, what: `fill in the form "${f.label ? both(f.label) : f.id}" by asking the customer (the customer presses submit)` })),
+    ...(site.forms ?? []).map((f) => ({ id: `form:${f.id}`, what: `the customer wants to apply for, start or fill in "${f.label ? both(f.label) : f.id}" (for example "I want a loan"); the customer presses submit` })),
     ...site.readables.map((r) => ({ id: `read:${r.selector}`, what: `read out the figure "${both(r.label)}"${on(r.page)}` })),
     ...(site.buttons ?? []).map((b) => ({ id: `light:${b.selector}`, what: `point at the button "${both(b.label)}"${on(b.page)} (the customer presses it)` })),
     ...(site.faq ?? []).map((q) => ({ id: `faq:${q.id}`, what: `answer the question "${both(q.question)}"` })),
@@ -105,20 +105,38 @@ When unsure, or nothing on the list is about what they asked, answer "unknown": 
 The id of the page the customer is looking at is between <page> tags. When options on different pages fit equally (two buttons with the same name),
 choose the one on that page.`
 
-export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOUT_MS) {
+/** How long a service is left alone: after it says the key or the credit is no good, and after several failures in a row. */
+export const REST_REFUSED_MS = 5 * 60_000
+export const REST_FAILING_MS = 30_000
+const FAILURES = 5
+
+export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOUT_MS, now: () => number = Date.now) {
+  // Circuit breaker, per service: while one is resting, calls are answered at once and the page uses its keyless behaviour.
+  const health = { sarvam: { until: 0, failures: 0 }, openrouter: { until: 0, failures: 0 } }
+  /** 401, 402 (out of credit) and 403 will not mend in seconds; 429, 5xx and timeouts rest the service only when they keep coming. */
+  function failed(one: { until: number; failures: number }, status: number) {
+    if (status === 401 || status === 402 || status === 403) one.until = now() + REST_REFUSED_MS
+    else if ((status === 0 || status === 429 || status >= 500) && ++one.failures >= FAILURES) one.until = now() + REST_FAILING_MS
+  }
   /** Runs one upstream call with a time limit and returns its JSON, or says why not. Nothing about the request is logged. */
   async function call(url: string, init: RequestInit): Promise<{ data: Record<string, unknown> } | Failure> {
+    const one = health[url.includes('sarvam.ai') ? 'sarvam' : 'openrouter']
+    if (now() < one.until) return { error: 'unavailable' }
     try {
       const response = await doFetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
-      if (!response.ok) return { error: 'failed' }
+      if (!response.ok) return failed(one, response.status), { error: 'failed' }
+      one.failures = 0
       return { data: (await response.json()) as Record<string, unknown> }
     } catch (error) {
+      failed(one, 0)
       return { error: (error as Error).name === 'TimeoutError' || (error as Error).name === 'AbortError' ? 'timeout' : 'failed' }
     }
   }
 
   return {
     available: () => ({ sarvam: Boolean(keys.sarvam), openrouter: Boolean(keys.openrouter) }),
+    /** True for a service being left alone for a while (see the circuit breaker above). */
+    resting: () => ({ sarvam: now() < health.sarvam.until, openrouter: now() < health.openrouter.until }),
 
     async transcribe(audio: Buffer, type: string, lang: string): Promise<{ text: string; lang: string | null } | Failure> {
       if (!keys.sarvam) return { error: 'unavailable' }

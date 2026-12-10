@@ -4,6 +4,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { LANGS, validatePack } from '../web/src/journey.ts'
 import type { Lang, Pack, Settings } from '../web/src/journey.ts'
+import { lru } from './cache.ts'
 import type { Db } from './db.ts'
 
 const CODE_MS = 10 * 60_000
@@ -14,6 +15,10 @@ const TRIES = 10
 const TRIES_ALL = 300
 const TRY_WINDOW_MS = 60_000
 const MAX_PACK = 500_000
+/** How long a bank's row, pack and settings are served from memory. An admin change made on another instance applies within this. */
+export const KEEP_MS = 45_000
+/** Paid calls are reserved from the day's cap this many at a time: about one database write per this many calls. */
+export const BLOCK = 10
 
 export type TenantError = 'badName' | 'badOrigin' | 'badCode' | 'tooManyTries' | 'badSignature'
 const DEFAULTS: Settings = { voice: true, lang: 'en', helpline: '', name: '', buttonSide: 'right', buttonOffset: 0, buttonDrag: false, voiceChoice: false, sarvam: false, ai: false }
@@ -51,13 +56,40 @@ export function openTenants(db: Db, now: () => number = Date.now) {
     return (await db.get<{ value: string }>("SELECT value FROM meta WHERE name = 'master'"))!.value
   })().catch((error) => { masterOnce = undefined; throw error }))
 
-  const row = (id: number) => db.get<Row>('SELECT * FROM banks WHERE id = ?', [id])
+  // Reads are kept for KEEP_MS; any write through this object forgets them all at once (writes are rare).
+  const memory = lru<{ value: unknown; at: number }>(1000, KEEP_MS, () => 1, now)
+  let generation = 0
+  const forget = () => (generation++, memory.clear())
+  async function kept<T>(key: string, read: () => Promise<T>): Promise<T> {
+    const hit = memory.get(key)
+    if (hit) return hit.value as T
+    const before = generation
+    const value = await read()
+    // A write that happened while reading wins: what was read may be the old state.
+    if (before === generation) memory.set(key, { value, at: now() })
+    return value
+  }
+  const row = (id: number) => kept(`row:${id}`, () => db.get<Row>('SELECT * FROM banks WHERE id = ?', [id]))
+  /** The row again from the database, when the kept one is a few seconds old: another instance may just have paired this bank. */
+  const reread = (id: number) => {
+    if (now() - (memory.get(`row:${id}`)?.at ?? 0) < 5000) return undefined
+    memory.drop(`row:${id}`)
+    return row(id)
+  }
+  const reserved = new Map<string, { left: number; full: boolean; wait?: Promise<void> }>()
   const keyFor = async (bank: Row) => mac(await master(), `key:${bank.id}:${bank.version}`)
   const tokenPart = (bank: Row, expires: number) => `${bank.id}.${bank.version}.${expires}`
   async function settingsOf(id: number): Promise<Settings | null> {
     if (!(await row(id))) return null
-    const stored = await db.get<{ json: string }>('SELECT json FROM bank_settings WHERE bank_id = ?', [id])
-    return { ...DEFAULTS, ...(stored ? JSON.parse(stored.json) : {}) }
+    return kept(`settings:${id}`, async () => {
+      const stored = await db.get<{ json: string }>('SELECT json FROM bank_settings WHERE bank_id = ?', [id])
+      return { ...DEFAULTS, ...(stored ? JSON.parse(stored.json) : {}) } as Settings
+    })
+  }
+  /** Adds n to the day's count of keyed calls and says the new count; in the database, so every instance shares it. */
+  async function countUse(id: number, day: string, n = 1): Promise<number> {
+    const [used] = await db.all<{ count: number }>('INSERT INTO daily_use (bank_id, day, count) VALUES (?, ?, ?) ON CONFLICT (bank_id, day) DO UPDATE SET count = count + excluded.count RETURNING count', [id, day, n])
+    return used.count
   }
 
   return {
@@ -67,6 +99,7 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       if (!clean) return { error: 'badOrigin' }
       // The UNIQUE address makes this safe when two requests race.
       const added = await db.run("INSERT OR IGNORE INTO banks (name, origin, status) VALUES (?, ?, 'waiting')", [name.trim(), clean])
+      forget()
       return added.changes ? { id: added.id } : { error: 'badOrigin' }
     },
 
@@ -77,6 +110,7 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       if (!(await row(id))) return null
       const code = randomBytes(24).toString('base64url')
       await db.run("UPDATE banks SET code_hash = ?, code_expires = ?, status = CASE status WHEN 'disabled' THEN 'waiting' ELSE status END WHERE id = ?", [sha(code), now() + CODE_MS, id])
+      forget()
       return code
     },
 
@@ -97,16 +131,22 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       // A new key each time, so an earlier one stops working. One statement spends the code: of two requests at once, only one changes a row.
       const spent = await db.run("UPDATE banks SET code_hash = NULL, code_expires = 0, status = 'connected', version = version + 1, paired = ? WHERE id = ? AND code_hash = ?", [now(), bank.id, bank.code_hash])
       if (!spent.changes) return refuse()
+      forget()
       return { siteId: bank.id, key: await keyFor((await row(bank.id))!) }
     },
 
     /** The bank's server asks for a page token. `signature` covers the stamp and the body. */
     async token(siteId: unknown, stamp: unknown, body: unknown, signature: unknown): Promise<{ token: string; expires: number } | { error: TenantError }> {
-      const bank = typeof siteId === 'number' ? await row(siteId) : undefined
+      let bank = typeof siteId === 'number' ? await row(siteId) : undefined
       const at = Number(stamp)
-      const fine = bank?.status === 'connected' && typeof body === 'string' && typeof signature === 'string'
+      const fine = async () => bank?.status === 'connected' && typeof body === 'string' && typeof signature === 'string'
         && Number.isFinite(at) && Math.abs(now() - at) <= STAMP_MS && same(mac(await keyFor(bank), `${stamp}.${body}`), signature)
-      if (!bank || !fine) return { error: 'badSignature' }
+      let good = await fine()
+      if (!good && typeof siteId === 'number') {
+        const again = await reread(siteId)
+        if (again) (bank = again), (good = await fine())
+      }
+      if (!bank || !good) return { error: 'badSignature' }
       const expires = now() + TOKEN_MS
       return { token: `${tokenPart(bank, expires)}.${mac(await master(), `token:${tokenPart(bank, expires)}`)}`, expires }
     },
@@ -116,13 +156,15 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       const [id, version, expires, signature] = typeof token === 'string' ? token.split('.') : []
       // Turso refuses a non-number in a query (the local file database let it through), so refuse a malformed token first.
       if (!Number.isSafeInteger(Number(id)) || !Number.isSafeInteger(Number(version))) return null
-      const bank = await row(Number(id))
+      let bank = await row(Number(id))
+      // A token newer than the kept row (the bank was paired again on another instance) is checked against a fresh one.
+      if (bank && signature && bank.version < Number(version)) bank = (await reread(Number(id))) ?? bank
       if (!bank || !signature || bank.status !== 'connected' || bank.origin !== origin || bank.version !== Number(version) || Number(expires) < now()) return null
       return same(mac(await master(), `token:${tokenPart(bank, Number(expires))}`), signature) ? { siteId: bank.id } : null
     },
 
     /** True for the web address of a bank that is connected, so a browser's first question can be answered. */
-    knows: async (origin: unknown) => typeof origin === 'string' && Boolean(await db.get("SELECT 1 FROM banks WHERE origin = ? AND status = 'connected'", [origin])),
+    knows: async (origin: unknown) => typeof origin === 'string' && kept(`knows:${origin.slice(0, 200)}`, async () => Boolean(await db.get("SELECT 1 FROM banks WHERE origin = ? AND status = 'connected'", [origin]))),
 
     /** Keeps the bank's journey pack if it is sound; otherwise says why not and keeps the old one. */
     async setPack(id: number, text: string): Promise<string[]> {
@@ -140,18 +182,19 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       } catch {
         return ['pack has the wrong shape']
       }
-      if (!errors.length) await db.run('UPDATE banks SET pack = ? WHERE id = ?', [JSON.stringify(pack), id])
+      if (!errors.length) await db.run('UPDATE banks SET pack = ? WHERE id = ?', [JSON.stringify(pack), id]), forget()
       return errors
     },
 
-    async pack(id: number): Promise<Pack | null> {
+    pack: (id: number): Promise<Pack | null> => kept(`pack:${id}`, async () => {
       const stored = await db.get<{ pack: string | null }>('SELECT pack FROM banks WHERE id = ?', [id])
       return stored?.pack ? (JSON.parse(stored.pack) as Pack) : null
-    },
+    }),
 
     /** Ends the connection: tokens and the key stop working until the bank is paired again. */
     async disconnect(id: number) {
       await db.run("UPDATE banks SET status = 'waiting', version = version + 1, code_hash = NULL WHERE id = ? AND status = 'connected'", [id])
+      forget()
     },
 
     settings: settingsOf,
@@ -174,18 +217,37 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       if (!errors.length) {
         const clean: Settings = { voice: voice as boolean, lang: lang as Lang, helpline: (helpline as string).trim(), name: (name as string).trim(), buttonSide: buttonSide as Settings['buttonSide'], buttonOffset: buttonOffset as number, buttonDrag: buttonDrag as boolean, voiceChoice: (voiceChoice as boolean) && (sarvam as boolean), sarvam: sarvam as boolean, ai: ai as boolean }
         await db.run('INSERT INTO bank_settings (bank_id, json) VALUES (?, ?) ON CONFLICT (bank_id) DO UPDATE SET json = excluded.json', [id, JSON.stringify(clean)])
+        forget()
       }
       return errors
     },
 
     async disable(id: number) {
       await db.run("UPDATE banks SET status = 'disabled', version = version + 1, code_hash = NULL WHERE id = ?", [id])
+      forget()
     },
 
-    /** Counts one keyed call for this bank on this UTC day ("2026-12-07") and says how many it has made, in the database so every instance shares the count. */
-    async countUse(id: number, day: string): Promise<number> {
-      const [used] = await db.all<{ count: number }>('INSERT INTO daily_use (bank_id, day, count) VALUES (?, ?, 1) ON CONFLICT (bank_id, day) DO UPDATE SET count = count + 1 RETURNING count', [id, day])
-      return used.count
+    countUse,
+
+    /**
+     * True when this bank may make one more paid call today (UTC). Calls are reserved from the database in blocks, and only the part of a
+     * block that fits under the cap is ever used, so the cap cannot be exceeded. A block left over when an instance stops is lost for that day.
+     */
+    async underCap(id: number, day: string, cap: number): Promise<boolean> {
+      const key = `${id}|${day}`
+      const slot = reserved.get(key) ?? { left: 0, full: cap <= 0 }
+      reserved.set(key, slot)
+      while (!slot.left && !slot.full) {
+        slot.wait ??= (async () => {
+          const used = await countUse(id, day, BLOCK)
+          slot.left += Math.max(0, Math.min(BLOCK, cap - (used - BLOCK)))
+          slot.full = used >= cap
+        })().finally(() => (slot.wait = undefined))
+        await slot.wait
+      }
+      if (!slot.left) return false
+      slot.left--
+      return true
     },
   }
 }

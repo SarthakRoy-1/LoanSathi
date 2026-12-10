@@ -62,7 +62,8 @@ describe('client address', () => {
   const req = (forwarded?: string) => ({ headers: { 'x-forwarded-for': forwarded }, socket: { remoteAddress: '10.0.0.1' } }) as never
   it('trusts X-Forwarded-For only when TRUST_PROXY=1', () => {
     expect(clientIp(req('1.2.3.4, 10.0.0.9'), {})).toBe('10.0.0.1')
-    expect(clientIp(req('1.2.3.4, 10.0.0.9'), { TRUST_PROXY: '1' })).toBe('1.2.3.4')
+    // The client wrote the first value; our own proxy appended the last.
+    expect(clientIp(req('1.2.3.4, 10.0.0.9'), { TRUST_PROXY: '1' })).toBe('10.0.0.9')
     expect(clientIp(req(), { TRUST_PROXY: '1' })).toBe('10.0.0.1')
   })
 })

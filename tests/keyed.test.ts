@@ -276,7 +276,7 @@ describe('over HTTP', () => {
   it('limits how often one page can spend the owner\'s credits', async () => {
     await serve(() => model('{"intent":"help"}'))
     const statuses: number[] = []
-    for (let i = 0; i < 45; i++) statuses.push((await say('understand', { utterance: 'hello', lang: 'en' })).status)
+    for (let i = 0; i < 45; i++) statuses.push((await say('understand', { utterance: `hello ${i}`, lang: 'en' })).status)
     expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true)
     expect(statuses.slice(10).every((s) => s === 429)).toBe(true)
     expect(net.seen).toHaveLength(10)

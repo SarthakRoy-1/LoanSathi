@@ -92,7 +92,8 @@ describe('over HTTP', () => {
 
   it('answers the call after a page token has used its burst with 429 and Retry-After, while another token still passes', async () => {
     const statuses: number[] = []
-    for (let i = 0; i < 12; i++) statuses.push((await post('/api/sathi/understand', tokens[0])).status)
+    // A new question each time: a repeated one is answered from memory and costs (and counts) nothing.
+    for (let i = 0; i < 12; i++) statuses.push((await post('/api/sathi/understand', tokens[0], { utterance: `question ${i}`, lang: 'en', page: 'home' })).status)
     // Burst of 10, then refused.
     expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true)
     expect(statuses.slice(10)).toEqual([429, 429])

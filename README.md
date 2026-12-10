@@ -22,7 +22,7 @@ Vercel serves `dist/` (the admin site and `sathi.js`) and one function, `api/ind
 
 - `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`: the database address (`libsql://...`) and its token.
 - `SATHI_PUBLIC_URL`: the https address of the Vercel deployment, as bank pages will load `/sathi.js` from it.
-- `TRUST_PROXY=1`: use Vercel's `X-Forwarded-For` for per-address limits.
+- `TRUST_PROXY` is not needed on Vercel (the address Vercel writes is used when the `VERCEL` system variable is present, which is Vercel's default).
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters): the first admin, made on the first request when none exists.
 - Optional keyed mode: `SARVAM_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, and `SATHI_DAILY_CAP`.
 

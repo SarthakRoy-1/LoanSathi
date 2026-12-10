@@ -1,9 +1,13 @@
 // What a bank's server and pages can ask of Sathi: pair with a code, get a page token, fetch the bank's pack and settings,
 // and (keyed mode, only for a page with a token, only when the bank turned it on and the server has the key) turn speech into
 // text, text into speech, and a spoken request into one of the pack's own options.
+import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Lang } from '../web/src/journey.ts'
+import type { Pack } from '../web/src/journey.ts'
+import { isSecret } from '../web/src/embed/siteVoice.ts'
+import { normalize } from '../web/src/sathi/text.ts'
 import { readBody } from './body.ts'
+import { lru } from './cache.ts'
 import { clientIp } from './ip.ts'
 import { limiter } from './limiter.ts'
 import type { Hit } from './limiter.ts'
@@ -12,14 +16,36 @@ import type { Keyed } from './keyed.ts'
 import type { Tenants, TenantError } from './tenants.ts'
 
 const MAX_BODY = 2048
+/** Paid calls one instance lets through per minute, whoever asks: rotating addresses and tokens cannot run away. The per-bank daily cap is the hard limit. */
+export const PAID_PER_MIN = 1200
+const HOUR = 3_600_000
+/** The cache key: only a hash is kept, never the words themselves. */
+const hashOf = (...parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('base64url')
+/** A line with a figure (a balance, an OTP) or one the page marked as holding the customer's name is not worth keeping, and not kept. */
+const keepable = (text: string, personal: unknown) => !/\p{N}/u.test(text) && personal !== true
 const STATUS: Record<TenantError, number> = { badName: 400, badOrigin: 400, badCode: 400, tooManyTries: 429, badSignature: 401 }
 
 export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLimit = 1000, now: () => number = Date.now, hit: Hit = limiter(now), bankPerMinute = 600) {
+  // The same question on the same page, and the same sentence in the same voice, are paid for once.
+  const meant = lru<{ intent: string; lang: string | null }>(5000, HOUR, () => 1, now)
+  const voiced = lru<{ audio: Buffer; type: string }>(24_000_000, 6 * HOUR, (clip) => clip.audio.length, now)
+  const translated = lru<{ text: string }>(3000, 6 * HOUR, () => 1, now)
+  // Requests already on their way upstream: a second asker waits for the first instead of paying again.
+  const flying = new Map<string, Promise<unknown>>()
+  const share = <T>(key: string, run: () => Promise<T>): Promise<T> => {
+    const going = flying.get(key) as Promise<T> | undefined
+    if (going) return going
+    const mine = run().finally(() => flying.delete(key))
+    flying.set(key, mine)
+    return mine
+  }
+  const packHashes = new WeakMap<Pack, string>()
+  const versionOf = (pack: Pack) => packHashes.get(pack) ?? (packHashes.set(pack, hashOf(pack)), packHashes.get(pack)!)
   // Keyed calls cost the owner money, so each page token, each address and each bank has its own per-minute allowance (counted in this
   // instance's memory, see limiter.ts). Each returns 0, or the seconds to wait.
   // The day's count lives in the database (one row per bank per UTC day), so every server instance shares it.
   /** Counts one keyed call for this bank today (UTC); false once the bank has used its cap, so the page uses browser speech. */
-  const underDailyCap = async (siteId: number) => (await tenants.countUse(siteId, new Date(now()).toISOString().slice(0, 10))) <= dailyLimit
+  const underDailyCap = (siteId: number) => tenants.underCap(siteId, new Date(now()).toISOString().slice(0, 10), dailyLimit)
   const FAILED = { unavailable: 503, timeout: 504, failed: 502 } as const
 
   /** Answers the request and returns true when the address is under /api/sathi/. The work finishes after it returns. */
@@ -70,7 +96,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     // Counted only when a third party is about to be called; the same refusal as a missing key, so the page says "Using basic voice".
     const overCap = async (siteId: number) => {
       // Only a request about to be paid for counts against the per-minute limits, so refused ones cannot use them up.
-      const wait = hit(`tok:${tokenKey}`, 30, 10) || hit(`ip:${ip}`, 40, 15) || hit(`bank:${siteId}`, bankPerMinute, Math.ceil(bankPerMinute / 4))
+      const wait = hit(`tok:${tokenKey}`, 30, 10) || hit(`ip:${ip}`, 40, 15) || hit(`bank:${siteId}`, bankPerMinute, Math.ceil(bankPerMinute / 4)) || hit('paid', PAID_PER_MIN, PAID_PER_MIN / 4)
       if (wait) return tooMany(wait, cors()), true
       return !(await underDailyCap(siteId)) && (send(503, { error: 'unavailable', reason: 'dailyLimit' }, cors()), true)
     }
@@ -106,34 +132,54 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       // The language is only a hint for speech to text (Sarvam works it out); it must be one Sathi knows for the other routes.
       const lang = tongueOf(audio ? url.searchParams.get('lang') : input?.lang)
       if (!lang) return send(400, { error: 'Bad request' }, cors())
+      // A service that is out of credit or failing is not called, and nothing is counted: the page hears at once and carries on without it.
+      const resting = keyed.resting()
+      const up = { sarvam: via.sarvam && !resting.sarvam, ai: via.ai && !resting.openrouter }
+      const rests = () => !(route === 'translate' ? up.sarvam || up.ai : route === 'understand' ? up.ai : up.sarvam) && (send(503, { error: 'unavailable' }, cors()), true)
       if (audio) {
         if (!body.length) return send(400, { error: 'Bad request' }, cors())
-        if (await overCap(site.siteId)) return
+        if (rests() || (await overCap(site.siteId))) return
         const result = await keyed.transcribe(body, type.split(';')[0], lang)
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
       const { text, utterance, page } = input
       if (route === 'translate') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY) return send(400, { error: 'Bad request' }, cors())
-        if (await overCap(site.siteId)) return
-        const result = await keyed.translate(text, lang, via)
+        const key = hashOf(lang, text)
+        const had = translated.get(key)
+        if (had) return send(200, had, cors())
+        if (rests() || (await overCap(site.siteId))) return
+        const result = await share(`t:${key}`, () => keyed.translate(text, lang, up))
+        if (!('error' in result) && keepable(text, input.personal)) translated.set(key, result)
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
       if (route === 'tts') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY || !VOICED.includes(lang)) return send(400, { error: 'Bad request' }, cors())
-        if (await overCap(site.siteId)) return
         // A voice and tone are used only when the bank allowed visitors to choose; anything else means the standard voice.
         const { speaker, tone } = input
         const picked = settings.voiceChoice && speakerOk(speaker) && toneOk(tone)
-        const result = picked ? await keyed.speak(text, lang, speaker, tone) : await keyed.speak(text, lang)
+        const key = hashOf(lang, picked ? speaker : '', picked ? tone : '', text)
+        let result: Awaited<ReturnType<Keyed['speak']>> | undefined = voiced.get(key)
+        if (!result) {
+          if (rests() || (await overCap(site.siteId))) return
+          result = await share(`v:${key}`, () => (picked ? keyed.speak(text, lang, speaker, tone) : keyed.speak(text, lang)))
+          if (!('error' in result) && keepable(text, input.personal)) voiced.set(key, result)
+        }
         if ('error' in result) return send(FAILED[result.error], { error: result.error }, cors())
         res.writeHead(200, { ...headers, 'Cache-Control': 'no-store', 'Content-Type': result.type, ...cors() })
         return void res.end(result.audio)
       }
       const pack = await tenants.pack(site.siteId)
       if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > MAX_ASK || !pack?.site) return send(400, { error: 'Bad request' }, cors())
-      if (await overCap(site.siteId)) return
-      const result = await keyed.understand(pack, utterance, page)
+      const key = hashOf(site.siteId, versionOf(pack), typeof page === 'string' ? page : '', lang, normalize(utterance))
+      // Words with digits or naming a secret are never remembered, not even as a hash.
+      const mayKeep = !/\p{N}/u.test(utterance) && !isSecret(pack, utterance)
+      const had = mayKeep ? meant.get(key) : undefined
+      if (had) return send(200, had, cors())
+      if (rests() || (await overCap(site.siteId))) return
+      const result = mayKeep ? await share(`u:${key}`, () => keyed.understand(pack, utterance, page)) : await keyed.understand(pack, utterance, page)
+      // "unknown" is kept only briefly: the model sometimes misses what it gets a moment later.
+      if (mayKeep && !('error' in result)) meant.set(key, result, result.intent === 'unknown' ? 5 * 60_000 : HOUR)
       return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
     }
 

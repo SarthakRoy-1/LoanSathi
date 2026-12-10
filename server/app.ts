@@ -28,6 +28,13 @@ export const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
 }
 
+/** How long browsers and the CDN may keep a file. The voice model and its runtime are large and rarely change; sathi.js is checked again soon. */
+export function cacheFor(url: string): string {
+  const path = url.split('?')[0]
+  if (/^\/voice\/(models|ort)\//.test(path)) return 'public, max-age=604800'
+  return path === '/sathi.js' ? 'public, max-age=300, must-revalidate' : HEADERS['Cache-Control']
+}
+
 /** Maps a request URL to a file inside root, or null if it is malformed or escapes root. */
 export function resolveStatic(root: string, url: string): string | null {
   let path: string
@@ -48,7 +55,7 @@ export function requestHandler(root: string, api?: Api) {
     // The voice model's public files are loaded by the banks' own pages, which are on other addresses.
     const shared: Record<string, string> = req.url?.startsWith('/voice/') ? { 'Access-Control-Allow-Origin': '*' } : {}
     const send = (status: number, type: string, body: string | Buffer) => {
-      res.writeHead(status, { ...HEADERS, ...shared, 'Content-Type': type })
+      res.writeHead(status, { ...HEADERS, ...shared, ...(status === 200 ? { 'Cache-Control': cacheFor(req.url ?? '') } : {}), 'Content-Type': type })
       res.end(req.method === 'HEAD' ? undefined : body)
     }
     const fail = (status: number, message: string) => send(status, 'text/plain; charset=utf-8', message)
