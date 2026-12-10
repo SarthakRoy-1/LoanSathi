@@ -5,6 +5,11 @@ const talk = (seconds: number) => Float32Array.from({ length: RATE * seconds }, 
 const asha = print([[1, 0, 0], [0.9, 0.1, 0]], 'Asha')
 
 describe('voice recognition decisions', () => {
+  it('never counts a short snatch against the customer', async () => {
+    const check = watcher(async () => [0, 0, 1], () => [asha])
+    expect((await check(talk(2.1))).result).toBe('unsure')
+    expect((await check(talk(0.3))).result).toBe('unsure')
+  })
   it('matches, doubts or rejects by closeness to any saved voice', () => {
     expect(judge([2, 0.1, 0], [asha])).toBe('match')
     expect(judge([0.4, 1, 0], [asha])).toBe('unsure')

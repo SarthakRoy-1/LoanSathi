@@ -122,6 +122,8 @@ export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<numbe
     held = speech.slice(-WINDOW_SECONDS * RATE)
     if (!fresh.length || held.length < NEEDED_SECONDS * RATE) return { result: 'wait' }
     const { verdict, who } = judgeWho(await embed(held), saved())
+    // A short snatch may name someone, but only a full window counts against them: two strikes sign the customer out.
+    if (verdict === 'mismatch' && held.length < WINDOW_SECONDS * RATE) return { result: 'unsure' }
     if (verdict === 'mismatch') held = new Float32Array(0)
     strikes = verdict === 'mismatch' ? strikes + 1 : 0
     return strikes >= 2 ? { result: 'challenge' } : verdict === 'match' ? { result: 'match', who: who! } : { result: 'unsure' }
