@@ -30,14 +30,15 @@ export const formFor = (pack: Pack, page?: string) => {
 
 // "Fill it for me" and "guide me" in the usual English, Hindi and Hinglish ways, on top of the pack's own commands.
 const FILL_WORDS = /\bfill\b|\bdo (?:it|this) for me\b|भर\s?(?:दो|दीजिए|दीजिये|दें|दे)(?!\p{L})|(?:आप|तुम) (?:ही )?भर|\bbhar ?(?:do|dijiye|de|dena)\b|\b(?:aap|tum) (?:hi )?bhar/iu
-const GUIDE_WORDS = /\bguide\b|\bshow me how\b|\bhelp me (?:to )?(?:fill|do)\b|\b(?:fill|do) it myself\b|\bmain khud\b|गाइड|रास्ता (?:दिखा|बता)|समझा(?:ओ|इए|ते)|बताते (?:जाओ|रहो|जाइए)|(?:मैं )?खुद (?:भर|कर)|\bbatate (?:jao|raho)\b|\bsamjha(?:o|iye)\b/iu
+const GUIDE_WORDS = /\bhow (?:do i|to|can i) fill\b|\bguide\b|\bshow me how\b|\bhelp me (?:to )?(?:fill|do)\b|\b(?:fill|do) it myself\b|\bmain khud\b|गाइड|रास्ता (?:दिखा|बता)|समझा(?:ओ|इए|ते)|बताते (?:जाओ|रहो|जाइए)|(?:मैं )?खुद (?:भर|कर)|\bbatate (?:jao|raho)\b|\bsamjha(?:o|iye)\b/iu
 
 /** What the words answer to "shall I guide you, or fill it for you?": guide, do, no, yes (which is neither), or null for something else. */
 export function offerAnswer(pack: Pack, text: string): 'guide' | 'do' | 'no' | 'yes' | null {
   const said = normalize(text)
   if (GUIDE_WORDS.test(text) || score(said, pack.commands.guideMode)) return 'guide'
   if (FILL_WORDS.test(text) || score(said, pack.commands.doMode)) return 'do'
-  const reply = parseReply(text)
+  // A yes or no counts only as a short reply: "no, show my balance" is a new request.
+  const reply = text.trim().split(/\s+/).length <= 3 ? parseReply(text) : null
   return reply === 'yes' || reply === 'no' ? reply : null
 }
 

@@ -210,6 +210,8 @@ describe('offering a form', () => {
     expect(offerAnswer(pack, 'no')).toBe('no')
     expect(offerAnswer(pack, 'yes')).toBe('yes')
     expect(offerAnswer(pack, 'what is my balance')).toBeNull()
+    expect(offerAnswer(pack, 'no first show my balance')).toBeNull()
+    expect(offerAnswer(pack, 'how do i fill this')).toBe('guide')
   })
   it('"fill my form" on the loans page, or the model saying doit there, starts filling the application', () => {
     for (const reply of [siteAsk(pack, 'en', 'fill my form', '1', 'loans'), intentReply(pack, 'en', 'doit', '1', 'loans')]) expect(reply).toMatchObject({ kind: 'form', mode: 'do', form: { id: 'loan' } })

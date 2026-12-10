@@ -375,10 +375,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** The customer's own choice of name, else their first name when they want to be greeted by it. */
   const ownName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
   /** What Sathi calls whoever is speaking: the recognised voice's name, never the account holder's when the voice is not theirs. */
-  const callName = () => {
-    const own = ownName()
-    return own || (speaker && speaker !== 'unsure') ? nameFor(speaker, savedVoices(who?.key ?? '').length, own) : ''
-  }
+  const callName = () => (prefs.greet || prefs.nick ? nameFor(speaker, savedVoices(who?.key ?? '').length, ownName()) : '')
   /** True when a line holds a person's name, so the server must not keep it. */
   const holdsName = (text: string) => [who?.name.split(/\s+/)[0], prefs.nick, ...savedVoices(who?.key ?? '').map((v) => v.name)].some((n) => Boolean(n && text.includes(n)))
   /** What Sathi last said (before translation), for "can you repeat". */
@@ -572,7 +569,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
           if (error === 'cloud-busy') ears.rest()
           else ears.fail()
           note.textContent = WORDS[error === 'cloud-busy' ? 'busyNow' : 'hearFail'][lang]
-          return hear()
+          if (++silences < 4) return hear()
+          micOn = false
+          return setState('ready')
         }
         if (error && error !== 'no-speech' && error !== 'aborted') {
           micOn = false
@@ -622,8 +621,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** Does what a reply says: go to its page, then read or light what it names. */
   async function act(reply: SiteReply, arrived = false) {
     light(null)
-    offered = chain = null
-    tapped = false
     if (reply.kind === 'tour') return tour()
     if (reply.kind === 'repeat') return slowNext = !!reply.slow, say(lastSaid || t('bvHint'))
     if (reply.kind !== 'say' && !('page' in reply)) return helper(reply)
@@ -632,6 +629,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (reply.native?.[tongue]) translations.set(`${tongue}|${reply.say}`, reply.native[tongue])
       return say(reply.say)
     }
+    // Going somewhere ends an earlier offer; "repeat" and the other helpers above leave it standing.
+    offered = chain = null
+    tapped = false
     // On arriving from another page load, this page is already open, so it is not opened again.
     if (!arrived && openPage(reply.page.path, () => remember(keyOf(reply))) === 'refused') return say(t('siteMissing'))
     seenPage = currentPage(site.pages) ?? seenPage
@@ -674,8 +674,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
     // Already said when the voice was refused; shown again as the caption only (not also in the note), not repeated aloud.
     if (stranger) return void (caption.textContent = WORDS.voiceStranger[lang])
-    // Guiding is not a trap: asking for another page leaves it.
-    if (flow?.mode() === 'guide' && siteAsk(pack, lang, text, helplineOf(lang))?.kind === 'page') (flow = null), run++
+    // Guiding is not a trap: asking for another page leaves it. A page of this same form ("personal loan") is not another.
+    if (flow?.mode() === 'guide') {
+      const other = siteAsk(pack, lang, text, helplineOf(lang))
+      if (other?.kind === 'page' && formFor(pack, other.page.id)?.id !== flowForm?.id) (flow = null), run++
+    }
     // The answer to "guide you, or fill it?". Anything else is a new request.
     const answer = !flow && offered && !isSecret(pack, text) ? offerAnswer(pack, text) : null
     if (answer && offered) {
