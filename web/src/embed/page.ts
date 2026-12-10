@@ -59,6 +59,10 @@ export function isSecretBox(node: EventTarget | null, protect: string[] = []): b
   return node instanceof Element && (node.matches('input[type=password], input[autocomplete=one-time-code]') || protect.some((selector) => node.matches(selector)))
 }
 
+/** A PIN keypad drawn with buttons: no box ever gets the cursor, so it is found by what is on screen. A bank may mark its own with data-sathi-secret. */
+export const SECRET_PADS = '[data-sathi-secret], .pin-dots, .mp-pad, [role=group][aria-label*="PIN" i], [role=group][aria-label*="keypad" i], [role=group][aria-label*="कीपैड"]'
+export const secretPadShowing = (page: Pick<Document, 'querySelectorAll'> = document): boolean => [...page.querySelectorAll(SECRET_PADS)].some((node) => node.getClientRects().length > 0)
+
 const KEY = 'sathi.after'
 /** Remembers the one thing to do after a page load. It holds a page or figure name, never what the person said. */
 export function remember(key: string) {

@@ -12,7 +12,7 @@ import { needsTap, service } from './fallback.ts'
 import { startForm } from './forms.ts'
 import type { Flow, Mode, Turn } from './forms.ts'
 import { history as chatHistory } from './history.ts'
-import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
+import { currentPage, isSecretBox, openPage, readText, recall, remember, secretPadShowing, waitFor } from './page.ts'
 import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
@@ -567,7 +567,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     light(null)
     setTimeout(() => {
       // Something else already answered (the next step of a form, a new page's offer), or a secret box has the cursor.
-      if (!open || flow || state === 'paused' || utterances !== spokenSoFar) return
+      if (!open || flow || state === 'paused' || secretPadShowing() || utterances !== spokenSoFar) return
       const next = (site.buttons ?? []).find((b) => !before.has(b.selector) && showing().has(b.selector))
       const node = next ? document.querySelector<HTMLElement>(next.selector) : null
       if (!next || !node) return void say(GUIDE.after[lang])
@@ -585,7 +585,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   function hear() {
     if (!open || !micOn) return setState('ready')
-    if (isSecretBox(document.activeElement, site.protect)) return setState('paused')
+    if (isSecretBox(document.activeElement, site.protect) || secretPadShowing()) return setState('paused')
     const server = cloud && serverSpeech && typeof MediaRecorder !== 'undefined' ? cloud : null
     if (!server && !canListen()) {
       micOn = false
@@ -997,15 +997,29 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
 
   // Never listen while the customer enters a password or OTP.
-  document.addEventListener('focusin', (event) => {
-    if (!open || !isSecretBox(event.target, site.protect)) return
+  function pause() {
     interrupt()
     caption.textContent = t('otpWarning')
     setState('paused')
     if (!settings.voice) return
     if (cloud && serverSpeech) void cloudSpeak(cloud, t('otpWarning'), lang).catch(() => {})
     else void speak(t('otpWarning'), lang)
+  }
+  document.addEventListener('focusin', (event) => {
+    if (open && isSecretBox(event.target, site.protect)) pause()
   })
+  // An on-screen PIN pad takes no cursor, so it is watched for: pause while it is up, carry on when it is gone.
+  let padUp = false
+  setInterval(() => {
+    const up = open && secretPadShowing()
+    if (up === padUp) return
+    padUp = up
+    if (up) return pause()
+    if (open && state === 'paused' && !isSecretBox(document.activeElement, site.protect)) {
+      note.textContent = caption.textContent = ''
+      hear()
+    }
+  }, 250)
   document.addEventListener('focusout', (event) => {
     if (open && isSecretBox(event.target, site.protect)) setTimeout(() => state === 'paused' && hear())
   })
