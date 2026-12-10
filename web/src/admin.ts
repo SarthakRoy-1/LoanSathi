@@ -10,7 +10,7 @@ import { bankView } from './adminBank.ts'
 import { banksView } from './adminBanks.ts'
 import { adminsView } from './adminPeople.ts'
 import { settingsView } from './adminSettings.ts'
-import { button, errorBanner } from './adminUi.ts'
+import { busy, button, errorBanner } from './adminUi.ts'
 import { tabTitle } from './adminTitle.ts'
 
 const app = document.getElementById('app')!
@@ -41,9 +41,7 @@ function loginView(note = '') {
     event.preventDefault()
     error.replaceChildren()
     if (!email.value || !password.value) return void error.replaceChildren(errorBanner('Enter your email and password.'))
-    submit.disabled = true
-    const { status, data } = await call('login', { email: email.value, password: password.value })
-    submit.disabled = false
+    const { status, data } = await busy(submit, 'Signing in…', () => call('login', { email: email.value, password: password.value }))
     if (status === 200) return void start()
     error.replaceChildren(errorBanner(status === 401 ? 'Wrong email or password.' : why(data)))
   })

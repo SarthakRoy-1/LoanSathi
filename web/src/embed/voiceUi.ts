@@ -23,7 +23,7 @@ export async function samplesOf(audio: Blob): Promise<Float32Array> {
   }
 }
 
-export function voiceScreen(options: { who: string; lang: () => Lang; model: () => Promise<Embed>; read: (text: string, lang: PhraseLang) => Promise<unknown>; done: () => void }) {
+export function voiceScreen(options: { who: string; lang: () => Lang; model: () => Promise<Embed>; read: (text: string, lang: PhraseLang) => Promise<unknown>; done: () => void; saved?: () => void }) {
   const box = el('div', { className: 'voice', hidden: true })
   let run = 0
   let stop = () => {}
@@ -127,7 +127,9 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
           if (clips.some((c) => !c)) return ask()
           // All five heard, but not enough speech between them: the shortest is asked again.
           if (!enoughSpeech(clips as Float32Array[])) return ask((forget(clips.reduce((low, c, i) => (c!.length < clips[low]!.length ? i : low), 0)), w('voiceMore')))
-          home(keepVoices(options.who, [...savedVoices(options.who), print(vectors as Float32Array[], who)]) ? w('voiceDone') : w('voiceFail'))
+          const kept = keepVoices(options.who, [...savedVoices(options.who), print(vectors as Float32Array[], who)])
+          home(kept ? w('voiceDone') : w('voiceFail'))
+          if (kept) options.saved?.()
         } catch {
           if (mine === run) ask(w('voiceFail'))
         }

@@ -124,3 +124,18 @@ The admin site (`web/index.html`, `web/src/admin*.ts`, `admin.css`) is a separat
 - **Icons:** Google Material Symbols (Apache 2.0), path data copied into `adminIcons.ts` and built with `createElementNS`.
 - **Tab icon and title:** `web/public/favicon.svg` is the Material Symbols `mic` in white on a teal (`--accent`) rounded square. The tab reads "Sathi", or "Sathi · <bank name>" on a bank page.
 - **Rules kept:** `textContent` only, no inline styles or scripts, touch targets 44px on narrow screens, `prefers-reduced-motion` respected.
+
+## 11. Motion (2026-12-10)
+
+Motion means a state change; it never carries information that the words do not. One easing, `--ease-out: cubic-bezier(.2, .8, .2, 1)`, no bounce; 160 to 300 ms (a success pulse 600 ms). `prefers-reduced-motion` turns all of it off. Never animate figures or other financial values.
+
+| Moment | Widget (`embed.css`, `panel.ts`) | Admin (`admin.css`, `adminUi.ts`) |
+|---|---|---|
+| Entrance | Card wiped open from the button's corner; offered choices wiped in (not in the walkthrough) | Pairing code and folded section wiped in; dialog pops over a fading dim |
+| Changed icon | `.swap`: fade through 3px blur | Same, on the "Saved" and "Copied" tick |
+| Waiting | "Thinking…" with a pulsing dot, at once | Same button, spinner and "Saving…" (`busy()`) |
+| Success | One inset pulse: green only when the bank's page says done, teal for a form or voice ready | Same button turns into a tick and "Saved", only after the server's 200 (`succeeded()`) |
+| Focus | A lit **button** that is the customer's to press dulls the rest of the page; takes no taps, and a press elsewhere removes it. Boxes are never dimmed around | Modal dialogs only |
+| Boundary | A dragged button gives a few px past the edge and eases back | none |
+
+Routine things (tabs, switches, messages, mic state, typing) stay immediate. Targets: widget header buttons 42 by 44 px hit area, mic 48px; admin 44px under 900px, save bar sticks to the bottom, toasts at the top there.

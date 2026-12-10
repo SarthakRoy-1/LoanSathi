@@ -163,7 +163,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   dot.setAttribute('aria-hidden', 'true')
   const close = el('button', { type: 'button', className: 'round tiny' }, icon('close'))
   const minimise = el('button', { type: 'button', className: 'round tiny' }, icon('minimize'))
-  const resize = el('button', { type: 'button', className: 'round tiny' }, icon('expand'))
+  const resize = el('button', { type: 'button', className: 'round tiny swap' }, icon('expand'))
   const log = el('div', { className: 'log' })
   const voiceButton = el('button', { type: 'button', className: 'round tiny' }, icon('voice'))
   const languages = el('div', { className: 'languages' })
@@ -249,6 +249,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     ring.hidden = !node
     arrow.hidden = !node || !host.hasAttribute('data-tour')
     ring.dataset.label = mine ? tl('youTap') : ''
+    // A button only the customer may press gets the one focus: the rest of the page is dulled. The ring takes no taps, so nothing is blocked.
+    ring.classList.toggle('focus', mine && Boolean(node?.matches('button, a, [role=button], [type=submit], [type=button]')) && !host.hasAttribute('data-tour'))
     if (!node) return
     node.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     // A smooth scroll can be cut short (the page scrolls itself back, a hidden tab, a busy phone): if the element is still out of sight a moment later, jump to it.
@@ -259,6 +261,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }, 900)
     place()
     if (!following) follow()
+  }
+
+  // A press anywhere else on the bank's page means the customer is doing something else: the dimming goes, the box stays.
+  document.addEventListener('pointerdown', (event) => {
+    if (ringed && !event.composedPath().includes(host) && !ringed.contains(event.target as Node)) ring.classList.remove('focus')
+  }, true)
+  /** One short pulse for something that really happened: green when the bank says the job is done, teal when a form or a voice is ready. The words say it too. */
+  function pulse(kind: 'done' | 'ready') {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const colour = kind === 'done' ? '#4ade80' : '#5eead4'
+    ;(panel.hidden ? fab : panel).animate?.([{ boxShadow: `inset 0 0 0 4px ${colour}` }, { boxShadow: 'inset 0 0 0 4px transparent' }], { duration: 600, easing: 'ease-out', composite: 'add' })
   }
 
   /** The whole conversation, shown in the tall panel. Made with textContent only, kept in memory, and cleared when the card is closed. */
@@ -326,6 +339,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     read: (text, code) => (cloud ? cloudSpeak(cloud, text, code, chooses ? voice : undefined) : Promise.reject(new Error('no voice'))),
     // The bank's settings page lists the voices; it redraws when the voice screen closes.
     done: () => (panel.classList.remove('enrolling'), changed()),
+    saved: () => pulse('ready'),
   })
   choices.after(voices.box)
   const openVoices = () => {
@@ -359,11 +373,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const statusOf = (s: State) => (s === 'speaking' && canMic() ? `${t(s)} ${WORDS.tapToStop[lang]}` : t(s))
   function setState(next: State) {
     state = next
+    delete panel.dataset.busy
     status.textContent = statusOf(next)
     mic.setAttribute('aria-pressed', String(micOn))
     panel.dataset.state = next
     host.dataset.state = next
     labelMic()
+  }
+  /** Shown at once while words are being turned into an answer, so nothing looks stuck; the next state replaces it. */
+  function think() {
+    setState('ready')
+    panel.dataset.busy = ''
+    status.textContent = WORDS.thinking[lang]
   }
   /** The mic's colour follows the state (embed.css); its label says the same in words. */
   const labelMic = () => {
@@ -484,6 +505,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function play({ steps, end }: Turn) {
     const mine = ++run
     if (end) {
+      if (end === 'finished') pulse('ready')
       if (end === 'finished' && flow && flowForm) {
         chain = { page: flowForm.page, mode: flow.mode() }
         const left = emptyBox(flowForm)
@@ -601,6 +623,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       pressedAt = 0
       light(null)
       flow = null
+      if (outcomeOf(node) === 'did') pulse('done')
       void say(GUIDE[outcomeOf(node)][lang].replace('{what}', readText(node as HTMLElement).replace(/[.।]+$/, '')))
     }
   }, 300)
@@ -629,7 +652,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const mine = ++turn
     let answered = false
     setState('ready')
-    cancelListening = (server ? (...[l, onText, onEnd, onReady = () => {}]: Parameters<typeof listen>) => cloudListen(server, l, onText, onEnd, onReady, listenFor) : listen)(
+    cancelListening = (server ? (...[l, onText, onEnd, onReady = () => {}]: Parameters<typeof listen>) => cloudListen(server, l, onText, onEnd, onReady, (audio) => { if (mine === turn) think(); listenFor(audio) }) : listen)(
       // The server is told the language last spoken (Kannada, say), not only the page's Hindi or English.
       (server ? tongue : lang) as Lang,
       (text) => {
@@ -744,10 +767,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function handle(text: string) {
     stopTour()
     note.textContent = ''
+    think()
     // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
     await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
     // Already said when the voice was refused; shown again as the caption only (not also in the note), not repeated aloud.
-    if (stranger) return void (caption.textContent = WORDS.voiceStranger[lang])
+    if (stranger) return setState('ready'), void (caption.textContent = WORDS.voiceStranger[lang])
+    // Echoed at once; digits stay hidden if a secret was named, in case someone read out an OTP.
+    heard.textContent = `${tl('heard')}: ${isSecret(pack, text) ? text.replace(/\p{N}/gu, '•') : text}`
     // Guiding is not a trap: asking for another page leaves it. A page of this same form ("personal loan") is not another.
     if (flow?.mode() === 'guide') {
       const other = siteAsk(pack, lang, text, helplineOf(lang))

@@ -14,6 +14,13 @@ const clamp = (value: number, low: number, high: number) => Math.min(Math.max(va
 export const keepOnScreen = (p: Point, width: number, height: number): Point =>
   ({ x: clamp(p.x, MARGIN, width - SIZE - MARGIN), y: clamp(p.y, MARGIN, height - SIZE - MARGIN) })
 
+/** Past an edge the button gives a little (a quarter of the way, never off the screen) and settles back when let go. */
+export function resist(p: Point, width: number, height: number): Point {
+  const held = keepOnScreen(p, width, height)
+  const give = (raw: number, kept: number) => kept + clamp((raw - kept) / 4, -MARGIN, MARGIN)
+  return { x: give(p.x, held.x), y: give(p.y, held.y) }
+}
+
 /** Where the card goes for a button at p: above it in the lower half of the screen, below it in the upper half, lined up with the button's edge. */
 export function cardAnchor(p: Point, width: number, height: number) {
   const card = Math.min(380, width - 32)
@@ -41,9 +48,9 @@ function saved(): Point | null {
 export function makeDraggable(host: HTMLElement, fab: HTMLElement) {
   let pos = saved()
   host.dataset.drag = ''
-  const apply = () => {
+  const apply = (within = keepOnScreen) => {
     if (!pos) return
-    pos = keepOnScreen(pos, innerWidth, innerHeight)
+    pos = within(pos, innerWidth, innerHeight)
     const card = cardAnchor(pos, innerWidth, innerHeight)
     // Set with the CSSOM, which a bank's style-src does not block.
     for (const [name, value] of Object.entries({ '--fx': pos.x, '--fy': pos.y, '--cx': card.left, '--cy': card.edge, '--cw': card.width, '--ch': card.room }))
@@ -53,7 +60,7 @@ export function makeDraggable(host: HTMLElement, fab: HTMLElement) {
     else delete host.dataset.above
   }
   apply()
-  addEventListener('resize', apply)
+  addEventListener('resize', () => apply())
 
   let start: { id: number; px: number; py: number; ox: number; oy: number } | null = null
   let moved = false
@@ -72,13 +79,16 @@ export function makeDraggable(host: HTMLElement, fab: HTMLElement) {
     const dy = event.clientY - start.py
     if (!moved && Math.hypot(dx, dy) < 6) return
     moved = true
+    host.dataset.dragging = ''
     pos = { x: start.ox + dx, y: start.oy + dy }
-    apply()
+    apply(resist)
   })
   const end = (event: PointerEvent) => {
     if (!start || event.pointerId !== start.id) return
     start = null
     if (!moved) return
+    delete host.dataset.dragging
+    apply()
     // The click that follows the end of a drag must not open or close the card.
     justDragged = true
     setTimeout(() => { justDragged = false }, 0)

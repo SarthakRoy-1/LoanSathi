@@ -7,6 +7,46 @@ import type { IconName } from './adminIcons.ts'
 export const button = (text: string, cls: string, onclick?: (event: MouseEvent) => unknown, iconName?: IconName) =>
   el('button', { type: 'button', className: `btn ${cls}`, onclick }, ...(iconName ? [icon(iconName, 18)] : []), el('span', { textContent: text }))
 
+// ---- a button that answers at once ----------------------------------------------------------------------------
+const resting = new WeakMap<HTMLButtonElement, { parts: Node[]; timer: number }>()
+function face(node: HTMLButtonElement, ...parts: Node[]) {
+  const was = resting.get(node) ?? { parts: [...node.childNodes], timer: 0 }
+  clearTimeout(was.timer)
+  resting.set(node, was)
+  node.classList.remove('done')
+  node.replaceChildren(...parts)
+  return was
+}
+/** Puts the button's own words back. */
+export function rest(node: HTMLButtonElement) {
+  const was = resting.get(node)
+  if (!was) return
+  face(node, ...was.parts)
+  resting.delete(node)
+  node.style.minWidth = ''
+}
+/** The same button says it is working while the server is asked. */
+export async function busy<T>(node: HTMLButtonElement, label: string, work: () => Promise<T>): Promise<T> {
+  node.style.minWidth = `${node.offsetWidth}px`
+  node.disabled = true
+  node.setAttribute('aria-busy', 'true')
+  face(node, el('span', { textContent: label }))
+  try {
+    return await work()
+  } finally {
+    node.disabled = false
+    node.removeAttribute('aria-busy')
+    rest(node)
+  }
+}
+/** The same button says it worked, with one pulse. Call it only after the server said so. */
+export function succeeded(node: HTMLButtonElement, label: string) {
+  node.style.minWidth = `${node.offsetWidth}px`
+  const was = face(node, icon('check_circle', 18), el('span', { textContent: label }))
+  node.classList.add('done')
+  was.timer = window.setTimeout(() => rest(node), 2000)
+}
+
 // ---- toasts -------------------------------------------------------------------------------------------------
 let region: HTMLElement | undefined
 export function toast(text: string, kind: 'ok' | 'error' = 'ok') {
@@ -21,13 +61,11 @@ export function toast(text: string, kind: 'ok' | 'error' = 'ok') {
 
 // ---- copy ---------------------------------------------------------------------------------------------------
 export function copyButton(text: () => string, label = 'Copy') {
-  const words = el('span', { textContent: label })
-  const node = el('button', { type: 'button', className: 'btn ghost small' }, icon('content_copy', 16), words)
+  const node = el('button', { type: 'button', className: 'btn ghost small' }, icon('content_copy', 16), el('span', { textContent: label }))
   node.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(text())
-      words.textContent = 'Copied'
-      setTimeout(() => (words.textContent = label), 1500)
+      succeeded(node, 'Copied')
     } catch {
       toast('Copy is blocked here. Select the text and copy it by hand.', 'error')
     }

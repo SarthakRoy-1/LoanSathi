@@ -1,7 +1,7 @@
 // The admins screen: list, add, remove, and change your own password.
 import { el } from './dom.ts'
 import { call, why } from './adminCall.ts'
-import { button, confirmDialog, failField, field, modal, pageHead, skeleton, stopOnError, toast } from './adminUi.ts'
+import { busy, button, confirmDialog, failField, field, modal, pageHead, skeleton, stopOnError, toast } from './adminUi.ts'
 
 function addAdminDialog(done: () => void) {
   modal('Add an admin', (close) => {
@@ -18,9 +18,7 @@ function addAdminDialog(done: () => void) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return failField(email, 'Enter a valid email.'), email.focus()
       if (password.value.length < 12) return failField(password, 'Use 12 or more characters.'), password.focus()
       if (again.value !== password.value) return failField(again, 'The two passwords are not the same.'), again.focus()
-      submit.disabled = true
-      const { status, data } = await call('admins', { email: email.value, password: password.value })
-      submit.disabled = false
+      const { status, data } = await busy(submit, 'Adding…', () => call('admins', { email: email.value, password: password.value }))
       if (status !== 200) return failField(email, why(data)), email.focus()
       close()
       toast('Admin added.')
@@ -44,9 +42,7 @@ function passwordCard() {
     if (!current.value) return failField(current, 'Enter your current password.'), current.focus()
     if (next.value.length < 12) return failField(next, 'Use 12 or more characters.'), next.focus()
     if (again.value !== next.value) return failField(again, 'The two passwords are not the same.'), again.focus()
-    submit.disabled = true
-    const { status, data } = await call('password', { current: current.value, next: next.value })
-    submit.disabled = false
+    const { status, data } = await busy(submit, 'Changing…', () => call('password', { current: current.value, next: next.value }))
     if (status === 200) return void window.dispatchEvent(new CustomEvent('sathi-signed-out', { detail: 'Password changed. Sign in with the new one.' }))
     if (data.error === 'passwordWrong') return failField(current, why(data)), current.focus()
     failField(next, why(data))
@@ -66,7 +62,7 @@ export async function adminsView(view: HTMLElement) {
       const reason = self ? 'You cannot remove yourself.' : admins.length <= 1 ? 'The last admin cannot be removed.' : ''
       const remove = button('Remove', 'danger small', async () => {
         if (!(await confirmDialog(`Remove ${email}?`, 'They are signed out at once.', 'Remove'))) return
-        const r = await call('admins/remove', { email })
+        const r = await busy(remove, 'Removing…', () => call('admins/remove', { email }))
         if (r.status !== 200) return toast(why(r.data), 'error')
         toast('Admin removed.')
         void draw()

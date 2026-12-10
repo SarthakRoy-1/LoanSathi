@@ -3,7 +3,7 @@
 * { box-sizing: border-box; }
 :host, .fab, .panel, .ring {
   --sathi: rgb(17 20 24 / .94); --edge: rgb(255 255 255 / .09); --field: #1f242b; --text: #f4f6f8; --muted: #aab3be; --accent: #5eead4; --primary: #0f766e; --primary-hi: #14a395;
-  --listening: #4ade80; --speaking: #fb923c; --off: #ef4444; --highlight: #f59e0b;
+  --listening: #4ade80; --speaking: #fb923c; --off: #ef4444; --highlight: #f59e0b; --ease-out: cubic-bezier(.2, .8, .2, 1);
   font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif; font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased;
 }
 button, input { font: inherit; }
@@ -15,7 +15,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   border: 0; border-radius: 999px; background: linear-gradient(145deg, var(--primary-hi), var(--primary)); color: #fff; font-size: .72rem; font-weight: 700; letter-spacing: .01em; cursor: pointer;
   box-shadow: 0 0 0 3px rgb(255 255 255 / .92), 0 10px 28px rgb(15 110 100 / .45), 0 2px 6px rgb(0 0 0 / .25);
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: transform .15s var(--ease-out), box-shadow .15s ease; animation: settle .2s var(--ease-out) backwards;
 }
 .fab:hover { transform: translateY(-2px); box-shadow: 0 0 0 3px #fff, 0 14px 32px rgb(15 110 100 / .55), 0 2px 6px rgb(0 0 0 / .25); }
 .fab:active { transform: scale(.96); }
@@ -26,8 +26,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   padding: 14px 16px 16px; border-radius: 24px; background: var(--sathi); color: var(--text);
   border: 1px solid var(--edge); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 24px 56px rgb(2 6 12 / .45), 0 2px 8px rgb(2 6 12 / .3);
-  animation: rise .2s ease-out both; scrollbar-width: thin;
+  animation: open .22s var(--ease-out) backwards; scrollbar-width: thin;
+  /* The card is wiped open from the corner its button sits in. */
+  --from: inset(65% 0 0 65% round 24px);
 }
+:host([data-side='left']) .panel { --from: inset(65% 65% 0 0 round 24px); }
+:host([data-top]) .panel { --from: inset(0 0 65% 65% round 24px); }
+:host([data-top][data-side='left']) .panel { --from: inset(0 65% 65% 0 round 24px); }
 .head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
 .title { flex: none; font-size: 1.0625rem; letter-spacing: -.01em; }
 .status { flex: 1; min-width: 0; color: var(--muted); font-size: .8125rem; font-weight: 500; }
@@ -56,6 +61,8 @@ input { flex: 1; min-width: 0; min-height: 44px; padding: 10px 16px; border: 1px
 input::placeholder { color: #7d8793; }
 input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(94 234 212 / .25); }
 .round { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 0; border-radius: 50%; background: var(--field); color: var(--text); cursor: pointer; transition: background-color .12s, transform .08s; }
+/* The mic is the main control, so it is the biggest. */
+form .round.mic { width: 48px; height: 48px; }
 .round:hover { background: #2b323a; }
 .round:active { transform: scale(.94); }
 /* The mic: red when off (or paused for a secret box), orange while Sathi speaks, green while the customer can speak. */
@@ -94,7 +101,9 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 :host([data-placed][data-above]) .panel { top: auto; bottom: var(--cy); }
 
 /* Small buttons in the header: minimise, expand or restore, close. */
-.round.tiny { width: 32px; height: 32px; background: transparent; color: var(--muted); }
+.round.tiny { width: 32px; height: 32px; background: transparent; color: var(--muted); position: relative; }
+/* A 42 by 44 px target for a finger, without making the header taller. */
+.round.tiny::after { content: ''; position: absolute; inset: -6px -5px; }
 .round.tiny:hover { background: rgb(255 255 255 / .1); color: var(--text); }
 .round.tiny .icon { width: 1.15em; height: 1.15em; }
 
@@ -119,6 +128,24 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 :host([data-view='max']) .heard, :host([data-view='max']) .caption { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @keyframes slide { from { opacity: 0; transform: translateX(24px); } }
 
+/* A changed icon fades in through a slight blur. */
+.swap .icon { animation: swap .16s ease-out; }
+@keyframes swap { from { opacity: 0; filter: blur(3px); transform: scale(.85); } }
+/* Choices that Sathi offers are wiped in; the walkthrough's repeat every step, so they are not. Its first button is the way on. */
+.panel > .choices button { animation: wipe .2s var(--ease-out) backwards; }
+:host([data-tour]) .panel > .choices button { animation: none; }
+:host([data-tour]) .panel > .choices button:first-child { background: var(--primary); border-color: var(--primary); color: #fff; }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
+/* Working on what was said. */
+.panel[data-busy] .dot { background: var(--accent); box-shadow: 0 0 0 4px rgb(94 234 212 / .2); animation: pulse .9s ease-in-out infinite; }
+.panel[data-busy] .status { color: var(--accent); }
+.panel[data-busy] form .mic { background: var(--field); color: var(--text); }
+/* The one thing to press: the rest of the page is dulled, still readable and still usable. */
+.ring.focus { box-shadow: 0 0 0 4px rgb(245 158 11 / .3), 0 0 24px rgb(245 158 11 / .5), 0 0 0 100vmax rgb(2 6 12 / .32); animation: focus-in .3s ease-out; }
+@keyframes focus-in { from { box-shadow: 0 0 0 14px rgb(245 158 11 / .45), 0 0 24px rgb(245 158 11 / .5), 0 0 0 100vmax rgb(2 6 12 / 0); } }
+/* A dragged button eases back from past an edge. */
+:host([data-placed]:not([data-dragging])) .fab { transition: left .2s var(--ease-out), top .2s var(--ease-out), transform .15s var(--ease-out), box-shadow .15s ease; }
+
 /* Voice recognition screen: it takes the place of the conversation while open. */
 .voice { margin-top: 12px; max-height: 60vh; overflow-y: auto; font-size: .9rem; line-height: 1.5; }
 .voice p { margin: 0 0 8px; }
@@ -138,5 +165,6 @@ input { font-size: 16px; -webkit-user-select: text; user-select: text; touch-act
 .panel.enrolling .note, .panel.enrolling .log, .panel.enrolling .heard, .panel.enrolling .caption, .panel.enrolling .choices:not(.voice .choices), .panel.enrolling form { display: none !important; }
 
 @keyframes pulse { 50% { transform: scale(1.35); opacity: .65; } }
-@keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.985); } }
-@media (prefers-reduced-motion: reduce) { .panel, :host([data-view='max']) .panel, .panel[data-state='listening'] .dot { animation: none; } .fab, .fab:hover { transition: none; transform: none; } }
+@keyframes open { from { opacity: 0; clip-path: var(--from); } to { opacity: 1; clip-path: inset(0 0 0 0 round 24px); } }
+@keyframes settle { from { opacity: 0; transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .fab:hover { transform: none; } }

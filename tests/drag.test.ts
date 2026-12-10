@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { SIZE, cardAnchor, keepOnScreen } from '../web/src/embed/drag.ts'
+import { SIZE, cardAnchor, keepOnScreen, resist } from '../web/src/embed/drag.ts'
 
 describe('dragging the Sathi button', () => {
   it('keeps the whole button on the screen', () => {
     expect(keepOnScreen({ x: -50, y: -50 }, 400, 800)).toEqual({ x: 8, y: 8 })
     expect(keepOnScreen({ x: 999, y: 999 }, 400, 800)).toEqual({ x: 400 - SIZE - 8, y: 800 - SIZE - 8 })
     expect(keepOnScreen({ x: 100, y: 200 }, 400, 800)).toEqual({ x: 100, y: 200 })
+  })
+
+  it('gives a little past an edge, but never leaves the screen', () => {
+    expect(resist({ x: 100, y: 200 }, 400, 800)).toEqual({ x: 100, y: 200 })
+    expect(resist({ x: -4, y: 200 }, 400, 800)).toEqual({ x: 5, y: 200 })
+    expect(resist({ x: -999, y: 999 }, 400, 800)).toEqual({ x: 0, y: 800 - SIZE })
   })
 
   it('does not break on a screen smaller than the button', () => {

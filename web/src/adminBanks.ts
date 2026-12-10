@@ -3,7 +3,7 @@ import { el } from './dom.ts'
 import { call, why } from './adminCall.ts'
 import { icon } from './adminIcons.ts'
 import { timeEl } from './adminTime.ts'
-import { button, emptyState, failField, field, modal, pageHead, pill, skeleton, stopOnError, toast } from './adminUi.ts'
+import { busy, button, emptyState, failField, field, modal, pageHead, pill, skeleton, stopOnError, toast } from './adminUi.ts'
 
 export interface Bank { id: number; name: string; origin: string; status: 'waiting' | 'connected' | 'disabled'; paired: number | null }
 
@@ -22,9 +22,7 @@ function addBankDialog() {
       failField(name); failField(origin)
       if (!name.value.trim()) return failField(name, 'Give the bank a name.'), name.focus()
       if (!origin.value.trim()) return failField(origin, 'Enter the web address.'), origin.focus()
-      submit.disabled = true
-      const { status, data } = await call('banks', { name: name.value, origin: origin.value })
-      submit.disabled = false
+      const { status, data } = await busy(submit, 'Adding…', () => call('banks', { name: name.value, origin: origin.value }))
       if (status === 200) {
         close()
         toast('Bank added. Now connect it.')

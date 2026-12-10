@@ -6,6 +6,7 @@ export const WORDS = {
   louder: { hi: 'मैं आपके फ़ोन की आवाज़ नहीं बदल सकता। फ़ोन के साइड वाले बटन से आवाज़ बढ़ा लीजिए, फिर मुझसे कहिए।', en: 'I cannot change your phone volume. Please raise it with the volume buttons on the side, then ask me again.' },
   goingBack: { hi: 'ठीक है, पिछले पेज पर चलते हैं।', en: 'Alright, going back one page.' },
   noBack: { hi: 'पीछे जाने के लिए कोई पिछला पेज नहीं है।', en: 'There is no earlier page to go back to.' },
+  thinking: { hi: 'समझ रहा हूँ…', en: 'Thinking…' },
   voiceDown: { hi: 'आवाज़ अभी नहीं आ पा रही। जवाब ऊपर लिखा है; अगली बार फिर बोलूँगा।', en: 'My voice is not coming through just now. The answer is written above; I will try again with the next one.' },
   busyNow: { hi: 'अभी बहुत लोग साथी का उपयोग कर रहे हैं। एक पल बाद फिर कोशिश कीजिए; जवाब लिखकर दिखाता रहूँगा।', en: 'Many people are using Sathi right now. Try again in a moment; I will keep writing my answers.' },
   basicMatch: { hi: 'अभी आसान मिलान चल रहा है।', en: 'Using simpler matching for now.' },
