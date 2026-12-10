@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
+import { MOVED } from './seo.ts'
 /** Answers a request and returns true, or returns false to let the next handler try. */
 export type Api = (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>) => boolean
 
@@ -14,6 +15,7 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.woff2': 'font/woff2',
   '.mjs': 'text/javascript; charset=utf-8',
   '.wasm': 'application/wasm',
@@ -62,7 +64,12 @@ export function requestHandler(root: string, api?: Api) {
 
     if (api?.(req, res, HEADERS)) return
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405, 'Method not allowed')
-    const file = resolveStatic(root, req.url ?? '/')
+    const [path, ...query] = (req.url ?? '/').split('?')
+    if (Object.hasOwn(MOVED, path)) {
+      res.writeHead(308, { ...HEADERS, Location: [MOVED[path], ...query].join('?') })
+      return res.end()
+    }
+    const file = resolveStatic(root, path === '/about' ? '/about.html' : (req.url ?? '/'))
     if (!file) return fail(400, 'Bad request')
 
     try {

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sathi: a voice helper for bank websites</title>
+    <meta name="description" content="Sathi is a voice helper that banks add to their own websites. Customers ask in Hindi or English to open a page, read a figure or fill a form. Prototype." />
+    <meta name="theme-color" content="#0f766e" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sathi" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="Sathi: a voice helper for bank websites" />
+    <meta property="og:description" content="Sathi is a voice helper that banks add to their own websites. Customers ask in Hindi or English to open a page, read a figure or fill a form. Prototype." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./about.css" />
+  </head>
+  <body>
+    <main>
+      <p class="brand"><img src="/favicon.svg" alt="" width="40" height="40" /> Sathi <span>Prototype</span></p>
+      <h1>A voice helper that banks add to their own websites</h1>
+      <p class="lead">A bank pairs its site with Sathi once. Its customers can then speak or type a request in Hindi or English, and Sathi helps them find their way on the bank’s own pages.</p>
+
+      <h2>What a customer can ask for</h2>
+      <ul>
+        <li>Open a page of the bank’s site.</li>
+        <li>Read out a figure shown on the page.</li>
+        <li>Point out the button to press.</li>
+        <li>Fill in a form by voice: Sathi asks each question, reads the answers back, and leaves the submit button to the customer.</li>
+      </ul>
+
+      <h2>What Sathi never does</h2>
+      <p>Sathi does not move money, enter an OTP, PIN or password, tick consent or e-sign. Those stay with the customer.</p>
+
+      <h2>How a bank adds Sathi</h2>
+      <ol>
+        <li>The bank is added in Sathi’s admin site by name and web address.</li>
+        <li>The bank’s server connects once with a one-time pairing code.</li>
+        <li>The bank’s pages load one script, and a file written for that bank lists what Sathi may open, read, point out and fill.</li>
+      </ol>
+
+      <h2>Voice and privacy</h2>
+      <p>By default Sathi uses the speech features of the customer’s browser and matches the words against the bank’s own list. In some browsers, including Chrome, speech recognition sends audio to the browser maker’s service. A bank can switch on a speech service (Sarvam) and an AI model for understanding requests (through OpenRouter); the voice or the words then go to those services.</p>
+
+      <h2>This is a prototype</h2>
+      <p>Sathi was built for the India Runs on Voice hackathon. The banks shown with it are made up, and no real accounts, money or identity checks are involved. Use made-up details only.</p>
+
+      <p><a href="/">Admin sign-in for connected banks</a></p>
+    </main>
+  </body>
+</html>

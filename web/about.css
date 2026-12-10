@@ -1,0 +1,11 @@
+/* The public page. Colours follow the admin console tokens in Design.md. */
+:root { --bg: #f4f6f8; --ink: #0f172a; --muted: #566074; --accent: #0f766e; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0a0e16; --ink: #eef1f6; --muted: #98a4b8; --accent: #5eead4; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.625 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 48px 16px; }
+h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 16px; }
+h2 { font-size: 1.25rem; margin: 32px 0 8px; }
+a { color: var(--accent); display: inline-block; padding: 12px 0; }
+.brand { display: flex; align-items: center; gap: 12px; margin: 0; font-weight: 700; font-size: 1.25rem; }
+.brand span { font-size: .875rem; font-weight: 600; color: var(--muted); border: 1px solid; border-radius: 6px; padding: 0 8px; }
+.lead { font-size: 1.125rem; color: var(--muted); }

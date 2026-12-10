@@ -5,6 +5,8 @@
   "installCommand": "npm ci --ignore-scripts",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
   "functions": { "api/index.ts": { "maxDuration": 30 } },
   "headers": [

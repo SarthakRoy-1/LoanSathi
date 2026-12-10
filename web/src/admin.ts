@@ -34,7 +34,8 @@ function loginView(note = '') {
     ...(note ? [el('p', { className: 'login-note', role: 'status', textContent: note })] : []),
     el('div', { className: 'field' }, el('label', { htmlFor: email.id, textContent: 'Email' }), email),
     el('div', { className: 'field' }, el('label', { htmlFor: password.id, textContent: 'Password' }), password),
-    error, submit)
+    error, submit,
+    el('p', { className: 'sub' }, el('a', { href: '/about', textContent: 'About Sathi' })))
   form.noValidate = true
   form.addEventListener('submit', async (event) => {
     event.preventDefault()

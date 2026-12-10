@@ -142,8 +142,10 @@ Sathi/
     keyed.ts              # Sarvam and OpenRouter calls (keys from env, fake fetch in tests), the options the model may choose, checking its answer
     admin.ts              # admin sign-in, banks, settings, status, admins, password, activity: /api/admin/*
     activity.ts           # the log of admin actions (kind of action and bank number only)
+    seo.ts                # robots.txt, sitemap.xml and the /about tags (made at build from SATHI_PUBLIC_URL), one address per page
   web/
-    index.html            # the admin site
+    index.html            # the admin site (noindex)
+    about.html  about.css # the one public page, /about: static, no script
     src/
       admin.ts  adminCall.ts  adminBanks.ts  adminPeople.ts  admin.css   # admin page: sign-in, banks, status, admins, activity
       journey.ts          # pack types, the optional site section, validation (also used by the server)
