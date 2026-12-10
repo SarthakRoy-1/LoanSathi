@@ -7,6 +7,7 @@ export const WORDS = {
   goingBack: { hi: 'ठीक है, पिछले पेज पर चलते हैं।', en: 'Alright, going back one page.' },
   noBack: { hi: 'पीछे जाने के लिए कोई पिछला पेज नहीं है।', en: 'There is no earlier page to go back to.' },
   basicVoice: { hi: 'अभी साधारण आवाज़ चल रही है।', en: 'Using the basic voice for now.' },
+  busyNow: { hi: 'अभी बहुत लोग साथी का उपयोग कर रहे हैं। थोड़ी देर साधारण आवाज़ और मिलान चलेगा।', en: 'Many people are using Sathi right now. Using the basic voice and matching for a moment.' },
   basicMatch: { hi: 'अभी आसान मिलान चल रहा है।', en: 'Using simpler matching for now.' },
   sarvamNotice: { hi: 'बेहतर आवाज़ चालू है। इसके लिए आपकी आवाज़ Sarvam नाम की बाहरी सेवा तक जाती है।', en: 'Better voice is on. Your voice is sent to Sarvam, an outside service, to make this work.' },
   aiNotice: { hi: 'आपकी बात समझने के लिए आपके शब्द OpenRouter की भाषा-मॉडल सेवा को भेजे जाते हैं।', en: 'To understand you, your words are sent to OpenRouter, an AI language service.' },

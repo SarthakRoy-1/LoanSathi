@@ -5,6 +5,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Lang } from '../web/src/journey.ts'
 import { readBody } from './body.ts'
 import { clientIp } from './ip.ts'
+import { limiter } from './limiter.ts'
+import type { Hit } from './limiter.ts'
 import { MAX_ASK, MAX_AUDIO, MAX_SAY, openKeyed, speakerOk, toneOk, tongueOf, VOICED } from './keyed.ts'
 import type { Keyed } from './keyed.ts'
 import type { Tenants, TenantError } from './tenants.ts'
@@ -12,30 +14,9 @@ import type { Tenants, TenantError } from './tenants.ts'
 const MAX_BODY = 2048
 const STATUS: Record<TenantError, number> = { badName: 400, badOrigin: 400, badCode: 400, tooManyTries: 429, badSignature: 401 }
 
-export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLimit = 1000, now: () => number = Date.now) {
-  // shortcut: counted in memory per address; use a proper limiter behind a public proxy.
-  const seen = new Map<string, { count: number; until: number }>()
-  const tooFast = (who: string) => {
-    const now = Date.now()
-    let entry = seen.get(who)
-    if (!entry || entry.until < now) {
-      if (seen.size > 1000) seen.clear()
-      seen.set(who, (entry = { count: 0, until: now + 60_000 }))
-    }
-    return ++entry.count > 30
-  }
-
-  // Keyed calls cost the owner money, so they are counted per address and per bank.
-  const windows = new Map<string, { count: number; until: number }>()
-  const overLimit = (who: string, most: number) => {
-    const now = Date.now()
-    let entry = windows.get(who)
-    if (!entry || entry.until < now) {
-      if (windows.size > 2000) windows.clear()
-      windows.set(who, (entry = { count: 0, until: now + 60_000 }))
-    }
-    return ++entry.count > most
-  }
+export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLimit = 1000, now: () => number = Date.now, hit: Hit = limiter(now), bankPerMinute = 600) {
+  // Keyed calls cost the owner money, so each page token, each address and each bank has its own per-minute allowance (counted in this
+  // instance's memory, see limiter.ts). Each returns 0, or the seconds to wait.
   // The day's count lives in the database (one row per bank per UTC day), so every server instance shares it.
   /** Counts one keyed call for this bank today (UTC); false once the bank has used its cap, so the page uses browser speech. */
   const underDailyCap = async (siteId: number) => (await tenants.countUse(siteId, new Date(now()).toISOString().slice(0, 10))) <= dailyLimit
@@ -61,6 +42,8 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     const origin = req.headers.origin
     const method = req.method ?? ''
     const ip = clientIp(req)
+    const tokenKey = (bearer ?? '').slice(0, 80)
+    const tooMany = (wait: number, extra: Record<string, string> = {}) => send(429, { error: 'tooManyTries', retryAfter: wait }, { ...extra, 'Retry-After': String(wait), 'Access-Control-Expose-Headers': 'Retry-After' })
     /** The page token for this request, valid only from the web address it was made for. The preflight carries none. */
     const site = method !== 'OPTIONS' && (path === '/api/sathi/pack' || /^\/api\/sathi\/(stt|tts|understand|translate)$/.test(path)) ? await tenants.check(bearer, origin) : null
     // Another web address is allowed in only when the token is for it.
@@ -72,7 +55,9 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     /** The JSON body, or undefined after answering with the reason it cannot be used. */
     const jsonBody = async (): Promise<unknown> => {
       if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON only' })
-      if (tooFast(ip)) return send(429, { error: 'tooManyTries' })
+      // The token route is called by a bank's own server for every page load, so one address stands for many visitors.
+      const wait = path === '/api/sathi/token' ? hit(`token:${ip}`, 3000, 1000) : hit(`pair:${ip}`, 30, 10)
+      if (wait) return tooMany(wait)
       const raw = await readBody(req, MAX_BODY)
       if (!raw) return send(413, { error: 'Too large' })
       try {
@@ -85,7 +70,8 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     // Counted only when a third party is about to be called; the same refusal as a missing key, so the page says "Using basic voice".
     const overCap = async (siteId: number) => {
       // Only a request about to be paid for counts against the per-minute limits, so refused ones cannot use them up.
-      if (overLimit(`ip:${ip}`, 40) || overLimit(`bank:${siteId}`, 240)) return send(429, { error: 'tooManyTries' }, cors()), true
+      const wait = hit(`tok:${tokenKey}`, 30, 10) || hit(`ip:${ip}`, 40, 15) || hit(`bank:${siteId}`, bankPerMinute, Math.ceil(bankPerMinute / 4))
+      if (wait) return tooMany(wait, cors()), true
       return !(await underDailyCap(siteId)) && (send(503, { error: 'unavailable', reason: 'dailyLimit' }, cors()), true)
     }
 
@@ -93,7 +79,8 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     const keyedRoute = async (route: string) => {
       if (!site) return denied()
       // Cheap guard first, so a flood of bad requests cannot make the server read and parse without end.
-      if (overLimit(`raw:${ip}`, 300)) return send(429, { error: 'tooManyTries' }, cors())
+      const flood = hit(`raw:${ip}`, 300, 100)
+      if (flood) return tooMany(flood, cors())
       const settings = await tenants.settings(site.siteId)
       const have = keyed.available()
       // Off for this bank, or no key on this server: the page carries on with browser speech and its own matching.
@@ -153,7 +140,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
     /** What the page is told: a keyed feature counts only when the bank turned it on and this server has its key. */
     const effective = (settings: NonNullable<Awaited<ReturnType<Tenants['settings']>>>) => ({ ...settings, sarvam: settings.sarvam && keyed.available().sarvam, ai: settings.ai && keyed.available().openrouter })
 
-    const answer = (result: object) => ('error' in result ? send(STATUS[(result as { error: TenantError }).error], result) : send(200, result))
+    const answer = (result: object) => ('error' in result ? ((result as { error: TenantError }).error === 'tooManyTries' ? tooMany(60) : send(STATUS[(result as { error: TenantError }).error], result)) : send(200, result))
 
     if (path === '/api/sathi/pair') {
       if (method !== 'POST') return send(405, { error: 'Method not allowed' })
@@ -177,6 +164,8 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
         send(204, undefined, (await tenants.knows(origin)) ? previewHeaders(origin) : {})
       } else if (method !== 'GET') send(405, { error: 'Method not allowed' })
       else {
+        const wait = site ? hit(`pack:${tokenKey}`, 30, 10) : 0
+        if (wait) return tooMany(wait, cors())
         const pack = site && (await tenants.pack(site.siteId))
         if (!pack) await denied()
         else send(200, { pack, settings: effective((await tenants.settings(site!.siteId))!) }, cors())

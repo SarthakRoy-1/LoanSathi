@@ -45,7 +45,7 @@ How a bank connects is written for bank developers in `PartnerBrief.md`.
 
 - A live test of Sarvam and OpenRouter. Their calls are built to the vendors' documented shapes and tested only against a fake network, because every call costs credits. Try one with the owner's say-so.
 - A real microphone test on a bank page, and of the recording and the server voice (only typed questions and a faked server were tried).
-- Each bank may use at most `SATHI_DAILY_CAP` keyed calls per UTC day (default 1000, counted in memory); past it that bank's pages use browser speech until midnight UTC.
+- Each bank may use at most `SATHI_DAILY_CAP` keyed calls per UTC day (default 1000, counted in the database, so every instance shares it); past it that bank's pages use browser speech until midnight UTC. Every `/api/*` route is also rate-limited per address (and, for the paid routes, per page token and per bank, `SATHI_BANK_PER_MIN`): over the limit the answer is 429 with `Retry-After`, and the page uses browser speech for that long. Static files (`sathi.js`, `/voice/*`) come from Vercel's CDN and are not limited here; add a Vercel Firewall rate-limit rule for them.
 - Page token refresh is optional: with `data-token-url` (a same-origin address on the bank's own site that returns `{token}`), `sathi.js` renews the token about 13 minutes in, or once after a 401. Without it, a page left open past 15 minutes falls back to browser speech.
 - The older loan-form conversation (`session.ts`) on a bank's pages. `sathi.js` fills any form a pack lists instead.
 

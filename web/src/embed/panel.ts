@@ -10,7 +10,7 @@ import type { Box } from './fill.ts'
 import { startForm } from './forms.ts'
 import type { Flow, Turn } from './forms.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor } from './page.ts'
-import { cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
+import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { helperAsk } from './helpers.ts'
@@ -330,7 +330,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     run++
     halt()
   }
-  const basic = (what: 'basicVoice' | 'basicMatch') => {
+  const basic = (what: 'basicVoice' | 'basicMatch', error?: unknown) => {
+    // Too many requests: say so, keep the server voice for when the wait is over (cloud.ts does not ask again until then).
+    if (error instanceof Busy) {
+      note.textContent = WORDS.busyNow[lang]
+      return relabel()
+    }
     if (what === 'basicVoice') cloudVoice = false
     else cloudMind = false
     note.textContent = WORDS[what][lang]
@@ -390,9 +395,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       try {
         await cloudSpeak(cloud, forVoice(text, tongue), tongue, chooses ? voice : undefined, onStart)
         spoken = true
-      } catch {
+      } catch (error) {
         if (mine !== turn) return
-        basic('basicVoice')
+        basic('basicVoice', error)
         onStart?.()
         spoken = await speak(text, tongue, rate)
       }
@@ -457,8 +462,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       },
       (error) => {
         if (mine !== turn || answered) return
-        if (error === 'cloud-failed') {
+        if (error === 'cloud-failed' || error === 'cloud-busy') {
           basic('basicVoice')
+          // Too many requests: the reason is shown instead, and the browser's own listening takes over for this visit.
+          if (error === 'cloud-busy') note.textContent = WORDS.busyNow[lang]
           return hear()
         }
         if (error && error !== 'no-speech' && error !== 'aborted') {
@@ -620,8 +627,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       // The answer is put together in the language just spoken, not the one before it.
       adapt(spokenIn(text))
       return intentReply(pack, lang, intent, helplineOf(lang), currentPage(site.pages))
-    } catch {
-      basic('basicMatch')
+    } catch (error) {
+      basic('basicMatch', error)
       return null
     }
   }

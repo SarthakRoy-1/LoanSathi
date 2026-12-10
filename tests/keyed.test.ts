@@ -277,9 +277,9 @@ describe('over HTTP', () => {
     await serve(() => model('{"intent":"help"}'))
     const statuses: number[] = []
     for (let i = 0; i < 45; i++) statuses.push((await say('understand', { utterance: 'hello', lang: 'en' })).status)
-    expect(statuses.slice(0, 40).every((s) => s === 200)).toBe(true)
-    expect(statuses.slice(40).every((s) => s === 429)).toBe(true)
-    expect(net.seen).toHaveLength(40)
+    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true)
+    expect(statuses.slice(10).every((s) => s === 429)).toBe(true)
+    expect(net.seen).toHaveLength(10)
   })
 })
 

@@ -6,6 +6,8 @@ import type { TokenSource } from './token.ts'
 import { isIOS } from '../sathi/speech.ts'
 
 export const TIMEOUT_MS = 8000
+/** The server said too many requests (429). The page waits out Retry-After without asking again, and carries on with browser speech and its own matching. */
+export class Busy extends Error {}
 /** The languages Sarvam's voice can speak, besides Hindi and English which browsers speak too. */
 /** Voices a visitor may pick when the bank allows it: Sarvam bulbul:v3 speakers, and the pace each tone means. */
 export const VOICES = [
@@ -21,10 +23,17 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
   const source = typeof token === 'string' ? tokenSource(token, null) : token
   const send = async (path: string, init: RequestInit) =>
     doFetch(`${base}/api/sathi/${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await source.get()}` }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+  let pausedUntil = 0
   const call = async (path: string, init: RequestInit) => {
+    if (Date.now() < pausedUntil) throw new Busy('sathi busy')
     let response = await send(path, init)
     // An expired token: get a new one from the bank once and try again.
     if (response.status === 401 && (await source.refresh())) response = await send(path, init)
+    if (response.status === 429) {
+      const wait = Number(response.headers.get('Retry-After'))
+      pausedUntil = Date.now() + Math.min(Number.isFinite(wait) && wait > 0 ? wait : 30, 120) * 1000
+      throw new Busy('sathi busy')
+    }
     if (!response.ok) throw new Error(`sathi ${path} ${response.status}`)
     return response
   }
@@ -171,8 +180,8 @@ export function cloudListen(cloud: Cloud, lang: string, onText: (text: string) =
     let text: string
     try {
       text = await cloud.stt(audio, lang)
-    } catch {
-      return cancelled ? undefined : onEnd('cloud-failed')
+    } catch (error) {
+      return cancelled ? undefined : onEnd(error instanceof Busy ? 'cloud-busy' : 'cloud-failed')
     }
     if (cancelled) return
     if (text.trim()) onText(text)
