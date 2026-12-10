@@ -32,8 +32,9 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
   const translated = lru<{ text: string }>(3000, 6 * HOUR, () => 1, now)
   // Requests already on their way upstream: a second asker waits for the first instead of paying again.
   const flying = new Map<string, Promise<unknown>>()
+  const joined = <T>(key: string) => flying.get(key) as Promise<T> | undefined
   const share = <T>(key: string, run: () => Promise<T>): Promise<T> => {
-    const going = flying.get(key) as Promise<T> | undefined
+    const going = joined<T>(key)
     if (going) return going
     const mine = run().finally(() => flying.delete(key))
     flying.set(key, mine)
@@ -148,8 +149,12 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
         const key = hashOf(lang, text)
         const had = translated.get(key)
         if (had) return send(200, had, cors())
-        if (rests() || (await overCap(site.siteId))) return
-        const result = await share(`t:${key}`, () => keyed.translate(text, lang, up))
+        let going = joined<Awaited<ReturnType<Keyed['translate']>>>(`t:${key}`)
+        if (!going) {
+          if (rests() || (await overCap(site.siteId))) return
+          going = share(`t:${key}`, () => keyed.translate(text, lang, up))
+        }
+        const result = await going
         if (!('error' in result) && keepable(text, input.personal)) translated.set(key, result)
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
@@ -161,8 +166,12 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
         const key = hashOf(lang, picked ? speaker : '', picked ? tone : '', text)
         let result: Awaited<ReturnType<Keyed['speak']>> | undefined = voiced.get(key)
         if (!result) {
-          if (rests() || (await overCap(site.siteId))) return
-          result = await share(`v:${key}`, () => (picked ? keyed.speak(text, lang, speaker, tone) : keyed.speak(text, lang)))
+          let going = joined<Awaited<ReturnType<Keyed['speak']>>>(`v:${key}`)
+          if (!going) {
+            if (rests() || (await overCap(site.siteId))) return
+            going = share(`v:${key}`, () => (picked ? keyed.speak(text, lang, speaker, tone) : keyed.speak(text, lang)))
+          }
+          result = await going
           if (!('error' in result) && keepable(text, input.personal)) voiced.set(key, result)
         }
         if ('error' in result) return send(FAILED[result.error], { error: result.error }, cors())
@@ -176,8 +185,13 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       const mayKeep = !/\p{N}/u.test(utterance) && !isSecret(pack, utterance)
       const had = mayKeep ? meant.get(key) : undefined
       if (had) return send(200, had, cors())
-      if (rests() || (await overCap(site.siteId))) return
-      const result = mayKeep ? await share(`u:${key}`, () => keyed.understand(pack, utterance, page)) : await keyed.understand(pack, utterance, page)
+      // Joining a request already on its way costs nothing, so it is not counted.
+      let going = mayKeep ? joined<Awaited<ReturnType<Keyed['understand']>>>(`u:${key}`) : undefined
+      if (!going) {
+        if (rests() || (await overCap(site.siteId))) return
+        going = mayKeep ? share(`u:${key}`, () => keyed.understand(pack, utterance, page)) : keyed.understand(pack, utterance, page)
+      }
+      const result = await going
       // "unknown" is kept only briefly: the model sometimes misses what it gets a moment later.
       if (mayKeep && !('error' in result)) meant.set(key, result, result.intent === 'unknown' ? 5 * 60_000 : HOUR)
       return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
