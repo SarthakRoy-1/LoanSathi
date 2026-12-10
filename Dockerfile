@@ -13,8 +13,8 @@ WORKDIR /app
 ENV HOST=0.0.0.0 PORT=3000
 COPY package.json ./
 COPY server ./server
-# The server checks a bank's pack with the same rules as the page.
-COPY web/src/journey.ts ./web/src/
+# The server checks a bank's pack with the same rules as the page, and recognises words naming a secret the same way.
+COPY web/src ./web/src/
 COPY --from=build /app/dist ./dist
 # Sathi's database (banks, admins) lives here.
 RUN mkdir data && chown node data
