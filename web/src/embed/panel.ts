@@ -354,9 +354,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }
   }
 
+  /** While Sathi talks (orange mic), the words say that a tap cuts in. */
+  const statusOf = (s: State) => (s === 'speaking' && canMic() ? `${t(s)} ${WORDS.tapToStop[lang]}` : t(s))
   function setState(next: State) {
     state = next
-    status.textContent = t(next)
+    status.textContent = statusOf(next)
     mic.setAttribute('aria-pressed', String(micOn))
     panel.dataset.state = next
     host.dataset.state = next
@@ -835,7 +837,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       }
       return button
     }))
-    status.textContent = t(state)
+    status.textContent = statusOf(state)
   }
 
   function setOpen(next: boolean, greet = true) {
