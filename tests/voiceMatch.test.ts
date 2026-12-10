@@ -5,10 +5,12 @@ const talk = (seconds: number) => Float32Array.from({ length: RATE * seconds }, 
 const asha = print([[1, 0, 0], [0.9, 0.1, 0]], 'Asha')
 
 describe('voice recognition decisions', () => {
-  it('never counts a short snatch against the customer', async () => {
+  it('does not sign the customer out on one sentence, or on very little speech', async () => {
     const check = watcher(async () => [0, 0, 1], () => [asha])
-    expect((await check(talk(2.1))).result).toBe('unsure')
-    expect((await check(talk(0.3))).result).toBe('unsure')
+    expect((await check(talk(1.2))).result).toBe('stranger')
+    expect((await check(talk(1.2))).result).toBe('stranger')
+    expect((await check(talk(1.2))).result).toBe('challenge')
+    expect((await watcher(async () => [0, 0, 1], () => [asha])(talk(6))).result).toBe('stranger')
   })
   it('matches, doubts or rejects by closeness to any saved voice', () => {
     expect(judge([2, 0.1, 0], [asha])).toBe('match')
@@ -28,13 +30,27 @@ describe('voice recognition decisions', () => {
   it('waits for enough speech and challenges only after two clear mismatches in a row', async () => {
     let heard = [0, 0, 1]
     const check = watcher(async () => heard, () => [asha])
-    expect((await check(talk(1))).result).toBe('wait')
-    expect((await check(talk(3))).result).toBe('unsure')
+    expect((await check(talk(0.5))).result).toBe('wait')
+    expect((await check(talk(3))).result).toBe('stranger')
     heard = [1, 0, 0]
     expect(await check(talk(4))).toMatchObject({ result: 'match', who: { name: 'Asha' } })
     heard = [0, 0, 1]
-    expect((await check(talk(4))).result).toBe('unsure')
+    expect((await check(talk(4))).result).toBe('stranger')
     expect((await check(talk(4))).result).toBe('challenge')
+  })
+  it('hears a quiet microphone as well as a loud one, and not a quiet hum', () => {
+    const speechLike = (level: number) => Float32Array.from({ length: RATE * 2 }, (_, i) => level * Math.sin(i / 5) * (Math.floor(i / 4000) % 2 ? 1 : 0.02))
+    expect(voiced(speechLike(0.012)).length).toBeGreaterThan(RATE)
+    expect(voiced(speechLike(0.5)).length).toBeGreaterThan(RATE)
+    expect(voiced(new Float32Array(RATE * 2).fill(0.006)).length).toBe(0)
+  })
+  it('does not join old snatches to new ones', async () => {
+    let at = 0
+    const check = watcher(async () => [1, 0, 0], () => [asha], () => at)
+    expect((await check(talk(0.6))).result).toBe('wait')
+    at = 60_000
+    expect((await check(talk(0.6))).result).toBe('wait')
+    expect((await check(talk(0.6))).result).toBe('match')
   })
 })
 

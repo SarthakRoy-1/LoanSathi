@@ -109,7 +109,8 @@ const takeCarried = () => {
 }
 
 /** Records one request: stops after a pause in speaking, or after a few seconds of nothing. Resolves null when nothing was said. */
-export function record(onReady: () => void): { cancel: () => void; done: Promise<Blob | null> } {
+/** Ends after `quiet` ms of silence: short for a request, longer for reading a whole sentence aloud, where people pause at commas. */
+export function record(onReady: () => void, quiet = 700): { cancel: () => void; done: Promise<Blob | null> } {
   let stop = () => {}
   let cancelled = false
   const done = (async () => {
@@ -118,7 +119,8 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
     if (cancelled) return void stream.getTracks().forEach((track) => track.stop())
     const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 })
     const chunks: Blob[] = []
-    const ear = listener(stream, 3, 0.02)
+    // A quiet phone or laptop microphone still counts as speaking; steady noise is learnt as background by listener().
+    const ear = listener(stream, 3, 0.012)
     return new Promise<Blob | null>((resolve) => {
       // A microphone handed over from the interruption already heard the customer start: that counts as speaking.
       let spoke = Boolean(handed)
@@ -134,7 +136,7 @@ export function record(onReady: () => void): { cancel: () => void; done: Promise
       const watch = setInterval(() => {
         const now = Date.now()
         if (ear.loud()) (spoke = true), (lastLoud = now)
-        if ((spoke && now - lastLoud > 700) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
+        if ((spoke && now - lastLoud > quiet) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
       }, 100)
       stop = () => recorder.state !== 'inactive' && recorder.stop()
       recorder.start()

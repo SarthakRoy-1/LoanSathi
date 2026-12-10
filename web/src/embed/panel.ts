@@ -305,6 +305,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let welcomed: string | null = null
   let welcome: 'welcomeBack' | 'helloVoice' | null = null
   let stranger = false
+  let doubts = 0
   /** True once the bank has already re-checked this customer in this tab. */
   const passed = () => { try { return sessionStorage.getItem(passedKey) === '1' } catch { return false } }
   function listenFor(audio: Blob) {
@@ -316,7 +317,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         welcome = welcomeFor(welcomed, name) ?? welcome
         welcomed = name
       }
-      if (result === 'unsure' || result === 'challenge') (speaker = 'unsure'), (welcome = null)
+      // One doubtful sentence (short, noisy) keeps the person already recognised; a second, or a clearly different voice, drops the name.
+      if (result === 'match') doubts = 0
+      else if (result === 'stranger' || result === 'challenge' || (result === 'unsure' && ++doubts >= 2)) (speaker = 'unsure'), (welcome = null)
       if (result === 'challenge') void challenge()
     }).catch(() => { note.textContent = WORDS.voiceFail[lang] })
   }
@@ -769,7 +772,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     note.textContent = ''
     think()
     // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
-    await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
+    await Promise.race([checking, new Promise((r) => setTimeout(r, 2500))])
     // Already said when the voice was refused; shown again as the caption only (not also in the note), not repeated aloud.
     if (stranger) return setState('ready'), void (caption.textContent = WORDS.voiceStranger[lang])
     // Echoed at once; digits stay hidden if a secret was named, in case someone read out an OTP.

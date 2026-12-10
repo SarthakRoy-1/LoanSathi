@@ -7,7 +7,7 @@ import { record } from './cloud.ts'
 import { phraseLang, PHRASES } from './phrases.ts'
 import type { PhraseLang } from './phrases.ts'
 import { WORDS } from './strings.ts'
-import { cleanName, enoughSpeech, keepVoices, MAX_VOICES, MIN_CLIP_SECONDS, oddOne, print, RATE, removeVoice, renameVoice, savedVoices, voiced } from './voiceMatch.ts'
+import { cleanName, enoughSpeech, judgeWho, keepVoices, MAX_VOICES, MIN_CLIP_SECONDS, oddOne, print, RATE, removeVoice, renameVoice, savedVoices, voiced } from './voiceMatch.ts'
 
 export type Embed = (speech: Float32Array) => Promise<Float32Array>
 
@@ -58,9 +58,35 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
       el('p', { textContent: w('voiceWhy') }),
       el('p', { role: 'status', textContent: message }),
       ...rows,
+      ...(voices.length ? [el('div', { className: 'choices' }, button(w('voiceTest'), () => void test()))] : []),
       ...(voices.length < MAX_VOICES ? [el('label', { textContent: w('voiceLang') }, language), el('div', { className: 'choices' }, button(w('voiceStart'), () => askName(language.value as PhraseLang)))] : []),
       el('div', { className: 'choices' }, button(w('close'), close)),
     )
+  }
+
+  /** One try, with the answer and how close it came, so the customer can see how well this device hears them. */
+  async function test() {
+    const mine = ++run
+    stop()
+    const note = el('p', { role: 'status', textContent: w('voiceWorking') })
+    box.replaceChildren(el('p', { textContent: w('voiceTestSay') }), note, el('div', { className: 'choices' }, button(w('close'), close)))
+    try {
+      const embed = await options.model()
+      if (mine !== run) return
+      const recording = record(() => (note.textContent = w('voiceRecording')), 1200)
+      stop = recording.cancel
+      const audio = await recording.done
+      if (mine !== run) return
+      const speech = audio && voiced(await samplesOf(audio))
+      if (!speech || speech.length < RATE) return home(w('voiceShort'))
+      const voices = savedVoices(options.who)
+      const { verdict, who, score } = judgeWho(await embed(speech), voices)
+      if (mine !== run) return
+      const name = who?.name || w('voiceName').replace('{n}', String(voices.indexOf(who!) + 1))
+      home(w(verdict === 'match' ? 'voiceIs' : 'voiceNotSure').replace('{name}', name).replace('{score}', String(Math.max(0, Math.round(score * 100)))))
+    } catch {
+      if (mine === run) home(w('voiceFail'))
+    }
   }
 
   /** The name step: Sathi needs to know who is speaking. One sentence will say it. */
@@ -106,7 +132,7 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
       const speak = el('button', { type: 'button', className: 'round mic', ariaLabel: w('voiceRecord'), title: w('voiceRecord') }, icon('mic'))
       speak.onclick = async () => {
         speak.disabled = listen.disabled = true
-        const recording = record(() => (speak.setAttribute('aria-pressed', 'true'), (note.textContent = w('voiceRecording'))))
+        const recording = record(() => (speak.setAttribute('aria-pressed', 'true'), (note.textContent = w('voiceRecording'))), 1600)
         stop = recording.cancel
         try {
           const audio = await recording.done

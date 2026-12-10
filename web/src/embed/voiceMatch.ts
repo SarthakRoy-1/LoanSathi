@@ -4,19 +4,20 @@
 export interface Print { vector: number[]; /** What the customer called this voice. Older saved voices have none. */ name?: string }
 export const MAX_VOICES = 2
 export const RATE = 16_000
-/** Less speech than this is too little to judge a voice; the last WINDOW_SECONDS of speech are judged. */
-export const NEEDED_SECONDS = 2
-export const WINDOW_SECONDS = 3
+/** Less speech than this is too little to judge a voice. */
+export const NEEDED_SECONDS = 1
+/** The customer is signed out only after two or more clear mismatches in a row holding at least this much speech between them. */
+export const STRIKE_SECONDS = 3.5
 /** With two saved voices, the closer one must be this much closer than the other before Sathi says its name. */
-export const MARGIN = 0.1
+export const MARGIN = 0.08
 // shortcut: fixed cosine limits, not yet tuned on Indian voices or phone microphones; tune after testing with real people.
 /** Enrolment wants at least this much speech in each sentence, and this much in all five, or the voiceprint is too thin to trust. */
 export const MIN_CLIP_SECONDS = 2
 export const MIN_TOTAL_SECONDS = 12
 /** A sentence whose sound is this unlike the others (cosine to their average) is probably another speaker or noise. */
 export const UNLIKE = 0.5
-export const MATCH = 0.5
-export const MISMATCH = 0.3
+export const MATCH = 0.48
+export const MISMATCH = 0.25
 
 export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let dot = 0
@@ -66,30 +67,40 @@ export function print(vectors: ArrayLike<number>[], name = ''): Print {
   return { vector: sum.map((v) => Math.round((v / vectors.length) * 1e5) / 1e5), ...(cleanName(name) ? { name: cleanName(name) } : {}) }
 }
 
-/** The parts of a recording where someone is speaking: 30 ms pieces clearly louder than silence. */
+const loudness = (x: Float32Array) => Math.sqrt(x.reduce((sum, v) => sum + v * v, 0) / (x.length || 1))
+/**
+ * The speech in a recording, in one piece. What counts as speech follows the recording's own loudness, so a quiet
+ * phone or laptop microphone is heard as well as a loud one (a fixed limit threw away most requests on a quiet one).
+ */
 export function voiced(samples: Float32Array): Float32Array {
   const size = RATE * 0.03
+  const levels: number[] = []
+  for (let at = 0; at + size <= samples.length; at += size) levels.push(loudness(samples.subarray(at, at + size)))
+  const sorted = [...levels].sort((a, b) => a - b)
+  const floor = sorted[Math.floor(sorted.length * 0.1)] ?? 0
+  const peak = sorted[Math.floor(sorted.length * 0.95)] ?? 0
+  // Nothing there, or a quiet sound that never changes (a fan, a hum): not a voice.
+  if (peak < 0.004 || (peak < floor * 2 && peak < 0.05)) return new Float32Array(0)
+  const gate = Math.max(0.002, Math.min(floor * 3, peak * 0.3), peak * 0.08)
   const out = new Float32Array(samples.length)
   let length = 0
-  for (let at = 0; at + size <= samples.length; at += size) {
-    const piece = samples.subarray(at, at + size)
-    let energy = 0
-    for (const v of piece) energy += v * v
-    if (Math.sqrt(energy / size) > 0.015) {
-      out.set(piece, length)
-      length += size
-    }
-  }
+  // A little on each side of every loud piece, so soft starts and ends of words stay and the speech is not chopped up.
+  levels.forEach((_, i) => {
+    if (!levels.slice(Math.max(0, i - 6), i + 7).some((l) => l > gate)) return
+    out.set(samples.subarray(i * size, (i + 1) * size), length)
+    length += size
+  })
+  // The model evens out the level itself.
   return out.slice(0, length)
 }
 
 export type Verdict = 'match' | 'unsure' | 'mismatch'
 /** The verdict, and which saved voice came closest. */
-export function judgeWho(vector: ArrayLike<number>, saved: Print[]): { verdict: Verdict; who: Print | null } {
+export function judgeWho(vector: ArrayLike<number>, saved: Print[]): { verdict: Verdict; who: Print | null; score: number } {
   const scores = saved.map((p) => cosine(vector, p.vector))
   const best = Math.max(...scores)
   const second = [...scores].sort((a, b) => b - a)[1] ?? -1
-  return { verdict: best >= MATCH && best - second >= MARGIN ? 'match' : best < MISMATCH ? 'mismatch' : 'unsure', who: saved[scores.indexOf(best)] ?? null }
+  return { verdict: best >= MATCH && best - second >= MARGIN ? 'match' : best < MISMATCH ? 'mismatch' : 'unsure', who: saved[scores.indexOf(best)] ?? null, score: best }
 }
 export const judge = (vector: ArrayLike<number>, saved: Print[]): Verdict => judgeWho(vector, saved).verdict
 
@@ -108,25 +119,36 @@ export function nameFor(speaker: Speaker, voices: number, own: string): string {
 export const welcomeFor = (last: string | null, name: string): 'welcomeBack' | 'helloVoice' | null => (last === null ? 'welcomeBack' : last === name ? null : 'helloVoice')
 
 /**
- * Judges the last few seconds of speech each time something new is said, and counts clear mismatches in a row.
- * After a mismatch the window starts empty, so the second strike comes from new speech. A match also says which saved voice it was.
+ * Judges each thing said on its own, so one person's words are never mixed into another's; only snatches too short to judge are joined,
+ * and only while they are fresh. A clear mismatch is 'stranger'; two in a row ask the bank to check ('challenge').
  */
-export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<number>>, saved: () => Print[]) {
-  let held = new Float32Array(0)
+export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<number>>, saved: () => Print[], now: () => number = Date.now) {
+  let short: Float32Array = new Float32Array(0)
+  let shortAt = 0
   let strikes = 0
-  return async (samples: Float32Array): Promise<{ result: 'wait' | 'match' | 'unsure' | 'challenge'; who?: Print }> => {
+  let strangeSpeech = 0
+  return async (samples: Float32Array): Promise<{ result: 'wait' | 'match' | 'unsure' | 'stranger' | 'challenge'; who?: Print }> => {
     const fresh = voiced(samples)
-    const speech = new Float32Array(held.length + fresh.length)
-    speech.set(held)
-    speech.set(fresh, held.length)
-    held = speech.slice(-WINDOW_SECONDS * RATE)
-    if (!fresh.length || held.length < NEEDED_SECONDS * RATE) return { result: 'wait' }
-    const { verdict, who } = judgeWho(await embed(held), saved())
-    // A short snatch may name someone, but only a full window counts against them: two strikes sign the customer out.
-    if (verdict === 'mismatch' && held.length < WINDOW_SECONDS * RATE) return { result: 'unsure' }
-    if (verdict === 'mismatch') held = new Float32Array(0)
-    strikes = verdict === 'mismatch' ? strikes + 1 : 0
-    return strikes >= 2 ? { result: 'challenge' } : verdict === 'match' ? { result: 'match', who: who! } : { result: 'unsure' }
+    if (!fresh.length) return { result: 'wait' }
+    let speech: Float32Array = fresh
+    if (fresh.length < NEEDED_SECONDS * RATE) {
+      if (now() - shortAt > 20_000) short = new Float32Array(0)
+      speech = new Float32Array(short.length + fresh.length)
+      speech.set(short)
+      speech.set(fresh, short.length)
+      short = speech
+      shortAt = now()
+      if (speech.length < NEEDED_SECONDS * RATE) return { result: 'wait' }
+    }
+    short = new Float32Array(0)
+    const { verdict, who } = judgeWho(await embed(speech), saved())
+    if (verdict === 'mismatch') {
+      strikes++
+      strangeSpeech += speech.length
+      return { result: strikes >= 2 && strangeSpeech >= STRIKE_SECONDS * RATE ? 'challenge' : 'stranger' }
+    }
+    strikes = strangeSpeech = 0
+    return verdict === 'match' ? { result: 'match', who: who! } : { result: 'unsure' }
   }
 }
 
