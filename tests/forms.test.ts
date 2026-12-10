@@ -109,7 +109,7 @@ describe('filling a form for the customer', () => {
   it('asks each box, fills and shows each answer as given, reads it all back with each box lit, and on yes lights submit without pressing it', () => {
     const { boxes, looked, flow } = run()
     const begun = flow.begin()
-    expect(says(begun)).toContain("What's the Name?")
+    expect(says(begun)).toContain('Please tell me the name.')
     expect(lit(begun)).toEqual(['#payee'])
     // Nothing is written until the customer answers.
     expect(boxes['#payee'].value).toBe('old name')
@@ -118,7 +118,7 @@ describe('filling a form for the customer', () => {
     expect(boxes['#payee'].value).toBe('Sunita Devi')
     const asked = flow.hear('five thousand rupees')
     expect(boxes['#amount'].value).toBe('5000')
-    expect(says(asked)).toContain('pick one of these: Rent, Electricity')
+    expect(says(asked)).toContain('Please choose the purpose: Rent, Electricity')
     expect(boxes['#amount'].events).toEqual(['input', 'change'])
 
     const review = flow.hear('electricity')
@@ -233,7 +233,7 @@ describe('filling a form for the customer', () => {
     flow.begin()
     flow.hear('Sunita')
     flow.hear('800')
-    expect(says(flow.hear('blah blah'))).toContain('pick one of these')
+    expect(says(flow.hear('blah blah'))).toContain('Please choose the purpose')
     const skipped = flow.hear('mumble mumble')
     expect(says(skipped)).toContain('skipping it')
     expect(boxes['#purpose'].value).toBe('rent')
@@ -273,7 +273,7 @@ describe('filling a form for the customer', () => {
       const flow = startForm(pack, form, () => 'en', world.find)
       const begun = flow.begin()
       expect(says(begun)).toContain("I can't fill in Name")
-      expect(says(begun)).toContain("What's the Amount?")
+      expect(says(begun)).toContain('Please tell me the amount.')
       flow.hear('1000')
       flow.hear('rent')
       expect(hidden.value === 'secret' || hidden.value === '').toBe(true)

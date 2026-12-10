@@ -13,6 +13,7 @@ import { startForm } from './forms.ts'
 import type { Flow, Mode, Turn } from './forms.ts'
 import { history as chatHistory } from './history.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, secretPadShowing, waitFor } from './page.ts'
+import { dialogNext, outcomeOf, outcomes } from './popup.ts'
 import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
@@ -568,6 +569,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     setTimeout(() => {
       // Something else already answered (the next step of a form, a new page's offer), or a secret box has the cursor.
       if (!open || flow || state === 'paused' || secretPadShowing() || utterances !== spokenSoFar) return
+      // A pop-up the press opened comes first: its empty box, or its button.
+      const inside = dialogNext(site.protect)
+      if (inside) return void pointIn(inside)
       const next = (site.buttons ?? []).find((b) => !before.has(b.selector) && showing().has(b.selector))
       const node = next ? document.querySelector<HTMLElement>(next.selector) : null
       if (!next || !node) return void say(GUIDE.after[lang])
@@ -575,8 +579,38 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       void say(`${next.label[lang]}. ${t('bvYourPress')}`)
     }, 1200)
   }, true)
+  /** A box in the bank's pop-up that Sathi asked for: once it is filled, its button is lit. */
+  let popupBox: HTMLElement | null = null
+  async function pointIn(inside: NonNullable<ReturnType<typeof dialogNext>>) {
+    popupBox = 'box' in inside ? inside.box : null
+    light('box' in inside ? inside.box : inside.button, !('box' in inside))
+    await say('box' in inside ? GUIDE.inBox[lang] : `${inside.text}. ${t('bvYourPress')}`)
+  }
+  // When a job ends the bank says so on screen, and Sathi says it back. Only after the customer's own press, so a passing notice is not announced.
+  const seenOutcomes = new WeakSet<Element>()
+  let pressedAt = 0
+  document.addEventListener('click', (event) => {
+    if (open && !event.composedPath().includes(host) && (event.target as Element | null)?.closest?.('button, [type=submit], a')) pressedAt = Date.now()
+  }, true)
+  setInterval(() => {
+    for (const node of outcomes()) {
+      if (seenOutcomes.has(node)) continue
+      seenOutcomes.add(node)
+      // The PIN may take a while after the press; the pad closing counts as a press of its own.
+      if (!open || Date.now() - pressedAt > 15_000) continue
+      pressedAt = 0
+      light(null)
+      flow = null
+      void say(GUIDE[outcomeOf(node)][lang].replace('{what}', readText(node as HTMLElement).replace(/[.।]+$/, '')))
+    }
+  }, 300)
   // The customer fills or chooses the box Sathi is on: move to the next one.
   document.addEventListener('change', (event) => {
+    if (open && popupBox && event.target === popupBox) {
+      popupBox = null
+      const inside = dialogNext(site.protect)
+      if (inside) return void pointIn(inside)
+    }
     const id = (event.target as Element | null)?.id
     if (!open || !flow || writing() || !id) return
     const next = flow.touched(`#${id}`)
@@ -1015,6 +1049,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (up === padUp) return
     padUp = up
     if (up) return pause()
+    pressedAt = Date.now()
     if (open && state === 'paused' && !isSecretBox(document.activeElement, site.protect)) {
       note.textContent = caption.textContent = ''
       hear()

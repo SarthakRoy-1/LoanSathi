@@ -6,6 +6,8 @@ const KEY = 'sathi-button'
 
 export interface Point { x: number; y: number }
 
+/** A bank's menu usually runs along the top: the card stops short of it and scrolls inside instead. */
+const TOP_BAR = 112
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), Math.max(low, high))
 
 /** Keeps the whole button on the screen. x and y are its top-left corner. */
@@ -16,13 +18,14 @@ export const keepOnScreen = (p: Point, width: number, height: number): Point =>
 export function cardAnchor(p: Point, width: number, height: number) {
   const card = Math.min(380, width - 32)
   const above = p.y + SIZE / 2 > height / 2
+  const below = Math.max(TOP_BAR, p.y + SIZE + 8)
   return {
     width: card,
     left: clamp(p.x + SIZE - card, 16, width - card - 16),
     above,
     // Distance from the bottom edge (card above the button) or the top edge (card below it), and the room left for the card.
-    edge: above ? height - p.y + 8 : p.y + SIZE + 8,
-    room: Math.max(120, above ? p.y - 24 : height - (p.y + SIZE + 8) - 16),
+    edge: above ? height - p.y + 8 : below,
+    room: Math.max(240, above ? p.y - 8 - TOP_BAR : height - below - 16),
   }
 }
 

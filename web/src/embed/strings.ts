@@ -99,9 +99,10 @@ export const AROUND_CUES = {
 /** Spoken while Sathi fills a form for the customer. {label} and {value} are filled in. */
 export const FORM = {
   start: { hi: 'ठीक है, मैं एक-एक करके पूछता हूँ और भरता जाता हूँ। जो भी भरूँगा, आपको स्क्रीन पर दिखेगा।', en: "Sure. I'll ask one thing at a time and fill it in. You'll see each answer on the screen." },
-  ask: { hi: '{label} बताइए।', en: "What's the {label}?" },
+  ask: { hi: '{label} बताइए।', en: 'Please tell me the {label}.' },
   askAgain: { hi: 'माफ़ कीजिए, ठीक से सुनाई नहीं दिया। {label} एक बार फिर बताइए।', en: "Sorry, I didn't catch that. Could you say the {label} again?" },
-  askChoice: { hi: '{label} बताइए। इनमें से कोई एक: {options}।', en: "What's the {label}? You can pick one of these: {options}." },
+  askChoice: { hi: '{label} बताइए। इनमें से कोई एक: {options}।', en: 'Please choose the {label}: {options}.' },
+  already: { hi: '{label} पहले से {value} है। बदलना हो तो आख़िर में उसका नाम बोलिए।', en: 'The {label} is already {value}. Say its name at the end if you want it changed.' },
   skipWords: { hi: ['छोड़ो', 'छोड़ दो', 'स्किप'], en: ['skip', 'skip it', 'leave it empty'] },
   skipped: { hi: 'ठीक है, इसे छोड़ देते हैं।', en: 'No problem, skipping it.' },
   refused: { hi: '{label} मैं नहीं भर सकता। यह आप खुद लिख दीजिए।', en: "I can't fill in {label}. Please type that one yourself." },
@@ -129,6 +130,10 @@ export const GUIDE = {
   hint: { hi: 'इसे स्क्रीन पर भरिए, या कहिए "मेरे लिए भर दो"।', en: 'Please enter it on the screen, or say "fill it for me".' },
   done: { hi: 'सब खाने हो गए। एक बार देख लीजिए, फिर दिखाया गया बटन खुद दबाइए।', en: 'That is every box. Check them, then press the lit button yourself.' },
   yours: { hi: 'एक खाना अभी खाली है, उसे आप खुद भरिए। मैंने उसे रोशन कर दिया है।', en: 'One box is still empty, and that one is yours to fill. I have lit it for you.' },
+  inBox: { hi: 'एक डिब्बा खुला है। पहले इसमें चुनिए या लिखिए।', en: 'A box has opened. Choose or fill this first.' },
+  did: { hi: 'हो गया। {what}।', en: 'Done. {what}.' },
+  waiting: { hi: 'आपका अनुरोध भेज दिया गया है। {what}।', en: 'Sent for processing. {what}.' },
+  failed: { hi: 'यह पूरा नहीं हुआ। {what}। स्क्रीन देख लीजिए।', en: 'That did not go through. {what}. Please check the screen.' },
   after: { hi: 'ठीक है। स्क्रीन देख लीजिए और बताइए आगे क्या करना है।', en: 'Okay. Have a look at the screen and tell me what you want next.' },
   lastStep: { hi: 'अब इस पन्ने पर सब कुछ जाँच लीजिए। निशान लगाना और जमा करना आप खुद करेंगे।', en: 'Now check everything on this page. You tick the boxes and submit it yourself.' },
 } satisfies Record<string, Text>

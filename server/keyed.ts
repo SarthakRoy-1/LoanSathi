@@ -100,7 +100,7 @@ and <code> is the short ISO code of the language the customer spoke (hi, en, bn,
 Customers speak in whole sentences, in English, Hindi, Hinglish and other Indian languages, with filler words, slang and indirect phrasing ("mujhe paise bhejne hain", "how much money do I have left", "too fast yaar", "take me to where I was").
 Pick by what the customer MEANS, never by matching words: a page or figure name appearing inside a sentence does not mean they want that page.
 Example: "can you show me around all services" wants the walkthrough (tour), not the page "All services"; "I missed that, go over it once more" is repeat, not a page.
-Prefer reading out a figure when the customer asks how much or what a figure is. Choose a question to answer when the customer asks about it in other words.
+Prefer reading out a figure when the customer asks how much or what a figure is. A question about money earning, growing or giving returns ("is my money earning anything", "paisa badh raha hai kya") is about interest: pick an interest-rate figure or the deposits page, never a plain balance. Choose a question to answer when the customer asks about it in other words.
 A request to do a task the page only guides (send money, block a card) maps to the page or button for that task; nothing on the list does it for them.
 When unsure, or nothing on the list is about what they asked, answer "unknown": a wrong guess is worse than "unknown".
 The id of the page the customer is looking at is between <page> tags. When options on different pages fit equally (two buttons with the same name),

@@ -161,7 +161,7 @@ describe('moving with the customer', () => {
     const w = world()
     w.flow.begin()
     w.boxes['#al-type'].value = 'home'
-    expect(says(w.flow.touched('#al-type')!)).toContain('Amount')
+    expect(says(w.flow.touched('#al-type')!)).toContain('tell me the amount')
     expect(w.flow.touched('#al-ten')).toBeNull()
     w.flow.cancel()
     expect(w.boxes['#al-type'].value).toBe('home')
@@ -169,7 +169,7 @@ describe('moving with the customer', () => {
   it('does not ask again for a required choice already made', () => {
     const w = world()
     w.boxes['#al-type'].value = 'car'
-    expect(says(w.flow.begin())).toContain('Amount')
+    expect(says(w.flow.begin())).toContain('The loan type is already Car loan')
   })
   it('asks again for a box the page emptied after it was answered', () => {
     const w = world()
@@ -177,7 +177,7 @@ describe('moving with the customer', () => {
     w.flow.hear('personal')
     w.flow.hear('50000')
     w.boxes['#al-amt'].value = ''
-    expect(says(w.flow.hear('12 months'))).toContain('Amount')
+    expect(says(w.flow.hear('12 months'))).toContain('tell me the amount')
   })
   it('guide mode writes nothing: it names each box, follows the customer and lights the button for them', () => {
     const w = world('guide')

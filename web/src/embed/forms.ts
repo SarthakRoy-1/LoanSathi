@@ -23,6 +23,8 @@ const FILLER = new Set(['to', 'of', 'the', 'a', 'an', 'my', 'and', 'or', 'only',
 const MOST = 1e10
 // "My name is", "it is", "the purpose is", "call me", "for" in front of a spoken answer; and in Hindi "मेरा नाम" in front of it.
 const LEAD = /^(?:(?:my|the|its?|this|that)\s+(?:[a-z]+\s+){0,2}?(?:is|are)\s+|it's\s+|i\s+am\s+|i'm\s+|call me\s+|for\s+|(?:मेरा|मेरी|इसका|इसकी)\s+\S+\s+|(?:नाम|मकसद)\s+)/iu
+/** A box's name in the middle of an English sentence: "Loan type" reads as "loan type", "PIN code" and "EMI" stay as they are. */
+export const midSentence = (name: string) => name.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase())
 const label = (field: SiteField, phrases = field.phrases): Phrases => ({ hi: [field.label.hi, ...(phrases?.hi ?? [])], en: [field.label.en, ...(phrases?.en ?? [])] })
 
 export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (selector: string) => Box | null, mode: Mode = 'do') {
@@ -40,11 +42,14 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   let again: SiteField | null = null
 
   const refusals: Step[] = []
+  // A box the page does not show yet (the car's price, once "car loan" is chosen) is kept, and asked only if it is there when its turn comes.
   const boxes = form.fields.filter((field) => {
     const box = find(field.selector)
     if (box && refuses(box, protect)) refusals.push({ say: said(FORM.refused, { label: field.label[lang()] }), light: field.selector })
-    return box && !refuses(box, protect)
+    return !box || !refuses(box, protect)
   })
+  // Boxes already filled when Sathi came to them: said once, so nothing looks ignored.
+  const told = new Set<string>()
 
   /** The pack's choices that the box on the page offers right now (a loan's tenures depend on its type). */
   const choicesOf = (field: SiteField) => {
@@ -55,16 +60,17 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
 
   const ask = (field: SiteField, retry = false): Step => {
     const options = choicesOf(field).map((o) => o.label[lang()]).join(', ')
+    const name = lang() === 'en' ? midSentence(field.label.en) : field.label.hi
     const choice = field.type === 'select' && options
     const text = mode === 'guide' ? said(choice ? GUIDE.choice : GUIDE.field, { label: field.label[lang()], options })
-      : choice ? said(FORM.askChoice, { label: field.label[lang()], options }) : said(retry ? FORM.askAgain : FORM.ask, { label: field.label[lang()] })
+      : choice ? said(FORM.askChoice, { label: name, options }) : said(retry ? FORM.askAgain : FORM.ask, { label: name })
     return { say: text, light: field.selector }
   }
   /** Not Sathi's to ask for: filled by the customer just now, or a required choice already made (a loan type picked by tapping its card). */
   const settled = (field: SiteField) => {
     const box = find(field.selector)
-    // An optional box the page is not showing (a guardian for an adult nominee) is not asked.
-    if (box && !field.required && box.closest?.('[hidden]')) return true
+    // A box that is not on the page, or not showing (a guardian for an adult nominee), is not asked.
+    if (!box || box.closest?.('[hidden]') || refuses(box, protect)) return true
     return done.has(field.selector) || Boolean(box && field.required && field.type === 'select' && current(box) && !refuses(box, protect))
   }
 
@@ -111,10 +117,22 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
 
   function next(): Turn {
     if (again) return review()
-    while (at < boxes.length && settled(boxes[at])) at++
-    if (at >= boxes.length) return review()
+    const filled: Step[] = []
+    while (at < boxes.length && settled(boxes[at])) {
+      const field = boxes[at++]
+      const box = find(field.selector)
+      const value = box && !box.closest?.('[hidden]') && !refuses(box, protect) ? current(box) : ''
+      if (mode !== 'do' || !value || done.has(field.selector) || shown.has(field.selector) || told.has(field.selector)) continue
+      told.add(field.selector)
+      const name = lang() === 'en' ? midSentence(field.label.en) : field.label.hi
+      filled.push({ say: said(FORM.already, { label: name, value: field.options?.find((o) => o.value === value)?.label[lang()] ?? value }), light: field.selector })
+    }
+    if (at >= boxes.length) {
+      const rest = review()
+      return { ...rest, steps: [...filled, ...rest.steps] }
+    }
     tries = 0
-    return { steps: [ask(boxes[at])] }
+    return { steps: [...filled, ask(boxes[at])] }
   }
 
   /** The value the words give this box and the way it is read back, or null. */
@@ -160,7 +178,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   }
 
   function begin(): Turn {
-    if (!boxes.length) return { steps: [{ say: said(FORM.missing) }], end: 'cancelled' }
+    if (!boxes.some((field) => find(field.selector))) return { steps: [{ say: said(FORM.missing) }], end: 'cancelled' }
     const first = next()
     return { ...first, steps: [{ say: said(mode === 'guide' ? GUIDE.start : FORM.start) }, ...refusals, ...first.steps] }
   }
