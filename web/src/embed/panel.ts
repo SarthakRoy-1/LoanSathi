@@ -927,10 +927,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   // The first tap unlocks sound on iOS (see primeSpeech and primeAudio); clicks inside the card count, e.g. the tour's start button.
   for (const kind of ['touchend', 'click']) host.addEventListener(kind, () => (primeSpeech(), primeAudio()), true)
   // On a phone the keyboard covers whatever is fixed to the bottom: while a box in the card has the cursor, the card sits above it.
-  const view_ = window.visualViewport
-  const aboveKeyboard = () => host.style.setProperty('--kb', `${view_ && root.activeElement instanceof HTMLInputElement ? Math.max(0, Math.round(innerHeight - view_.height - view_.offsetTop)) : 0}px`)
-  view_?.addEventListener('resize', aboveKeyboard)
-  view_?.addEventListener('scroll', aboveKeyboard)
+  const visual = window.visualViewport
+  const aboveKeyboard = () => host.style.setProperty('--kb', `${visual && root.activeElement instanceof HTMLInputElement ? Math.max(0, Math.round(innerHeight - visual.height - visual.offsetTop)) : 0}px`)
+  visual?.addEventListener('resize', aboveKeyboard)
+  visual?.addEventListener('scroll', aboveKeyboard)
   root.addEventListener('focusout', () => setTimeout(aboveKeyboard))
   fab.onclick = () => (open && view === 'min' ? setView('card') : setOpen(true))
   close.onclick = () => setOpen(false)
