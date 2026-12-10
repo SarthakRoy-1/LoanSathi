@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanName, enoughSpeech, judge, judgeWho, keepVoices, MIN_CLIP_SECONDS, MIN_TOTAL_SECONDS, oddOne, print, RATE, removeVoice, renameVoice, savedVoices, tooShort, voiced, watcher } from '../web/src/embed/voiceMatch.ts'
+import { cleanName, enoughSpeech, judge, judgeWho, keepVoices, learnFrom, MIN_CLIP_SECONDS, MIN_TOTAL_SECONDS, oddOne, print, RATE, removeVoice, renameVoice, savedVoices, tooShort, voiced, watcher } from '../web/src/embed/voiceMatch.ts'
 
 const talk = (seconds: number) => Float32Array.from({ length: RATE * seconds }, (_, i) => 0.2 * Math.sin(i / 5))
 const asha = print([[1, 0, 0], [0.9, 0.1, 0]], 'Asha')
@@ -17,6 +17,12 @@ describe('voice recognition decisions', () => {
     expect(judge([0.4, 1, 0], [asha])).toBe('unsure')
     expect(judge([0, 0, 1], [asha])).toBe('mismatch')
     expect(judge([0, 0, 1], [asha, print([[0, 0, 1]])])).toBe('match')
+  })
+  it('learns only from a sure match with the setup recording', () => {
+    expect(learnFrom(asha, [0.5, 0.9, 0])).toBeNull()
+    const better = learnFrom(asha, [1, 0.5, 0])!
+    expect(better.vector).toEqual(asha.vector)
+    expect(judgeWho([1, 0.6, 0], [better]).score).toBeGreaterThan(judgeWho([1, 0.6, 0], [asha]).score)
   })
   it('says which saved voice it was', () => {
     const ravi = print([[0, 0, 1]], 'Ravi')

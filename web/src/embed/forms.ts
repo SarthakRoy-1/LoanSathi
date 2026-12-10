@@ -25,6 +25,12 @@ const MOST = 1e10
 const LEAD = /^(?:(?:my|the|its?|this|that)\s+(?:[a-z]+\s+){0,2}?(?:is|are)\s+|it's\s+|i\s+am\s+|i'm\s+|call me\s+|for\s+|(?:मेरा|मेरी|इसका|इसकी)\s+\S+\s+|(?:नाम|मकसद)\s+)/iu
 /** A box's name in the middle of an English sentence: "Loan type" reads as "loan type", "PIN code" and "EMI" stay as they are. */
 export const midSentence = (name: string) => name.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase())
+// Asking to return to an earlier box. "Previous" means the one just before; a change word needs the box's name.
+const PREVIOUS = /^(?:(?:please|sathi|no)\s+)*(?:go back(?: one)?|back|previous(?: (?:one|box|field|question))?|(?:the )?last (?:one|box|field|question)|go to (?:the )?previous(?: (?:one|box|field|question))?|undo(?: that)?|peeche(?: (?:jao|chalo|jaiye))?|piche(?: (?:jao|chalo|jaiye))?|wapas(?: (?:jao|chalo|jaiye))?|pichla(?: wala)?|पीछे(?: (?:जाओ|चलो|जाइए))?|वापस(?: (?:जाओ|चलो|जाइए))?|पिछला(?: (?:वाला|सवाल|खाना|डिब्बा))?)(?:\s+please)?$/
+const CHANGE = /\b(?:change|edit|correct|fix|redo|update|go back to|back to|wrong|badlo|badal|badalna|sudhar|galat)\b|बदल|सुधार|गलत|वापस|पीछे/
+const spokenPlain = (text: string) => text.toLowerCase().replace(/[.,!?।'’]/g, ' ').replace(/\s+/g, ' ').trim()
+/** True when the words ask to go back or change something, so they are never written into a box. */
+export const wantsEdit = (text: string) => PREVIOUS.test(spokenPlain(text)) || CHANGE.test(spokenPlain(text))
 const label = (field: SiteField, phrases = field.phrases): Phrases => ({ hi: [field.label.hi, ...(phrases?.hi ?? [])], en: [field.label.en, ...(phrases?.en ?? [])] })
 
 export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (selector: string) => Box | null, mode: Mode = 'do') {
@@ -118,7 +124,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   function next(): Turn {
     if (again) return review()
     const filled: Step[] = []
-    while (at < boxes.length && settled(boxes[at])) {
+    while (at < boxes.length && (settled(boxes[at]) || shown.has(boxes[at].selector))) {
       const field = boxes[at++]
       const box = find(field.selector)
       const value = box && !box.closest?.('[hidden]') && !refuses(box, protect) ? current(box) : ''
@@ -203,9 +209,59 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     return next()
   }
 
+  /** Asks an earlier box again; the boxes already answered after it are not asked twice. Null when there is none before this one. */
+  function back(): Turn | null {
+    const from = phase === 'questions' ? boxes.indexOf(again ?? boxes[at]) : boxes.length
+    for (let i = from - 1; i >= 0; i--) {
+      const box = find(boxes[i].selector)
+      if (!box || box.closest?.('[hidden]') || refuses(box, protect)) continue
+      shown.delete(boxes[i].selector)
+      done.delete(boxes[i].selector)
+      phase = 'questions'
+      again = null
+      at = i
+      tries = 0
+      return { steps: [ask(boxes[i])] }
+    }
+    return null
+  }
+
+  /** "Change the amount", "amount to three lakh": go to that box, or fill it at once when the new value was said too. */
+  function change(field: SiteField, text: string): Turn {
+    const was = phase
+    const box = find(field.selector)
+    const got = mode === 'do' && field.type !== 'text' ? understand(field, text) : null
+    tries = 0
+    if (got && box) {
+      if (!original.has(field.selector)) original.set(field.selector, current(box))
+      if (put(box, got.value, protect)) {
+        shown.set(field.selector, got.shown)
+        done.delete(field.selector)
+        const item = { say: said(FORM.item, { label: field.label[lang()], value: got.shown }), light: field.selector }
+        const rest = was === 'questions' ? next() : review()
+        return { ...rest, steps: [item, ...rest.steps] }
+      }
+    }
+    shown.delete(field.selector)
+    done.delete(field.selector)
+    if (was === 'questions') {
+      again = null
+      at = boxes.indexOf(field)
+    } else {
+      phase = 'questions'
+      again = field
+    }
+    return { steps: [ask(field)] }
+  }
+
   function hear(text: string): Turn {
     if (score(normalize(text), pack.commands.cancel)) return stop(FORM.cancelled)
     if (isSecret(pack, text)) return { steps: [{ say: secretSay() }, ...(phase === 'questions' ? [ask(again ?? boxes[at], true)] : [])] }
+    if (wantsEdit(text)) {
+      const field = named(text)
+      if (field && find(field.selector)) return change(field, text)
+      if (PREVIOUS.test(spokenPlain(text))) return back() ?? { steps: [ask(again ?? boxes[at] ?? boxes[0], true)] }
+    }
 
     if (phase === 'confirming' || phase === 'changing') {
       const field = named(text)
@@ -219,9 +275,9 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
       if (phase === 'confirming' && parseReply(text) === 'yes') {
         return { steps: [{ say: said(FORM.finished), light: form.submit, mine: true }], end: 'finished' }
       }
-      if (phase === 'changing' && ++tries >= 2) return stop(FORM.cancelled)
+      const asked = phase === 'changing'
       phase = 'changing'
-      return { steps: [{ say: said(tries ? FORM.notSure : FORM.whichChange) }] }
+      return { steps: [{ say: said(asked ? FORM.notSure : FORM.whichChange) }] }
     }
 
     const field = again ?? boxes[at]
@@ -235,8 +291,8 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     const box = find(field.selector)
     if (!got || !box) {
       if (++tries < 2) return { steps: [ask(field, true)] }
-      // Asked twice: a box that is not required is left as it was; a required one ends the form, with everything put back.
-      if (field.required) return stop(FORM.gaveUp)
+      // Asked twice: a box that is not required is left as it was; a required one is handed to the customer, and nothing is undone.
+      if (field.required) return (tries = 0), { steps: [{ say: said(FORM.gaveUp), light: field.selector }] }
       return pass()
     }
     if (!original.has(field.selector)) original.set(field.selector, current(box))
@@ -258,6 +314,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   return {
     begin,
     hear,
+    back,
     repeat,
     touched,
     mode: () => mode,

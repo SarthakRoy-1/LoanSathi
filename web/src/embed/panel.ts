@@ -9,7 +9,7 @@ import { canListen, forVoice, isIOS, listen, primeSpeech, speak, stopSpeaking } 
 import { writing } from './fill.ts'
 import type { Box } from './fill.ts'
 import { needsTap, service } from './fallback.ts'
-import { startForm } from './forms.ts'
+import { startForm, wantsEdit } from './forms.ts'
 import type { Flow, Mode, Turn } from './forms.ts'
 import { history as chatHistory } from './history.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, secretPadShowing, waitFor } from './page.ts'
@@ -19,7 +19,7 @@ import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { helperAsk } from './helpers.ts'
 import { asksRepeat, fill, formFor, helplineLine, intentReply, isPlainAsk, isSecret, keyOf, offerAnswer, replyFor, siteAsk } from './siteVoice.ts'
-import { MAX_VOICES, nameFor, removeVoice, renameVoice, savedVoices, watcher, welcomeFor } from './voiceMatch.ts'
+import { keepVoices, MAX_VOICES, nameFor, removeVoice, renameVoice, savedVoices, watcher, welcomeFor } from './voiceMatch.ts'
 import type { Speaker } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
@@ -97,6 +97,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   // The form Sathi is filling for the customer, and a counter that stops a read-back when the card is closed or interrupted.
   let flow: Flow | null = null
   let flowForm: SiteForm | null = null
+  /** The form just filled, so a correction can still be asked for. */
+  let ended: { flow: Flow; form: SiteForm; page: string } | null = null
   let run = 0
   // Keyed mode. A bank that uses the server's voice keeps it: a failed turn never hands over to the browser's own voice or listening
   // (owner's decision, 2026-12-10). Only understanding rests after several failures, and the pack's own matching answers meanwhile.
@@ -298,7 +300,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     loading.catch(() => (loading = null))
     return loading
   }
-  const check = watcher(async (speech) => (await model())(speech), () => savedVoices(who!.key))
+  const check = watcher(async (speech) => (await model())(speech), () => savedVoices(who!.key), Date.now, (before, after) => {
+    keepVoices(who!.key, savedVoices(who!.key).map((p) => (String(p.vector) === String(before.vector) ? after : p)))
+  })
   let checking: Promise<unknown> = Promise.resolve()
   /** Who is speaking, the name last welcomed, and the welcome still to be said. */
   let speaker: Speaker = null
@@ -510,6 +514,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (end) {
       if (end === 'finished') pulse('ready')
       if (end === 'finished' && flow && flowForm) {
+        ended = { flow, form: flowForm, page: flowForm.page }
         chain = { page: flowForm.page, mode: flow.mode() }
         const left = emptyBox(flowForm)
         if (left) steps = [...steps, { say: GUIDE.yours[lang], light: `#${left.id}`, mine: true }]
@@ -782,6 +787,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       const other = siteAsk(pack, lang, text, helplineOf(lang))
       if (other?.kind === 'page' && formFor(pack, other.page.id)?.id !== flowForm?.id) (flow = null), run++
     }
+    // "Change the amount" after a form is filled opens it again, as long as its page is still showing.
+    if (!flow && ended && ended.page === currentPage(site.pages) && wantsEdit(text)) (flow = ended.flow), (flowForm = ended.form), (ended = null)
     // The answer to "guide you, or fill it?". Anything else is a new request.
     const answer = !flow && offered && !isSecret(pack, text) ? offerAnswer(pack, text) : null
     if (answer && offered) {
@@ -803,10 +810,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       addLog('me', said)
       // A question or a long ramble in the middle of a form: answer it if it is one the bank has answered, then ask the same question again.
       if (asksRepeat(text)) return play(flow.repeat())
-      // In the middle of a form only the harmless helpers apply; "stop" and "cancel" are the form's own.
+      // A helper is never written into a box. "Go back" goes to the box before, or to the step before; "cancel" is the form's own.
       const aid = helperAsk(text)
       if (aid?.kind === 'repeat') return slowNext = true, play(flow.repeat())
-      if (aid && (aid.kind === 'wait' || aid.kind === 'louder' || aid.kind === 'restart')) return helper(aid)
+      if (aid?.kind === 'lang') return adapt(aid.code), play(flow.repeat())
+      if (aid?.kind === 'back') {
+        const earlier = flow.back()
+        if (earlier) return play(earlier)
+        // The first box of a later step: the page goes back, and Sathi carries on there.
+        if (flowForm && /^apply-[a-z]+-/.test(flowForm.page)) return void say(WORDS.goingBack[lang], false).then(() => history.back())
+        return play(flow.repeat())
+      }
+      if (aid) return helper(aid)
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       return play(flow.hear(text))

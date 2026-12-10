@@ -1,7 +1,7 @@
 // Decides whether a voice is one of the (at most two) saved on this device. Pure logic; the model that turns sound into numbers is voiceModel.ts.
 // A match only changes the greeting. A clear mismatch twice in a row asks the BANK to check the customer; Sathi never takes an MPIN or password.
 
-export interface Print { vector: number[]; /** What the customer called this voice. Older saved voices have none. */ name?: string }
+export interface Print { vector: number[]; /** How this person sounds in everyday requests on this device, learnt from sure matches. */ learnt?: number[]; /** What the customer called this voice. Older saved voices have none. */ name?: string }
 export const MAX_VOICES = 2
 export const RATE = 16_000
 /** Less speech than this is too little to judge a voice. */
@@ -97,10 +97,21 @@ export function voiced(samples: Float32Array): Float32Array {
 export type Verdict = 'match' | 'unsure' | 'mismatch'
 /** The verdict, and which saved voice came closest. */
 export function judgeWho(vector: ArrayLike<number>, saved: Print[]): { verdict: Verdict; who: Print | null; score: number } {
-  const scores = saved.map((p) => cosine(vector, p.vector))
+  const scores = saved.map((p) => Math.max(cosine(vector, p.vector), p.learnt ? cosine(vector, p.learnt) : -1))
   const best = Math.max(...scores)
   const second = [...scores].sort((a, b) => b - a)[1] ?? -1
   return { verdict: best >= MATCH && best - second >= MARGIN ? 'match' : best < MISMATCH ? 'mismatch' : 'unsure', who: saved[scores.indexOf(best)] ?? null, score: best }
+}
+/**
+ * Read sentences at setup do not sound quite like everyday requests. A request that surely matches what was recorded at setup
+ * nudges a second voiceprint towards it. Sureness is always measured against the setup recording, so it cannot drift to someone else.
+ */
+export const SURE = 0.6
+export function learnFrom(print: Print, vector: ArrayLike<number>): Print | null {
+  if (cosine(vector, print.vector) < SURE) return null
+  const heard = unit(vector)
+  const before = unit(print.learnt ?? print.vector)
+  return { ...print, learnt: before.map((v, i) => Math.round((v * 0.8 + heard[i] * 0.2) * 1e5) / 1e5) }
 }
 export const judge = (vector: ArrayLike<number>, saved: Print[]): Verdict => judgeWho(vector, saved).verdict
 
@@ -122,7 +133,7 @@ export const welcomeFor = (last: string | null, name: string): 'welcomeBack' | '
  * Judges each thing said on its own, so one person's words are never mixed into another's; only snatches too short to judge are joined,
  * and only while they are fresh. A clear mismatch is 'stranger'; two in a row ask the bank to check ('challenge').
  */
-export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<number>>, saved: () => Print[], now: () => number = Date.now) {
+export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<number>>, saved: () => Print[], now: () => number = Date.now, learn: (before: Print, after: Print) => void = () => {}) {
   let short: Float32Array = new Float32Array(0)
   let shortAt = 0
   let strikes = 0
@@ -141,7 +152,12 @@ export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<numbe
       if (speech.length < NEEDED_SECONDS * RATE) return { result: 'wait' }
     }
     short = new Float32Array(0)
-    const { verdict, who } = judgeWho(await embed(speech), saved())
+    const vector = await embed(speech)
+    const { verdict, who } = judgeWho(vector, saved())
+    if (verdict === 'match' && speech.length >= 1.5 * RATE) {
+      const better = learnFrom(who!, vector)
+      if (better) learn(who!, better)
+    }
     if (verdict === 'mismatch') {
       strikes++
       strangeSpeech += speech.length

@@ -118,7 +118,7 @@ export const FORM = {
   whichChange: { hi: 'क्या बदलना है? उसका नाम बोलिए। या "रद्द" कहिए, तो सब पहले जैसा हो जाएगा।', en: "What would you like to change? Say its name, or say cancel and I'll put everything back." },
   finished: { hi: 'ठीक है, सब भर गया। जब आप तैयार हों, दिखाए गए बटन को खुद दबा दीजिए। उसे मैं कभी नहीं दबाता।', en: "All set. Everything stays filled in. When you're ready, press the lit button yourself. I never press it." },
   cancelled: { hi: 'रद्द कर दिया। सब खाने पहले जैसे हैं।', en: 'Cancelled. The boxes are back to how they were.' },
-  gaveUp: { hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। सब खाने पहले जैसे कर दिए हैं, आप खुद लिख सकते हैं।', en: "Sorry, I couldn't get that. I've put the boxes back, so you can type it yourself." },
+  gaveUp: { hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। इसे रोशन खाने में खुद लिख दीजिए, मैं आगे बढ़ जाऊँगा। "पीछे जाओ" या "रद्द" भी कह सकते हैं।', en: "Sorry, I couldn't get that. Please type it in the lit box and I will carry on. You can also say go back, or cancel." },
   notSure: { hi: 'मुझे समझ नहीं आया कौन सा खाना। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
 } satisfies Record<string, Text | { hi: string[]; en: string[] }>
 

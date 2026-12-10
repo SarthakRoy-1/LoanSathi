@@ -185,13 +185,15 @@ describe('filling a form for the customer', () => {
       expect(turn.end, reply).toBeUndefined()
       expect(says(turn), reply).toContain('What would you like to change')
     }
-    // The wish to change goes on until the customer says which one; two unclear answers in a row cancel.
+    // The wish to change goes on until the customer says which one; unclear answers never undo what is filled, only "cancel" does.
     const { boxes, flow } = run()
     flow.begin()
     for (const answer of ['Sunita', '800', 'rent']) flow.hear(answer)
     flow.hear('no')
     expect(says(flow.hear('hmm'))).toContain('not sure')
-    expect(flow.hear('hmm').end).toBe('cancelled')
+    expect(flow.hear('hmm').end).toBeUndefined()
+    expect(boxes['#payee'].value).toBe('Sunita')
+    expect(flow.hear('cancel').end).toBe('cancelled')
     expect(boxes['#payee'].value).toBe('old name')
   })
 
@@ -228,7 +230,7 @@ describe('filling a form for the customer', () => {
     expect(boxes['#amount'].value).toBe('10')
   })
 
-  it('asks a box again once, then leaves an optional one empty and ends a required one with everything put back', () => {
+  it('asks a box again once, then leaves an optional one empty and hands a required one to the customer', () => {
     const { boxes, flow } = run()
     flow.begin()
     flow.hear('Sunita')
@@ -244,9 +246,32 @@ describe('filling a form for the customer', () => {
     second.flow.hear('Sunita')
     expect(says(second.flow.hear('no idea'))).toContain('Sorry')
     const out = second.flow.hear('still no idea')
-    expect(out.end).toBe('cancelled')
-    expect(says(out)).toContain('type it yourself')
-    expect(second.boxes['#payee'].value).toBe('old name')
+    expect(out.end).toBeUndefined()
+    expect(says(out)).toContain('type it in the lit box')
+    expect(lit(out)).toEqual(['#amount'])
+    expect(second.boxes['#payee'].value).toBe('Sunita')
+  })
+
+  it('goes back to the box before, never writing the words, and does not ask the later ones twice', () => {
+    const { boxes, flow } = run()
+    flow.begin()
+    flow.hear('Sunita')
+    expect(lit(flow.hear('go back'))).toEqual(['#payee'])
+    expect(boxes['#payee'].value).toBe('Sunita')
+    expect(lit(flow.hear('Ravi'))).toEqual(['#amount'])
+    expect(boxes['#payee'].value).toBe('Ravi')
+    flow.hear('800')
+    expect(lit(flow.hear('change the name'))).toEqual(['#payee'])
+    expect(lit(flow.hear('Asha'))).toEqual(['#purpose'])
+  })
+
+  it('takes a correction that already says the new value', () => {
+    const { boxes, flow } = run()
+    flow.begin()
+    for (const answer of ['Sunita', '800', 'rent']) flow.hear(answer)
+    const fixed = flow.hear('change the amount to 1200')
+    expect(boxes['#amount'].value).toBe('1200')
+    expect(says(fixed)).toContain('Amount: 1200')
   })
 
   it('lets an optional box be skipped by saying skip, but not a required one', () => {
