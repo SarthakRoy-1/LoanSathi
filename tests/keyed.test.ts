@@ -77,6 +77,15 @@ describe('what is sent to the services', () => {
     expect(JSON.parse(net.seen[0].init.body as string)).toMatchObject({ text: 'Hello', language_code: 'en-IN', model: 'bulbul:v3', output_audio_codec: 'mp3' })
   })
 
+  it('asks an Anthropic model to keep the unchanging options, and only those', async () => {
+    const net = fakeNet(() => model('{"intent":"read:#balance"}'))
+    await openKeyed(keysFrom({ OPENROUTER_API_KEY: ROUTER, OPENROUTER_MODEL: 'anthropic/claude-haiku-5.5' }), net.fetcher).understand(pack, 'what is my balance', 'home')
+    const body = JSON.parse(net.seen[0].init.body as string)
+    expect(body.messages[0].content).toMatchObject([{ type: 'text', cache_control: { type: 'ephemeral' } }])
+    expect(body.messages[0].content[0].text).toContain('read:#balance')
+    expect(typeof body.messages[1].content).toBe('string')
+  })
+
   it('asks the model with the words fenced off as data, the options listed, and the model from the environment', async () => {
     const net = fakeNet(() => model('{"intent":"read:#balance"}'))
     const keys = keysFrom({ OPENROUTER_API_KEY: ROUTER, OPENROUTER_MODEL: 'some/model' })

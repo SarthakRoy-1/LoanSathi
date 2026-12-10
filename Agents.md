@@ -45,7 +45,8 @@ Pin exact versions and commit the lockfile. Ask before adding any other dependen
 | Mic denied or speech unsupported | Explain in text; offer typed input and buttons |
 | Speech not understood | Ask again once; on the second failure show large buttons |
 | Unclear confirmation or silence | Treat as **no** |
-| Sarvam or Claude error or timeout (8 s) | Fall back to keyless behaviour and show it |
+| Language model error or timeout (8 s) | Fall back to the pack's own matching and show it |
+| Sarvam error or timeout, for a bank that uses it | Never hand over to the browser's voice or listening (owner's decision, 2026-12-10): try once more, show the answer in words, use Sarvam again next time |
 | Intent rejected by the guard | Do nothing to the page; explain or highlight |
 | Question outside the pack | Say you do not know; show the helpline |
 | Invalid journey pack | Fail at startup with a clear message |

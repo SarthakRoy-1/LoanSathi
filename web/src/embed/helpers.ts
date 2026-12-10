@@ -40,3 +40,14 @@ export function helperAsk(text: string): Helper | null {
   if (LANG.test(said)) return { kind: 'lang', code: HINDI.test(said) ? 'hi' : 'en' }
   return null
 }
+
+/** The name in an answer to "what should I call you?": the name, '' when they would rather not say, or null when it is not an answer. */
+export function nameFrom(text: string): string | null {
+  const rest = text.trim().replace(/[.!,?।]+$/u, '')
+    .replace(/^(?:(?:please\s+)?call me|my name is|i am|i'm|it is|it's|mera naam|मेरा नाम|मुझे)\s+/iu, '')
+    .replace(/\s+(?:please|ji|जी)$/iu, '').replace(/\s+(?:hai|है|bolo|bulao|bulaiye|कहो|कहिए|बुलाओ|बुलाइए)$/iu, '').trim()
+  if (/^(?:skip|no|nope|nothing|later|nahi|nahin|rehne do|रहने दो|रहने दें|नहीं)$/iu.test(rest)) return ''
+  if (rest.length > 30 || !/^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2}$/u.test(rest) || /^(?:yes|ok|okay|hello|hi|haan|हाँ|ठीक है|theek hai|thanks|thank you)$/iu.test(rest)) return null
+  return rest
+}
+

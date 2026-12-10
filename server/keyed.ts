@@ -40,6 +40,7 @@ export const MAX_ASK = 300
 const TIMEOUT_MS = 8000
 const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5'
 
+const cached = (model: string, text: string) => (model.startsWith('anthropic/') ? [{ type: 'text', text, cache_control: { type: 'ephemeral' } }] : text)
 export type Failure = { error: 'unavailable' | 'failed' | 'timeout' }
 type Fetch = typeof fetch
 
@@ -229,7 +230,9 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
           reasoning: keys.reasoningOff ? { enabled: false } : { effort: 'minimal' },
           response_format: { type: 'json_object' },
           messages: [
-            { role: 'system', content: `${SYSTEM}\n\nOptions:\n${list}` },
+            // The instructions and the option list are the same for every customer of a bank. Anthropic models keep them for a few
+            // minutes, so the next question pays about a tenth for that part, however it is worded.
+            { role: 'system', content: cached(keys.model ?? DEFAULT_MODEL, `${SYSTEM}\n\nOptions:\n${list}`) },
             { role: 'user', content: `<page>${here ?? 'unknown'}</page>\n<utterance>${utterance.replace(/[<>]/g, ' ').slice(0, MAX_ASK)}</utterance>` },
           ],
         }),

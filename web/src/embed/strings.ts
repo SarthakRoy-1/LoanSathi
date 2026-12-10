@@ -6,8 +6,11 @@ export const WORDS = {
   louder: { hi: 'मैं आपके फ़ोन की आवाज़ नहीं बदल सकता। फ़ोन के साइड वाले बटन से आवाज़ बढ़ा लीजिए, फिर मुझसे कहिए।', en: 'I cannot change your phone volume. Please raise it with the volume buttons on the side, then ask me again.' },
   goingBack: { hi: 'ठीक है, पिछले पेज पर चलते हैं।', en: 'Alright, going back one page.' },
   noBack: { hi: 'पीछे जाने के लिए कोई पिछला पेज नहीं है।', en: 'There is no earlier page to go back to.' },
-  basicVoice: { hi: 'अभी साधारण आवाज़ चल रही है।', en: 'Using the basic voice for now.' },
-  busyNow: { hi: 'अभी बहुत लोग साथी का उपयोग कर रहे हैं। थोड़ी देर साधारण आवाज़ और मिलान चलेगा।', en: 'Many people are using Sathi right now. Using the basic voice and matching for a moment.' },
+  voiceDown: { hi: 'आवाज़ अभी नहीं आ पा रही। जवाब ऊपर लिखा है; अगली बार फिर बोलूँगा।', en: 'My voice is not coming through just now. The answer is written above; I will try again with the next one.' },
+  busyNow: { hi: 'अभी बहुत लोग साथी का उपयोग कर रहे हैं। एक पल बाद फिर कोशिश कीजिए; जवाब लिखकर दिखाता रहूँगा।', en: 'Many people are using Sathi right now. Try again in a moment; I will keep writing my answers.' },
+  askName: { hi: 'मैं आपको किस नाम से बुलाऊँ?', en: 'What should I call you?' },
+  niceName: { hi: 'बहुत अच्छा, {name}! बताइए, क्या करना है?', en: 'Lovely, {name}! What shall we do?' },
+  skipName: { hi: 'रहने दें', en: 'Skip' },
   basicMatch: { hi: 'अभी आसान मिलान चल रहा है।', en: 'Using simpler matching for now.' },
   sarvamNotice: { hi: 'बेहतर आवाज़ चालू है। इसके लिए आपकी आवाज़ Sarvam नाम की बाहरी सेवा तक जाती है।', en: 'Better voice is on. Your voice is sent to Sarvam, an outside service, to make this work.' },
   aiNotice: { hi: 'आपकी बात समझने के लिए आपके शब्द OpenRouter की भाषा-मॉडल सेवा को भेजे जाते हैं।', en: 'To understand you, your words are sent to OpenRouter, an AI language service.' },
@@ -128,6 +131,7 @@ export const GUIDE = {
   hint: { hi: 'इसे स्क्रीन पर भरिए, या कहिए "मेरे लिए भर दो"।', en: 'Please enter it on the screen, or say "fill it for me".' },
   done: { hi: 'सब खाने हो गए। एक बार देख लीजिए, फिर दिखाया गया बटन खुद दबाइए।', en: 'That is every box. Check them, then press the lit button yourself.' },
   yours: { hi: 'एक खाना अभी खाली है, उसे आप खुद भरिए। मैंने उसे रोशन कर दिया है।', en: 'One box is still empty, and that one is yours to fill. I have lit it for you.' },
+  after: { hi: 'ठीक है। स्क्रीन देख लीजिए और बताइए आगे क्या करना है।', en: 'Okay. Have a look at the screen and tell me what you want next.' },
   lastStep: { hi: 'अब इस पन्ने पर सब कुछ जाँच लीजिए। निशान लगाना और जमा करना आप खुद करेंगे।', en: 'Now check everything on this page. You tick the boxes and submit it yourself.' },
 } satisfies Record<string, Text>
 
@@ -159,10 +163,13 @@ export const CHAT: Record<'hello' | 'how' | 'thanks' | 'worried' | 'ok' | 'bye',
 export const TOUR: Text[] = [
   { hi: '{name}, आपका स्वागत है! मैं साथी हूँ, इस बैंक में आपका साथी। चलिए एक छोटा टूर करते हैं। आप आगे या टूर छोड़ें भी दबा सकते हैं।', en: 'Welcome, {name}! I am Sathi, your companion at this bank. Let me show you around. You can press Next, or skip the tour.' },
   { hi: 'मुझसे बात करने के लिए माइक दबाइए, या नीचे लिखिए। हिंदी, अंग्रेज़ी या अपनी भारतीय भाषा में, जैसे घर पर बोलते हैं वैसे ही।', en: 'Tap the mic and talk to me, or type below. Hindi, English or your own Indian language, just the way you speak at home.' },
+  { hi: 'माइक का रंग देखिए। हरा हो तो बोलिए, नारंगी हो तो मैं बोल रहा हूँ, लाल हो तो माइक बंद है।', en: 'Watch the colour of the mic. Green means speak, orange means I am talking, red means the mic is off.' },
   { hi: 'कहिए "कार्ड खोलो" तो पेज खोल दूँगा। पूछिए "मेरा बैलेंस क्या है" तो पढ़कर सुना दूँगा।', en: 'Say "open cards" and I will take you there. Ask "what is my balance" and I will read it out.' },
-  { hi: 'फ़ॉर्म भरना हो तो कहिए "मेरे लिए भर दो"। मैं एक-एक करके पूछूँगा, और आख़िर में सब पढ़कर सुनाऊँगा। "रद्द करो" कहने पर सब पहले जैसा हो जाएगा।', en: 'For a form, say "do it for me". I ask one question at a time and read everything back at the end. Say "cancel" and the boxes go back as they were.' },
-  { hi: 'मैं बटन चमकाकर दिखाता हूँ, पर दबाते हमेशा आप हैं। पासवर्ड, OTP या PIN मुझे कभी मत बताइए।', en: 'I light up the button you need, but you always press it. Never tell me your password, OTP or PIN.' },
+  { hi: 'आप यह भी कह सकते हैं: फिर से बोलो, धीरे बोलो, रुको, पीछे जाओ, या अंग्रेज़ी में बोलो।', en: 'You can also say: repeat, speak slowly, stop, go back, or Hindi mein bolo.' },
+  { hi: 'फ़ॉर्म वाला पेज खुलते ही मैं पूछूँगा: रास्ता दिखाऊँ या मैं भर दूँ? आख़िर में सब पढ़कर सुनाऊँगा, और "रद्द करो" कहने पर सब पहले जैसा हो जाएगा।', en: 'On a page with a form I ask: shall I guide you, or fill it for you? I read everything back at the end, and "cancel" puts the boxes back.' },
+  { hi: 'मैं बटन चमकाकर दिखाता हूँ, दबाते हमेशा आप हैं, और दबाते ही मैं आगे बढ़ता हूँ। पासवर्ड, OTP या PIN मुझे कभी मत बताइए।', en: 'I light up the button you need, you press it, and I carry on from there. Never tell me your password, OTP or PIN.' },
   { hi: 'मैं बोल रहा हूँ तब भी आप बीच में बोल सकते हैं। ऊपर के बटन मुझे छोटा करते हैं या बड़ा पैनल खोलते हैं।', en: 'You can talk over me at any time. The buttons at the top shrink me or open a big chat panel.' },
+  { hi: 'साइन आउट करने तक मुझे हमारी बातचीत याद रहती है। पूरी बातचीत बड़े पैनल में पढ़िए।', en: 'I remember our chat until you sign out. Open the big panel to read it all.' },
 ]
 
 /** What each part of a bank is for, found by the words in its menu heading. Anything else is simply named. */

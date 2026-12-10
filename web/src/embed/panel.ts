@@ -16,7 +16,7 @@ import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor
 import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
-import { helperAsk } from './helpers.ts'
+import { helperAsk, nameFrom } from './helpers.ts'
 import { asksRepeat, fill, formFor, helplineLine, intentReply, isPlainAsk, isSecret, keyOf, offerAnswer, replyFor, siteAsk } from './siteVoice.ts'
 import { MAX_VOICES, nameFor, removeVoice, renameVoice, savedVoices, watcher, welcomeFor } from './voiceMatch.ts'
 import type { Speaker } from './voiceMatch.ts'
@@ -97,13 +97,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let flow: Flow | null = null
   let flowForm: SiteForm | null = null
   let run = 0
-  // Keyed mode. Listening, speaking and understanding fail on their own: one failure costs one turn, several rest that part for a while.
-  const ears = service()
-  const mouth = service()
+  // Keyed mode. A bank that uses the server's voice keeps it: a failed turn never hands over to the browser's own voice or listening
+  // (owner's decision, 2026-12-10). Only understanding rests after several failures, and the pack's own matching answers meanwhile.
   const mind = service()
-  // With no recogniser in the browser there is nothing to fall back on, so the server keeps being asked.
-  const cloudEars = () => Boolean(cloud && settings.sarvam && (ears.up() || !canListen()))
-  const cloudMouth = () => Boolean(cloud && settings.sarvam && mouth.up())
   const cloudMind = () => Boolean(cloud && settings.ai && mind.up())
   const serverSpeech = Boolean(cloud && settings.sarvam)
   // The form offered ("guide you, or fill it?"), the multi-step application being followed, and whether Sathi asked for a tap.
@@ -131,7 +127,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const labels = new Map<string, string>()
   const tl = (key: string) => (tongue !== 'hi' && tongue !== 'en' ? labels.get(`${tongue}|${key}`) : undefined) ?? t(key)
   const warmLabels = async () => {
-    if (!cloud || !(cloudMind() || cloudMouth()) || tongue === 'hi' || tongue === 'en') return
+    if (!cloud || !(cloudMind() || serverSpeech) || tongue === 'hi' || tongue === 'en') return
     const code = tongue
     await Promise.all(['heard', 'youTap'].map(async (key) => {
       const english = pack.ui[key]?.en
@@ -204,14 +200,21 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (low && !high) host.setAttribute('data-top', '')
     else if (high && !low) host.removeAttribute('data-top')
   }
+  const underBar = (node: HTMLElement, box: DOMRect) => {
+    let top = document.elementFromPoint?.(box.left + box.width / 2, box.top + box.height / 2) ?? null
+    if (!top || top === host || node.contains(top) || top.contains(node)) return false
+    for (; top && top !== document.body; top = top.parentElement) if (/fixed|sticky/.test(getComputedStyle(top).position)) return true
+    return false
+  }
   const place = () => {
     if (!ringed || ring.hidden) return
     // The bank's page may draw the element again (a new one with the same id); the ring moves to the new one.
     if (!ringed.isConnected) ringed = ringed.id ? document.getElementById(ringed.id) : null
     if (!ringed) return void (ring.hidden = arrow.hidden = true)
     const box = ringed.getBoundingClientRect()
+    const own = ringed.getRootNode() === root
     // Sathi's own buttons are inside the card: the card must not move out of their way.
-    if (ringed.getRootNode() !== root) keepClear(box)
+    if (!own) keepClear(box)
     arrow.hidden = !host.hasAttribute('data-tour')
     // A menu down the left side (not a top bar, whose next link is to the right) is pointed at from its right; anything near the top, from below; the rest, from above.
     const side = innerWidth > 600 && box.right < innerWidth * 0.3 && box.width < 320 && box.top >= 70
@@ -219,7 +222,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const x = side ? box.right + 10 : box.left + box.width / 2 - 22
     const y = side ? box.top + box.height / 2 - 22 : below ? box.bottom + 10 : box.top - 54
     Object.assign(arrow.style, { left: `${Math.max(4, Math.min(innerWidth - 48, x))}px`, top: `${y}px`, transform: `rotate(${side ? 90 : below ? 180 : 0}deg)` })
-    Object.assign(ring.style, { left: `${box.left - 6}px`, top: `${box.top - 6}px`, width: `${box.width + 12}px`, height: `${box.height + 12}px` })
+    // Part of the page (absolute), so a phone scrolls the box together with the field instead of a frame later; moved by how far off it is.
+    Object.assign(ring.style, { position: own ? 'fixed' : 'absolute', width: `${box.width + 12}px`, height: `${box.height + 12}px` })
+    const at = ring.getBoundingClientRect()
+    ring.style.left = `${(parseFloat(ring.style.left) || 0) + box.left - 6 - at.left}px`
+    ring.style.top = `${(parseFloat(ring.style.top) || 0) + box.top - 6 - at.top}px`
+    // Scrolled under the bank's fixed header or bar: the box must not float over it.
+    ring.style.visibility = !own && underBar(ringed, box) ? 'hidden' : ''
   }
   addEventListener('scroll', place, true)
   addEventListener('resize', () => (setLift(), place()))
@@ -231,8 +240,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     place()
     requestAnimationFrame(follow)
   }
+  /** What Sathi has asked the customer to press, so it can carry on once they have. */
+  let awaiting: HTMLElement | null = null
   function light(node: HTMLElement | null, mine = false) {
     ringed = node
+    awaiting = mine ? node : null
     ring.hidden = !node
     arrow.hidden = !node || !host.hasAttribute('data-tour')
     ring.dataset.label = mine ? tl('youTap') : ''
@@ -367,7 +379,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     halt()
   }
   /** Says that a simpler way is being used. Too many requests: cloud.ts waits out the time itself, so nothing is counted against it. */
-  const basic = (what: 'basicVoice' | 'basicMatch', part: { fail: () => void }, error?: unknown) => {
+  const basic = (what: 'basicMatch', part: { fail: () => void }, error?: unknown) => {
     if (!(error instanceof Busy)) part.fail()
     note.textContent = WORDS[error instanceof Busy ? 'busyNow' : what][lang]
   }
@@ -382,8 +394,40 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let lastSaid = ''
   /** The next thing said goes slowly ("speak slowly", "I did not understand"). Only the device voice can be slowed. */
   let slowNext = false
+  /** How many things Sathi has said: tells whether something else answered meanwhile. */
+  let utterances = 0
+  /** Sathi has asked "what should I call you?" and the next words are the answer. */
+  let naming = false
+  const nameKey = `sathi-named-${who?.key ?? ''}`
+  const needsName = () => {
+    if (!prefs.greet || prefs.nick || savedVoices(who?.key ?? '').length) return false
+    try { return localStorage.getItem(nameKey) !== '1' } catch { return false }
+  }
+  const keepNick = (nick: string) => {
+    prefs.nick = nick
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)) } catch { /* kept until the page closes */ }
+  }
+  /** Asked once, when no voice is saved to tell Sathi who is speaking. */
+  async function askName() {
+    naming = true
+    try { localStorage.setItem(nameKey, '1') } catch { /* private browsing: it may ask again */ }
+    const done = (nick: string) => {
+      naming = false
+      clearChoices()
+      if (nick) keepNick(nick)
+      void say(nick ? WORDS.niceName[lang] : t('bvHint'))
+    }
+    const first = who?.name.split(/\s+/)[0] ?? ''
+    choices.replaceChildren(...[first, ''].filter((n, i) => n || i === 1).map((nick) => {
+      const pick = el('button', { type: 'button', textContent: nick || WORDS.skipName[lang] })
+      pick.onclick = () => (interrupt(), done(nick))
+      return pick
+    }))
+    await say(WORDS.askName[lang])
+  }
   async function say(text: string, listenAfter = true, onStart?: () => void) {
     lastSaid = text
+    utterances++
     const rate = slowNext ? 0.7 : 1
     slowNext = false
     // Welcomed by the name given to the recognised voice; the rest of the sentence uses the same one.
@@ -400,7 +444,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const other = tongue !== 'hi' && tongue !== 'en'
     const personal = holdsName(text)
     // Translated by the server when the bank uses Sarvam or the language model. A failed translation is not kept, so the next reply tries again.
-    if (other && cloud && (cloudMind() || cloudMouth())) {
+    if (other && cloud && (cloudMind() || serverSpeech)) {
       const key = `${tongue}|${text}`
       const done = translations.get(key) ?? (await cloud.translate(text, tongue, personal).catch(() => null))
       if (mine !== turn) return
@@ -426,11 +470,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }
     // Sarvam's voice speaks 11 languages; for the others (Urdu, Nepali, Assamese ...) the device's own voice is used when it has one.
     let spoken: boolean
-    if (cloud && cloudMouth() && VOICED.includes(tongue)) {
+    if (cloud && serverSpeech && VOICED.includes(tongue)) {
       const play = () => cloudSpeak(cloud, forVoice(text, tongue), tongue, chooses ? voice : undefined, onStart, personal)
       try {
-        await play()
-        mouth.ok()
+        // One quiet second try; a refusal for want of a tap or too many requests is not tried again.
+        await play().catch((error) => {
+          if (mine !== turn || needsTap(error) || error instanceof Busy) throw error
+          return play()
+        })
         spoken = true
       } catch (error) {
         if (mine !== turn) return
@@ -441,11 +488,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
           const again = el('button', { type: 'button', textContent: WORDS.tapToHearButton[lang] })
           again.onclick = () => (again.remove(), (note.textContent = ''), void play().catch(() => {}))
           choices.append(again)
-          spoken = true
-        } else {
-          basic('basicVoice', mouth, error)
-          spoken = await speak(text, tongue, rate)
-        }
+        } else note.textContent = WORDS[error instanceof Busy ? 'busyNow' : 'voiceDown'][lang]
+        // The reply is on screen; the next one tries the same voice again.
+        spoken = true
       }
     } else {
       onStart?.()
@@ -540,6 +585,25 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     seenPage = page
     if (open) moved(page)
   }, 500)
+  /** The pack's buttons that are on screen now. */
+  const showing = () => new Set((site.buttons ?? []).filter((b) => document.querySelector(b.selector)?.getClientRects().length).map((b) => b.selector))
+  /** The customer pressed what Sathi lit: after the page has answered, point at the next button it opened, or ask what is next. */
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null
+    if (!open || !awaiting || !target || !(awaiting.contains(target) || (awaiting.id && target.closest(`#${CSS.escape(awaiting.id)}`)))) return
+    const before = showing()
+    const spokenSoFar = utterances
+    light(null)
+    setTimeout(() => {
+      // Something else already answered (the next step of a form, a new page's offer), or a secret box has the cursor.
+      if (!open || flow || state === 'paused' || utterances !== spokenSoFar) return
+      const next = (site.buttons ?? []).find((b) => !before.has(b.selector) && showing().has(b.selector))
+      const node = next ? document.querySelector<HTMLElement>(next.selector) : null
+      if (!next || !node) return void say(GUIDE.after[lang])
+      light(node, true)
+      void say(`${next.label[lang]}. ${t('bvYourPress')}`)
+    }, 1200)
+  }, true)
   // The customer fills or chooses the box Sathi is on: move to the next one.
   document.addEventListener('change', (event) => {
     const id = (event.target as Element | null)?.id
@@ -551,7 +615,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   function hear() {
     if (!open || !micOn) return setState('ready')
     if (isSecretBox(document.activeElement, site.protect)) return setState('paused')
-    const server = cloud && cloudEars() ? cloud : null
+    const server = cloud && serverSpeech && typeof MediaRecorder !== 'undefined' ? cloud : null
     if (!server && !canListen()) {
       micOn = false
       note.textContent = t('micUnavailable')
@@ -565,19 +629,16 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       (server ? tongue : lang) as Lang,
       (text) => {
         if (mine !== turn) return
-        if (server) ears.ok()
         answered = true
         silences = 0
         void handle(text)
       },
       (error) => {
         if (mine !== turn || answered) return
-        // A failure to listen never turns the server's voice off; the browser's own listening takes over only after several.
+        // A failure to listen is tried again with the same service, twice, then waits for a tap.
         if (error === 'cloud-failed' || error === 'cloud-busy') {
-          if (error === 'cloud-busy') ears.rest()
-          else ears.fail()
           note.textContent = WORDS[error === 'cloud-busy' ? 'busyNow' : 'hearFail'][lang]
-          if (++silences < 4) return hear()
+          if (error === 'cloud-failed' && ++silences < 3) return void setTimeout(() => mine === turn && hear(), 600)
           micOn = false
           return setState('ready')
         }
@@ -682,6 +743,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
     // Already said when the voice was refused; shown again as the caption only (not also in the note), not repeated aloud.
     if (stranger) return void (caption.textContent = WORDS.voiceStranger[lang])
+    if (naming) {
+      naming = false
+      clearChoices()
+      // Words that mean something to Sathi are a request, not a name.
+      const nick = isSecret(pack, text) || siteAsk(pack, lang, text, helplineOf(lang)) || helperAsk(text) ? null : nameFrom(text)
+      if (nick !== null) {
+        adapt(spokenIn(text))
+        addLog('me', text)
+        if (nick) keepNick(nick)
+        return say(nick ? WORDS.niceName[lang] : t('bvHint'))
+      }
+    }
     // Guiding is not a trap: asking for another page leaves it. A page of this same form ("personal loan") is not another.
     if (flow?.mode() === 'guide') {
       const other = siteAsk(pack, lang, text, helplineOf(lang))
@@ -817,6 +890,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     tapped = false
     seenPage = currentPage(site.pages) ?? seenPage
     voices.close()
+    naming = false
     host.removeAttribute('data-tour')
     open = next
     view = 'card'
@@ -830,8 +904,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     clearChoices()
     micOn = next && canMic()
     // A new visit to the card tries the server again.
-    ears.ok()
-    mouth.ok()
     mind.ok()
     silences = 0
     panel.hidden = !open
@@ -848,6 +920,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (recognises() && savedVoices(who!.key).length && !passed()) void model().catch(() => {})
     if (!greet) return
     if (!toured()) return void tour()
+    if (needsName()) return void askName()
     // Remembered across page loads, so the next opening is worded differently.
     let last = Math.floor(Math.random() * GREETINGS.length)
     try { last = Number(localStorage.getItem('sathi-greeting') ?? last) || 0; localStorage.setItem('sathi-greeting', String((last + 1) % GREETINGS.length)) } catch { /* private browsing: picked at random */ }
@@ -905,14 +978,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       return light(start)
     }
     // What each of Sathi's own lines is about, in the order of TOUR.
-    const parts = [null, mic, input, input, null, resize]
+    const parts = [null, mic, mic, input, input, input, null, resize, resize]
     const own = TOUR.map((text, i) => ({ text: text[lang], node: (parts[i] && !parts[i].hidden ? parts[i] : null) as HTMLElement | null }))
     if (!voiceButton.hidden) own.push({ text: WORDS.tourVoice[lang], node: voiceButton })
     const steps = [...own, ...sections()].filter((step) => step.text)
     let at = 0
     const finish = (said: boolean) => {
       stopTour()
-      if (said) void say(WORDS.tourDone[lang], false)
+      if (said) void (needsName() ? askName() : say(WORDS.tourDone[lang], false))
     }
     const show = async (i: number) => {
       if (mine !== tourRun || !open) return
@@ -972,7 +1045,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     interrupt()
     caption.textContent = t('otpWarning')
     setState('paused')
-    if (settings.voice) void speak(t('otpWarning'), lang)
+    if (!settings.voice) return
+    if (cloud && serverSpeech) void cloudSpeak(cloud, t('otpWarning'), lang).catch(() => {})
+    else void speak(t('otpWarning'), lang)
   })
   document.addEventListener('focusout', (event) => {
     if (open && isSecretBox(event.target, site.protect)) setTimeout(() => state === 'paused' && hear())
