@@ -459,11 +459,19 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     else setState('ready')
   }
 
+  /** A box the bank still needs that Sathi was not asked to fill (a date of birth, a document): the first empty required one beside the button. */
+  const emptyBox = (form: SiteForm) => [...(document.querySelector(form.submit)?.closest('form, .card, section, fieldset')?.querySelectorAll<HTMLInputElement>('[required], [aria-required="true"]') ?? [])]
+    .find((box) => box.id && !box.value && box.getClientRects().length > 0)
+
   /** Says each step of a form turn in order, lighting its box, and listens after the last. A close or a new request stops it. */
   async function play({ steps, end }: Turn) {
     const mine = ++run
     if (end) {
-      if (end === 'finished' && flow && flowForm) chain = { page: flowForm.page, mode: flow.mode() }
+      if (end === 'finished' && flow && flowForm) {
+        chain = { page: flowForm.page, mode: flow.mode() }
+        const left = emptyBox(flowForm)
+        if (left) steps = [...steps, { say: GUIDE.yours[lang], light: `#${left.id}`, mine: true }]
+      }
       flow = null
     }
     if (!talks()) {

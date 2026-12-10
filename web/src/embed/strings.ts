@@ -127,6 +127,7 @@ export const GUIDE = {
   choice: { hi: 'अब {label}। स्क्रीन पर इनमें से चुनिए: {options}।', en: 'Next, {label}. Choose it on the screen: {options}.' },
   hint: { hi: 'इसे स्क्रीन पर भरिए, या कहिए "मेरे लिए भर दो"।', en: 'Please enter it on the screen, or say "fill it for me".' },
   done: { hi: 'सब खाने हो गए। एक बार देख लीजिए, फिर दिखाया गया बटन खुद दबाइए।', en: 'That is every box. Check them, then press the lit button yourself.' },
+  yours: { hi: 'एक खाना अभी खाली है, उसे आप खुद भरिए। मैंने उसे रोशन कर दिया है।', en: 'One box is still empty, and that one is yours to fill. I have lit it for you.' },
   lastStep: { hi: 'अब इस पन्ने पर सब कुछ जाँच लीजिए। निशान लगाना और जमा करना आप खुद करेंगे।', en: 'Now check everything on this page. You tick the boxes and submit it yourself.' },
 } satisfies Record<string, Text>
 
