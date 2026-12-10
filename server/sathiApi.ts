@@ -143,7 +143,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
         const result = await keyed.transcribe(body, type.split(';')[0], lang)
         return 'error' in result ? send(FAILED[result.error], { error: result.error }, cors()) : send(200, result, cors())
       }
-      const { text, utterance, page } = input
+      const { text, utterance, page, previous } = input
       if (route === 'translate') {
         if (typeof text !== 'string' || !text.trim() || text.length > MAX_SAY) return send(400, { error: 'Bad request' }, cors())
         const key = hashOf(lang, text)
@@ -180,7 +180,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       }
       const pack = await tenants.pack(site.siteId)
       if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > MAX_ASK || !pack?.site) return send(400, { error: 'Bad request' }, cors())
-      const key = hashOf(site.siteId, versionOf(pack), typeof page === 'string' ? page : '', lang, normalize(utterance))
+      const key = hashOf(site.siteId, versionOf(pack), typeof page === 'string' ? page : '', typeof previous === 'string' ? previous.slice(0, 200) : '', lang, normalize(utterance))
       // Words with digits or naming a secret are never remembered, not even as a hash.
       const mayKeep = !/\p{N}/u.test(utterance) && !isSecret(pack, utterance)
       const had = mayKeep ? meant.get(key) : undefined
@@ -189,7 +189,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       let going = mayKeep ? joined<Awaited<ReturnType<Keyed['understand']>>>(`u:${key}`) : undefined
       if (!going) {
         if (rests() || (await overCap(site.siteId))) return
-        going = mayKeep ? share(`u:${key}`, () => keyed.understand(pack, utterance, page)) : keyed.understand(pack, utterance, page)
+        going = mayKeep ? share(`u:${key}`, () => keyed.understand(pack, utterance, page, previous)) : keyed.understand(pack, utterance, page, previous)
       }
       const result = await going
       // "unknown" is kept only briefly: the model sometimes misses what it gets a moment later.

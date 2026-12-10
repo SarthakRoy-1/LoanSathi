@@ -104,7 +104,9 @@ Prefer reading out a figure when the customer asks how much or what a figure is.
 A request to do a task the page only guides (send money, block a card) maps to the page or button for that task; nothing on the list does it for them.
 When unsure, or nothing on the list is about what they asked, answer "unknown": a wrong guess is worse than "unknown".
 The id of the page the customer is looking at is between <page> tags. When options on different pages fit equally (two buttons with the same name),
-choose the one on that page.`
+choose the one on that page.
+The id between <previous> tags, when present, is what the customer asked about last. Use it only for words that point back to it
+("and the current one?", "what about that", "uska kya"): pick the matching option. Otherwise ignore it.`
 
 /** How long a service is left alone: after it says the key or the credit is no good, and after several failures in a row. */
 export const REST_REFUSED_MS = 5 * 60_000
@@ -204,20 +206,22 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
     },
 
     /** Which of the pack's own options the utterance means. The model never writes anything the page shows. */
-    async understand(pack: Pack, utterance: string, pageId: unknown): Promise<{ intent: string; lang: string | null } | Failure> {
-      const first = await this.understandOnce(pack, utterance, pageId)
+    async understand(pack: Pack, utterance: string, pageId: unknown, previous?: unknown): Promise<{ intent: string; lang: string | null } | Failure> {
+      const first = await this.understandOnce(pack, utterance, pageId, previous)
       // The model sometimes gives up on a short sentence in an Indian language that it understood a moment before: ask once more before saying "unknown".
       if (!('error' in first) && first.intent === 'unknown' && /[^ -]/.test(utterance)) {
-        const second = await this.understandOnce(pack, utterance, pageId)
+        const second = await this.understandOnce(pack, utterance, pageId, previous)
         if (!('error' in second) && second.intent !== 'unknown') return second
       }
       return first
     },
 
-    async understandOnce(pack: Pack, utterance: string, pageId: unknown): Promise<{ intent: string; lang: string | null } | Failure> {
+    async understandOnce(pack: Pack, utterance: string, pageId: unknown, previous?: unknown): Promise<{ intent: string; lang: string | null } | Failure> {
       if (!keys.openrouter) return { error: 'unavailable' }
       const here = typeof pageId === 'string' ? pack.site?.pages.find((p) => p.id === pageId)?.id : undefined
       const list = choices(pack).map((c) => `${c.id} : ${c.what}`).join('\n')
+      // Only one of the pack's own ids may be passed on as what was talked about before.
+      const before = choices(pack).find((c) => c.id === previous)?.id
       const result = await call('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${keys.openrouter}`, 'content-type': 'application/json' },
@@ -233,7 +237,7 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
             // The instructions and the option list are the same for every customer of a bank. Anthropic models keep them for a few
             // minutes, so the next question pays about a tenth for that part, however it is worded.
             { role: 'system', content: cached(keys.model ?? DEFAULT_MODEL, `${SYSTEM}\n\nOptions:\n${list}`) },
-            { role: 'user', content: `<page>${here ?? 'unknown'}</page>\n<utterance>${utterance.replace(/[<>]/g, ' ').slice(0, MAX_ASK)}</utterance>` },
+            { role: 'user', content: `<page>${here ?? 'unknown'}</page>\n${before ? `<previous>${before}</previous>\n` : ''}<utterance>${utterance.replace(/[<>]/g, ' ').slice(0, MAX_ASK)}</utterance>` },
           ],
         }),
       })

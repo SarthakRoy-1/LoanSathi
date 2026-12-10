@@ -27,6 +27,7 @@ import { greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './strings.
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
+const THERE = /^(?:(?:please|ok(?:ay)?|sathi)\s+)*(?:open (?:it|that)|take me there|go there|show me(?: (?:it|that|there))?|wahan le chalo|ise kholo|usse kholo|वहाँ ले चलो|वहां ले चलो|इसे खोलो|उसे खोलो)[.!?।]*$/i
 /** The card is small; minimised it is only the round button (Sathi keeps talking and listening); expanded it is a tall panel on the right with the whole conversation. */
 type View = 'card' | 'min' | 'max'
 
@@ -140,6 +141,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }))
   }
   let asking = 0
+  /** What was talked about last, as one of the pack's own ids, so "and the current one?" or "open it" still means something. */
+  let topic = ''
   // The server's listening needs a recorder; browser speech needs the browser's recogniser.
   const hearsHere = () => (serverSpeech && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)) || canListen()
   const canMic = () => settings.voice && hearsHere()
@@ -683,12 +686,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
           note.textContent = t(error === 'not-allowed' ? 'micDenied' : 'micUnavailable')
           return setState('ready')
         }
-        if (++silences >= 4) {
+        // People pause to read the screen: the mic stays for several silences, and asks only once.
+        if (++silences >= 6) {
           micOn = false
           note.textContent = t('tapMic')
           return setState('ready')
         }
-        if (silences % 2 === 0) return void say(`${t('didNotHear')} ${t('bvHint')}`)
+        if (silences === 3) return void say(`${t('didNotHear')} ${t('bvHint')}`)
         setTimeout(() => mine === turn && hear(), 150)
       },
       () => mine === turn && setState('listening'),
@@ -708,8 +712,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (reply.kind === 'louder') return say(WORDS.louder[lang])
     if (reply.kind === 'back') {
       if (history.length < 2) return say(WORDS.noBack[lang])
-      setTimeout(() => history.back(), 400)
-      return say(WORDS.goingBack[lang], false)
+      await say(WORDS.goingBack[lang], false)
+      history.back()
+      return hear()
     }
     if (reply.kind === 'lang') {
       tongue = reply.code
@@ -737,6 +742,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Going somewhere ends an earlier offer; "repeat" and the other helpers above leave it standing.
     offered = chain = null
     tapped = false
+    topic = keyOf(reply)
     // On arriving from another page load, this page is already open, so it is not opened again.
     if (!arrived && openPage(reply.page.path, () => remember(keyOf(reply))) === 'refused') return say(t('siteMissing'))
     seenPage = currentPage(site.pages) ?? seenPage
@@ -818,7 +824,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         const earlier = flow.back()
         if (earlier) return play(earlier)
         // The first box of a later step: the page goes back, and Sathi carries on there.
-        if (flowForm && /^apply-[a-z]+-/.test(flowForm.page)) return void say(WORDS.goingBack[lang], false).then(() => history.back())
+        if (flowForm && /^apply-[a-z]+-/.test(flowForm.page)) return void say(WORDS.goingBack[lang], false).then(() => (history.back(), hear()))
         return play(flow.repeat())
       }
       if (aid) return helper(aid)
@@ -832,12 +838,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Meaning first: only a whole-sentence command or an exact page, figure or button name skips the model (saving a second or more).
     // A name inside a longer request ("show me around all services") is interpreted by the model; without it the pack's own matching answers.
     const inHiEn = spokenIn(text) === 'hi' || spokenIn(text) === 'en'
-    const quick = isPlainAsk(pack, text) ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
+    // "Open it", "take me there": the page of what was just talked about.
+    const there = THERE.test(text.trim()) ? replyFor(pack, topic) : null
+    const quick = there && 'page' in there ? ({ kind: 'page', page: there.page } as const) : isPlainAsk(pack, text) ? siteAsk(pack, inHiEn && spokenIn(text) === 'hi' ? 'hi' : 'en', text, helplineOf(lang), currentPage(site.pages)) : null
     const smart = !quick && cloud && cloudMind() && !isSecret(pack, text) ? await understand(cloud, text) : null
     // A newer request came while this one was being understood: only the newest acts, so the page does not jump back and forth.
     if (mineAsk !== asking) return
     adapt(spokenIn(text))
-    let reply = smart ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
+    let reply = (there ? quick : null) ?? smart ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
     // "Fill the loan form for me", however it was understood, needs no second question.
     if (reply?.kind === 'form' && offerAnswer(pack, text) === 'do') reply = { ...reply, mode: 'do' }
     // Digits are hidden when a secret was named, in case someone read out an OTP.
@@ -873,7 +881,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function understand(server: Cloud, text: string): Promise<SiteReply | null> {
     const mine = turn
     try {
-      const intent = await server.understand(text, tongue, currentPage(site.pages) ?? '')
+      const intent = await server.understand(text, tongue, currentPage(site.pages) ?? '', topic)
       mind.ok()
       if (mine !== turn) return null
       // The answer is put together in the language just spoken, not the one before it.
@@ -920,10 +928,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   function setOpen(next: boolean, greet = true) {
     interrupt()
-    // Closing the card ends a form that was not confirmed: every box goes back as it was.
-    flow?.cancel()
-    flow = null
-    offered = chain = null
+    // Closing the card keeps the conversation: a form half filled waits where it was, and "cancel" is what undoes it.
     tapped = false
     seenPage = currentPage(site.pages) ?? seenPage
     voices.close()
@@ -956,6 +961,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (recognises() && savedVoices(who!.key).length && !passed()) void model().catch(() => {})
     if (!greet) return
     if (!toured()) return void tour()
+    // Carry on where it was left: the question that was waiting, else the last thing said, and listen.
+    if (flow && flowForm?.page === currentPage(site.pages)) return void play({ steps: [{ say: WORDS.carryOn[lang] }, ...flow.repeat().steps] })
+    flow = null
+    const earlier = [...kept.lines()].reverse().find(([from]) => from === 'sathi')
+    if (earlier) {
+      caption.textContent = lastSaid = earlier[1]
+      return hear()
+    }
     // Remembered across page loads, so the next opening is worded differently.
     let last = Math.floor(Math.random() * GREETINGS.length)
     try { last = Number(localStorage.getItem('sathi-greeting') ?? last) || 0; localStorage.setItem('sathi-greeting', String((last + 1) % GREETINGS.length)) } catch { /* private browsing: picked at random */ }
@@ -1020,7 +1033,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let at = 0
     const finish = (said: boolean) => {
       stopTour()
-      if (said) void say(WORDS.tourDone[lang], false)
+      if (said) void say(WORDS.tourDone[lang])
     }
     const show = async (i: number) => {
       if (mine !== tourRun || !open) return
@@ -1147,6 +1160,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     /** The bank calls this when the customer signs out or is signed out: the conversation is forgotten. */
     forget: () => {
       if (open) setOpen(false)
+      flow = offered = chain = ended = null
+      topic = lastSaid = ''
       kept.clear()
       log.replaceChildren()
       lastSaid = heard.textContent = caption.textContent = ''

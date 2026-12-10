@@ -61,6 +61,7 @@ export const WORDS = {
   voiceNameNeeded: { hi: 'कृपया एक नाम लिखिए।', en: 'Please type a name.' },
   voiceContinue: { hi: 'आगे बढ़ें', en: 'Continue' },
   voiceSave: { hi: 'नाम सहेजें', en: 'Save name' },
+  carryOn: { hi: 'हम वहीं से आगे बढ़ते हैं।', en: 'Let us carry on where we were.' },
   voiceTest: { hi: 'मेरी आवाज़ जाँचें', en: 'Test my voice' },
   voiceTestSay: { hi: 'दो-तीन सेकंड कुछ भी बोलिए, जैसे "आज मुझे अपना बैलेंस देखना है"।', en: 'Say anything for two or three seconds, like "today I want to check my balance".' },
   voiceIs: { hi: 'यह {name} की आवाज़ लगती है (मिलान 100 में से {score})।', en: 'This sounds like {name} (match {score} of 100).' },
