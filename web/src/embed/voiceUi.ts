@@ -23,7 +23,7 @@ export async function samplesOf(audio: Blob): Promise<Float32Array> {
   }
 }
 
-export function voiceScreen(options: { who: string; lang: () => Lang; model: () => Promise<Embed>; read: (text: string, lang: PhraseLang) => Promise<unknown>; done: () => void; name?: () => string }) {
+export function voiceScreen(options: { who: string; lang: () => Lang; model: () => Promise<Embed>; read: (text: string, lang: PhraseLang) => Promise<unknown>; done: () => void }) {
   const box = el('div', { className: 'voice', hidden: true })
   let run = 0
   let stop = () => {}
@@ -67,13 +67,17 @@ export function voiceScreen(options: { who: string; lang: () => Lang; model: () 
   function askName(lang: PhraseLang) {
     const mine = ++run
     const note = el('p', { role: 'status' })
-    const name = el('input', { type: 'text', maxLength: 30, autocomplete: 'off', value: cleanName(options.name?.() ?? ''), ariaLabel: w('voiceNameLabel') })
+    // Empty on purpose: the account holder's name would mislabel a second person who just presses Continue.
+    const name = el('input', { type: 'text', maxLength: 30, autocomplete: 'off', autocapitalize: 'words', enterKeyHint: 'done', placeholder: w('voiceNamePlaceholder'), ariaLabel: w('voiceNameLabel') })
     const go = () => {
       const typed = cleanName(name.value)
       if (!typed) return void (note.textContent = w('voiceNameNeeded'))
       if (mine === run) void enrol(lang, typed)
     }
-    name.onkeydown = (event) => event.key === 'Enter' && go()
+    // Braces matter: an "on" handler that returns false cancels the keystroke, which once made this box impossible to type in.
+    name.onkeydown = (event) => {
+      if (event.key === 'Enter') go()
+    }
     box.replaceChildren(el('p', { textContent: w('voiceNameAsk') }), el('label', { textContent: w('voiceNameLabel') }, name), note, el('div', { className: 'choices' }, button(w('voiceContinue'), go), button(w('close'), close)))
     name.focus()
   }

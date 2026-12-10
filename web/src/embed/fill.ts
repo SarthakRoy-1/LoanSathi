@@ -13,6 +13,9 @@ export interface Box {
   matches(selector: string): boolean
   getAttribute(name: string): string | null
   dispatchEvent(event: Event): boolean
+  /** A select's own choices. */
+  options?: ArrayLike<{ value: string }>
+  closest?(selector: string): unknown
 }
 
 const NEVER_TYPES = new Set(['password', 'file', 'checkbox', 'radio', 'hidden', 'submit', 'button', 'reset', 'image', 'range', 'color'])
@@ -31,6 +34,10 @@ export function refuses(box: Box, protect: string[] = []): boolean {
 /** What the box holds now, so cancelling can put it back. */
 export const current = (box: Box) => box.value
 
+let busy = false
+/** True while Sathi itself is writing, so the "change" it causes is not taken for the customer's own. */
+export const writing = () => busy
+
 /** Types the answer into the box. Returns false, and touches nothing, when the box is one Sathi must not write to. */
 export function put(box: Box, answer: string, protect: string[] = []): boolean {
   if (refuses(box, protect)) return false
@@ -38,7 +45,9 @@ export function put(box: Box, answer: string, protect: string[] = []): boolean {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value')?.set
   if (setter) setter.call(box, answer)
   else box.value = answer
+  busy = true
   box.dispatchEvent(new Event('input', { bubbles: true }))
   box.dispatchEvent(new Event('change', { bubbles: true }))
+  busy = false
   return true
 }

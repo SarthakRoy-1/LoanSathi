@@ -46,8 +46,16 @@ export const WORDS = {
   voiceStep: { hi: 'वाक्य {n} / 5', en: 'Sentence {n} of 5' },
   voiceListen: { hi: 'सुनें', en: 'Listen' },
   voiceRecord: { hi: 'माइक दबाकर वाक्य बोलिए', en: 'Tap the mic, then say the sentence' },
-  voiceNameAsk: { hi: 'पहले अपना नाम बताइए, ताकि साथी जान सके कि कौन बोल रहा है। एक वाक्य में यही नाम आएगा।', en: 'First, tell Sathi your name, so it knows who is speaking. One of the sentences will include it.' },
-  voiceNameLabel: { hi: 'आपका नाम', en: 'Your name' },
+  voiceNameAsk: { hi: 'जो व्यक्ति अभी बोलेगा, उसका नाम लिखिए। साथी उन्हें इसी नाम से बुलाएगा।', en: 'Type the name of the person who is about to record. Sathi will call them by it.' },
+  voiceNameLabel: { hi: 'बोलने वाले का नाम', en: 'Name of the speaker' },
+  voiceNamePlaceholder: { hi: 'रिकॉर्ड करने वाले का नाम', en: 'Name of the person recording' },
+  helloVoice: { hi: 'नमस्ते {name}!', en: 'Hello {name}!' },
+  micOff: { hi: 'माइक बंद है। बोलने के लिए दबाइए।', en: 'Microphone off. Tap to speak.' },
+  micListening: { hi: 'माइक चालू है, बोलिए। बंद करने के लिए दबाइए।', en: 'Listening, speak now. Tap to turn the microphone off.' },
+  micSpeaking: { hi: 'साथी बोल रहा है। बीच में बोलने के लिए दबाइए।', en: 'Sathi is speaking. Tap to interrupt and speak.' },
+  hearFail: { hi: 'माफ़ कीजिए, अभी सुन नहीं पाया। एक बार फिर बोलिए।', en: 'Sorry, I could not hear that just now. Please say it again.' },
+  tapToHear: { hi: 'मेरी आवाज़ सुनने के लिए एक बार दबाइए।', en: 'Tap once so I can speak aloud.' },
+  tapToHearButton: { hi: 'आवाज़ सुनें', en: 'Play the reply' },
   voiceNameNeeded: { hi: 'कृपया एक नाम लिखिए।', en: 'Please type a name.' },
   voiceContinue: { hi: 'आगे बढ़ें', en: 'Continue' },
   voiceSave: { hi: 'नाम सहेजें', en: 'Save name' },
@@ -106,6 +114,21 @@ export const FORM = {
   gaveUp: { hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। सब खाने पहले जैसे कर दिए हैं, आप खुद लिख सकते हैं।', en: "Sorry, I couldn't get that. I've put the boxes back, so you can type it yourself." },
   notSure: { hi: 'मुझे समझ नहीं आया कौन सा खाना। उसका नाम बोलिए, या "रद्द" कहिए।', en: "I'm not sure which one you mean. Say its name, or say cancel." },
 } satisfies Record<string, Text | { hi: string[]; en: string[] }>
+
+/** Offering help with a form, guiding the customer through it, and moving with them from step to step. */
+export const GUIDE = {
+  offer: { hi: 'क्या मैं रास्ता दिखाऊँ, या आपके लिए भर दूँ?', en: 'Shall I guide you, or fill it for you?' },
+  offerApply: { hi: 'आवेदन करना हो तो क्या मैं रास्ता दिखाऊँ, या आपके लिए भर दूँ?', en: 'If you want to apply, shall I guide you, or fill it for you?' },
+  guideButton: { hi: 'रास्ता दिखाओ', en: 'Guide me' },
+  fillButton: { hi: 'मेरे लिए भरो', en: 'Fill it for me' },
+  no: { hi: 'ठीक है। जब चाहें, बता दीजिए।', en: 'Alright. Just tell me whenever you want.' },
+  start: { hi: 'ठीक है, आप भरिए और मैं साथ-साथ बताता जाऊँगा।', en: 'Sure. You fill it in and I will show you one box at a time.' },
+  field: { hi: 'अब {label}। इसे स्क्रीन पर खुद भरिए।', en: 'Next, {label}. Please fill it in on the screen.' },
+  choice: { hi: 'अब {label}। स्क्रीन पर इनमें से चुनिए: {options}।', en: 'Next, {label}. Choose it on the screen: {options}.' },
+  hint: { hi: 'इसे स्क्रीन पर भरिए, या कहिए "मेरे लिए भर दो"।', en: 'Please enter it on the screen, or say "fill it for me".' },
+  done: { hi: 'सब खाने हो गए। एक बार देख लीजिए, फिर दिखाया गया बटन खुद दबाइए।', en: 'That is every box. Check them, then press the lit button yourself.' },
+  lastStep: { hi: 'अब इस पन्ने पर सब कुछ जाँच लीजिए। निशान लगाना और जमा करना आप खुद करेंगे।', en: 'Now check everything on this page. You tick the boxes and submit it yourself.' },
+} satisfies Record<string, Text>
 
 /** What Sathi says each time it is opened after the walkthrough: one of these, never the same twice in a row. */
 export const GREETINGS: Text[] = [

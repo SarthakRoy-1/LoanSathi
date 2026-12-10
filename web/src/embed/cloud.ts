@@ -47,13 +47,14 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
       this.heard = typeof said === 'string' ? said : null
       return text
     },
-    async translate(text: string, lang: string): Promise<string> {
-      const { text: out } = (await (await call('translate', json({ text, lang }))).json()) as { text?: unknown }
+    async translate(text: string, lang: string, personal = false): Promise<string> {
+      const { text: out } = (await (await call('translate', json({ text, lang, ...(personal && { personal }) }))).json()) as { text?: unknown }
       if (typeof out !== 'string') throw new Error('sathi translate answer')
       return out
     },
-    async tts(text: string, lang: string, voice?: Voice): Promise<Blob> {
-      return (await call('tts', json({ text, lang, ...voice }))).blob()
+    /** `personal` marks a line holding the customer's name, so the server does not keep its audio. */
+    async tts(text: string, lang: string, voice?: Voice, personal = false): Promise<Blob> {
+      return (await call('tts', json({ text, lang, ...voice, ...(personal && { personal }) }))).blob()
     },
     async understand(utterance: string, lang: string, page: string): Promise<string> {
       const { intent, lang: said } = (await (await call('understand', json({ utterance, lang, page }))).json()) as { intent?: unknown; lang?: unknown }
@@ -199,7 +200,7 @@ let unlocked = false
 const SILENCE = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='
 /** Called inside a tap: plays the silent clip on the shared element so later playback is allowed. Only needed (and only done) on iOS. */
 export function primeAudio() {
-  if (unlocked || !isIOS()) return
+  if (unlocked || playing || !isIOS()) return
   unlocked = true
   player().src = SILENCE
   player().play().catch(() => (unlocked = false))
@@ -212,13 +213,13 @@ export function stopCloudSpeech() {
 }
 
 /** Plays the server's voice. Resolves when it has finished (or was stopped); throws when it could not be fetched or played. */
-export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice?: Voice, onStart?: () => void): Promise<void> {
+export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice?: Voice, onStart?: () => void, personal = false): Promise<void> {
   stopCloudSpeech()
   // The same sentence in the same voice is fetched once: a greeting or a repeated answer costs nothing the second time.
   const key = `${lang}|${voice?.speaker ?? ''}|${voice?.tone ?? ''}|${text}`
   let clip = spoken.get(key)
   if (!clip) {
-    clip = await cloud.tts(text, lang, voice)
+    clip = await cloud.tts(text, lang, voice, personal)
     if (spoken.size >= 30) spoken.delete(spoken.keys().next().value!)
     spoken.set(key, clip)
   }
@@ -235,6 +236,11 @@ export async function cloudSpeak(cloud: Cloud, text: string, lang: string, voice
     audio.onended = finish
     audio.onplaying = onStart ?? null
     audio.onerror = () => (URL.revokeObjectURL(url), reject(new Error('audio')))
-    audio.play().catch((error) => (URL.revokeObjectURL(url), reject(error)))
+    // Played once, the element stays allowed; refused (iOS wants a tap), the next tap unlocks it again.
+    audio.play().then(() => void (unlocked = true), (error) => {
+      if ((error as Error).name === 'NotAllowedError') unlocked = false
+      URL.revokeObjectURL(url)
+      reject(error)
+    })
   })
 }

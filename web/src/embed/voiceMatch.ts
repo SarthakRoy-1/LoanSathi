@@ -4,8 +4,11 @@
 export interface Print { vector: number[]; /** What the customer called this voice. Older saved voices have none. */ name?: string }
 export const MAX_VOICES = 2
 export const RATE = 16_000
-/** Less speech than this is too little to judge a voice. */
-export const NEEDED_SECONDS = 3
+/** Less speech than this is too little to judge a voice; the last WINDOW_SECONDS of speech are judged. */
+export const NEEDED_SECONDS = 2
+export const WINDOW_SECONDS = 3
+/** With two saved voices, the closer one must be this much closer than the other before Sathi says its name. */
+export const MARGIN = 0.1
 // shortcut: fixed cosine limits, not yet tuned on Indian voices or phone microphones; tune after testing with real people.
 /** Enrolment wants at least this much speech in each sentence, and this much in all five, or the voiceprint is too thin to trust. */
 export const MIN_CLIP_SECONDS = 2
@@ -85,22 +88,41 @@ export type Verdict = 'match' | 'unsure' | 'mismatch'
 export function judgeWho(vector: ArrayLike<number>, saved: Print[]): { verdict: Verdict; who: Print | null } {
   const scores = saved.map((p) => cosine(vector, p.vector))
   const best = Math.max(...scores)
-  return { verdict: best >= MATCH ? 'match' : best < MISMATCH ? 'mismatch' : 'unsure', who: saved[scores.indexOf(best)] ?? null }
+  const second = [...scores].sort((a, b) => b - a)[1] ?? -1
+  return { verdict: best >= MATCH && best - second >= MARGIN ? 'match' : best < MISMATCH ? 'mismatch' : 'unsure', who: saved[scores.indexOf(best)] ?? null }
 }
 export const judge = (vector: ArrayLike<number>, saved: Print[]): Verdict => judgeWho(vector, saved).verdict
 
-/** Gathers short requests until there is enough speech to judge, and counts clear mismatches in a row. A match also says which saved voice it was. */
+/** Who Sathi thinks is speaking: nobody heard yet (null), someone it is not sure of ('unsure'), or a saved voice. */
+export type Speaker = { name: string } | 'unsure' | null
+/**
+ * The name Sathi may use. A recognised voice is called by its own name (an older voice without one, by the account's). Unsure means no name,
+ * never the account holder's; and before anyone has been heard, two saved people also mean no name, since either may be there.
+ */
+export function nameFor(speaker: Speaker, voices: number, own: string): string {
+  if (speaker === 'unsure') return ''
+  if (speaker) return speaker.name || own
+  return voices > 1 ? '' : own
+}
+/** The welcome to say when a voice is recognised after `last` (the name last welcomed, or null): once, and again only when the speaker changes. */
+export const welcomeFor = (last: string | null, name: string): 'welcomeBack' | 'helloVoice' | null => (last === null ? 'welcomeBack' : last === name ? null : 'helloVoice')
+
+/**
+ * Judges the last few seconds of speech each time something new is said, and counts clear mismatches in a row.
+ * After a mismatch the window starts empty, so the second strike comes from new speech. A match also says which saved voice it was.
+ */
 export function watcher(embed: (speech: Float32Array) => Promise<ArrayLike<number>>, saved: () => Print[]) {
-  let held: Float32Array[] = []
+  let held = new Float32Array(0)
   let strikes = 0
   return async (samples: Float32Array): Promise<{ result: 'wait' | 'match' | 'unsure' | 'challenge'; who?: Print }> => {
-    held.push(voiced(samples))
-    const length = held.reduce((n, h) => n + h.length, 0)
-    if (length < NEEDED_SECONDS * RATE) return { result: 'wait' }
-    const speech = new Float32Array(length)
-    held.reduce((at, h) => (speech.set(h, at), at + h.length), 0)
-    held = []
-    const { verdict, who } = judgeWho(await embed(speech), saved())
+    const fresh = voiced(samples)
+    const speech = new Float32Array(held.length + fresh.length)
+    speech.set(held)
+    speech.set(fresh, held.length)
+    held = speech.slice(-WINDOW_SECONDS * RATE)
+    if (!fresh.length || held.length < NEEDED_SECONDS * RATE) return { result: 'wait' }
+    const { verdict, who } = judgeWho(await embed(held), saved())
+    if (verdict === 'mismatch') held = new Float32Array(0)
     strikes = verdict === 'mismatch' ? strikes + 1 : 0
     return strikes >= 2 ? { result: 'challenge' } : verdict === 'match' ? { result: 'match', who: who! } : { result: 'unsure' }
   }

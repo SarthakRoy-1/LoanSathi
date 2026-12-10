@@ -1,5 +1,6 @@
 // Sathi on a bank's own site, with no keys: what was said becomes one of a few harmless replies.
 // Nothing here touches the page. The panel opens a page, reads a figure or lights a button, and that is all it can do.
+import { parseReply } from '../sathi/confirm.ts'
 import { score } from '../sathi/match.ts'
 import { normalize } from '../sathi/text.ts'
 import { helperAsk } from './helpers.ts'
@@ -18,7 +19,27 @@ export type SiteReply =
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
   | { kind: 'light'; page: SitePage; item: SiteItem }
-  | { kind: 'form'; page: SitePage; form: SiteForm }
+  /** `mode` "do": the customer asked for it to be filled. Without it, Sathi asks whether to guide or to fill. */
+  | { kind: 'form'; page: SitePage; form: SiteForm; mode?: 'do' }
+
+/** The form behind a page: the one on it, else the application it leads to ("loans" has "apply-loan"). */
+export const formFor = (pack: Pack, page?: string) => {
+  const forms = pack.site?.forms ?? []
+  return page ? forms.find((f) => f.page === page) ?? forms.find((f) => f.page === `apply-${page.replace(/s$/, '')}`) : undefined
+}
+
+// "Fill it for me" and "guide me" in the usual English, Hindi and Hinglish ways, on top of the pack's own commands.
+const FILL_WORDS = /\bfill\b|\bdo (?:it|this) for me\b|भर\s?(?:दो|दीजिए|दीजिये|दें|दे)(?!\p{L})|(?:आप|तुम) (?:ही )?भर|\bbhar ?(?:do|dijiye|de|dena)\b|\b(?:aap|tum) (?:hi )?bhar/iu
+const GUIDE_WORDS = /\bguide\b|\bshow me how\b|\bhelp me (?:to )?(?:fill|do)\b|\b(?:fill|do) it myself\b|\bmain khud\b|गाइड|रास्ता (?:दिखा|बता)|समझा(?:ओ|इए|ते)|बताते (?:जाओ|रहो|जाइए)|(?:मैं )?खुद (?:भर|कर)|\bbatate (?:jao|raho)\b|\bsamjha(?:o|iye)\b/iu
+
+/** What the words answer to "shall I guide you, or fill it for you?": guide, do, no, yes (which is neither), or null for something else. */
+export function offerAnswer(pack: Pack, text: string): 'guide' | 'do' | 'no' | 'yes' | null {
+  const said = normalize(text)
+  if (GUIDE_WORDS.test(text) || score(said, pack.commands.guideMode)) return 'guide'
+  if (FILL_WORDS.test(text) || score(said, pack.commands.doMode)) return 'do'
+  const reply = parseReply(text)
+  return reply === 'yes' || reply === 'no' ? reply : null
+}
 
 /** "Helpline: 1800..." for a label; a bank whose label is already a sentence ("...not a real number.") gets just the helpline text, not a doubled one with a stray ": ". */
 export const helplineLine = (label: string, helpline: string) => (/[.!?।]\s*$/.test(label.trim()) ? helpline : `${label}: ${helpline}`)
@@ -103,9 +124,12 @@ const HELPER_IDS: Record<string, SiteReply> = {
 export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: string, here?: string): SiteReply | null {
   if (Object.hasOwn(HELPER_IDS, intent)) return HELPER_IDS[intent]
   if (/^lang:[a-z]{2,3}$/.test(intent)) return { kind: 'lang', code: intent.slice(5) }
-  // "Do it for me": the form on the page the customer is looking at.
-  const here_ = intent === 'doit' ? pack.site?.forms?.find((f) => f.page === here) : undefined
-  if (here_) return replyFor(pack, `form:${here_.id}`)
+  // "Do it for me": the form on (or behind) the page the customer is looking at.
+  const mine = intent === 'doit' ? formFor(pack, here) : undefined
+  if (mine) {
+    const reply = replyFor(pack, `form:${mine.id}`)
+    return reply?.kind === 'form' ? { ...reply, mode: 'do' } : reply
+  }
   if (intent.startsWith('chat:') && Object.hasOwn(CHAT, intent.slice(5))) return chat(intent.slice(5) as Chat, lang)
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
@@ -121,12 +145,23 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
 const NAME_LEAD = /^(?:(?:please|plz|open|show me|show|go to|take me to|kholo|dikhao|खोलो|दिखाओ)\s+)+/
 const NAME_TAIL = /(?:\s+(?:please|plz|kholo|kholiye|dikhao|dikhaiye|खोलो|खोलिए|दिखाओ|दिखाइए))+$/
 
+// The few things customers ask all day, in English, Hindi and Hinglish. Only as the WHOLE sentence; anything around them goes to the model.
+const COMMON_ASK = new RegExp(`^(?:please )?(?:${[
+  '(?:(?:check|show|see|tell me)(?: me)? )?(?:my )?(?:account )?balance(?: please)?', 'what(?: is| s) my (?:account )?balance', 'how much money (?:do i have|is in my account)',
+  '(?:mera |mere account ka )?(?:account )?balance(?: (?:dikhao|batao|bataiye|check karo|kitna hai))?', 'kitna balance hai', '(?:मेरा )?(?:खाते का )?बैलेंस(?: (?:दिखाओ|दिखाइए|बताओ|बताइए|कितना है))?',
+  '(?:(?:show|see|check)(?: me)? )?(?:my )?(?:recent |last )?transactions', '(?:mere )?transactions (?:dikhao|batao)', '(?:मेरे )?(?:लेन देन|ट्रांज़ैक्शन|ट्रांजेक्शन)(?: (?:दिखाओ|दिखाइए|बताओ))?',
+  '(?:(?:show|see)(?: me)? )?my cards?', '(?:mere )?cards? (?:dikhao|batao)', '(?:मेरे |मेरा )?कार्ड(?: (?:दिखाओ|दिखाइए))?',
+  '(?:i (?:want|need) a loan|(?:show )?(?:my )?loans?)', '(?:mujhe )?loan (?:chahiye|dikhao)', '(?:मुझे )?लोन (?:चाहिए|दिखाओ|दिखाइए)',
+  // "pay my bill" in English is left to the model: the pack's own matching can take it for another Pay button.
+  'bill (?:pay karna hai|bharna hai|pay karo|bharo)', '(?:मुझे )?बिल (?:भरना है|जमा करना है|भरो)',
+].join('|')})$`, 'u')
+
 /**
  * True when the whole sentence is a known command, small talk, or exactly the name of a page, figure, button, form or question:
  * nothing to interpret, so the model is not asked. A name inside a longer sentence ("show me around all services") is NOT plain.
  */
 export function isPlainAsk(pack: Pack, text: string): boolean {
-  if (asksRepeat(text) || helperAsk(text) || smallTalk(text) || ASKS_HELP.test(plainWords(text))) return true
+  if (asksRepeat(text) || helperAsk(text) || smallTalk(text) || ASKS_HELP.test(plainWords(text)) || COMMON_ASK.test(plainWords(text))) return true
   const site = pack.site
   const said = normalize(text).replace(NAME_LEAD, '').replace(NAME_TAIL, '').trim()
   if (!site || !said) return false
@@ -156,9 +191,6 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
 
   const page = (id: string) => site.pages.find((p) => p.id === id)!
   const forms = site.forms ?? []
-  // "Do it for me" on a page with a form means that form.
-  const onHere = forms.find((f) => f.page === here)
-  if (onHere && score(said, pack.commands.doMode)) return { kind: 'form', page: page(onHere.page), form: onHere }
   // A button is the most specific thing a person can ask for, then a figure, then a page. The longest matching phrase wins.
   // When the words ask for a figure ("how much do I owe"), a figure comes first, then a button, then a page.
   const figure = asksForFigure(said)
@@ -172,6 +204,18 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   // On a tie, the one on the page the customer is looking at.
   const near = (o: { reply: SiteReply }) => Number('page' in o.reply && o.reply.page.id === here)
   const [best] = options.filter((o) => o.points).sort(figure ? (a, b) => b.rank - a.rank || b.points - a.points || near(b) - near(a) : (a, b) => b.points - a.points || b.rank - a.rank || near(b) - near(a))
+  // "Do it for me" means the form named, else the one on (or behind) the page the customer is looking at.
+  if (offerAnswer(pack, text) === 'do') {
+    if (best?.reply.kind === 'form') return { ...best.reply, mode: 'do' }
+    // "Fill the loan form" on Home names only the page: its application is meant.
+    const mine = (best?.reply.kind === 'page' ? formFor(pack, best.reply.page.id) : undefined) ?? formFor(pack, here)
+    if (mine) return { kind: 'form', page: page(mine.page), form: mine, mode: 'do' }
+  }
+  // A button that only leads to a form ("Apply for a loan") loses to that form's own page when the words fit it as well: Sathi may open a page, not press.
+  if (best?.reply.kind === 'light') {
+    const opens = options.find((o) => o.reply.kind === 'page' && o.points >= best.points && forms.some((f) => f.page === (o.reply as { page: SitePage }).page.id))
+    if (opens) return opens.reply
+  }
   return nearest(pack, best?.reply ?? null, here)
 }
 
