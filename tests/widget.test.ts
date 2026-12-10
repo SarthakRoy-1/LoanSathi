@@ -18,6 +18,9 @@ describe('whose name Sathi uses', () => {
     expect(nameFor('unsure', 1, 'Sarthak')).toBe('')
     expect(nameFor(null, 1, 'Sarthak')).toBe('Sarthak')
     expect(nameFor(null, 2, 'Sarthak')).toBe('')
+    // No voice saved: the name typed in settings; with none typed, no name at all.
+    expect(nameFor(null, 0, 'Sunny')).toBe('Sunny')
+    expect(nameFor(null, 0, '')).toBe('')
     // A voice saved before names existed is the customer's.
     expect(nameFor({ name: '' }, 1, 'Sarthak')).toBe('Sarthak')
   })

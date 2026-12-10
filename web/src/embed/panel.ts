@@ -16,7 +16,7 @@ import { currentPage, isSecretBox, openPage, readText, recall, remember, waitFor
 import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
-import { helperAsk, nameFrom } from './helpers.ts'
+import { helperAsk } from './helpers.ts'
 import { asksRepeat, fill, formFor, helplineLine, intentReply, isPlainAsk, isSecret, keyOf, offerAnswer, replyFor, siteAsk } from './siteVoice.ts'
 import { MAX_VOICES, nameFor, removeVoice, renameVoice, savedVoices, watcher, welcomeFor } from './voiceMatch.ts'
 import type { Speaker } from './voiceMatch.ts'
@@ -384,10 +384,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     note.textContent = WORDS[error instanceof Busy ? 'busyNow' : what][lang]
   }
 
-  /** The customer's own choice of name, else their first name when they want to be greeted by it. */
-  const ownName = () => prefs.nick || (prefs.greet ? who?.name.split(/\s+/)[0] ?? '' : '')
-  /** What Sathi calls whoever is speaking: the recognised voice's name, never the account holder's when the voice is not theirs. */
-  const callName = () => (prefs.greet || prefs.nick ? nameFor(speaker, savedVoices(who?.key ?? '').length, ownName()) : '')
+  /** Whoever is speaking is called by their recognised voice's name; with no voice saved, by the name typed in Sathi settings; otherwise by no name. */
+  const callName = () => (prefs.greet ? nameFor(speaker, savedVoices(who?.key ?? '').length, prefs.nick) : '')
   /** True when a line holds a person's name, so the server must not keep it. */
   const holdsName = (text: string) => [who?.name.split(/\s+/)[0], prefs.nick, ...savedVoices(who?.key ?? '').map((v) => v.name)].some((n) => Boolean(n && text.includes(n)))
   /** What Sathi last said (before translation), for "can you repeat". */
@@ -396,35 +394,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let slowNext = false
   /** How many things Sathi has said: tells whether something else answered meanwhile. */
   let utterances = 0
-  /** Sathi has asked "what should I call you?" and the next words are the answer. */
-  let naming = false
-  const nameKey = `sathi-named-${who?.key ?? ''}`
-  const needsName = () => {
-    if (!prefs.greet || prefs.nick || savedVoices(who?.key ?? '').length) return false
-    try { return localStorage.getItem(nameKey) !== '1' } catch { return false }
-  }
-  const keepNick = (nick: string) => {
-    prefs.nick = nick
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)) } catch { /* kept until the page closes */ }
-  }
-  /** Asked once, when no voice is saved to tell Sathi who is speaking. */
-  async function askName() {
-    naming = true
-    try { localStorage.setItem(nameKey, '1') } catch { /* private browsing: it may ask again */ }
-    const done = (nick: string) => {
-      naming = false
-      clearChoices()
-      if (nick) keepNick(nick)
-      void say(nick ? WORDS.niceName[lang] : t('bvHint'))
-    }
-    const first = who?.name.split(/\s+/)[0] ?? ''
-    choices.replaceChildren(...[first, ''].filter((n, i) => n || i === 1).map((nick) => {
-      const pick = el('button', { type: 'button', textContent: nick || WORDS.skipName[lang] })
-      pick.onclick = () => (interrupt(), done(nick))
-      return pick
-    }))
-    await say(WORDS.askName[lang])
-  }
   async function say(text: string, listenAfter = true, onStart?: () => void) {
     lastSaid = text
     utterances++
@@ -743,18 +712,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     await Promise.race([checking, new Promise((r) => setTimeout(r, 1500))])
     // Already said when the voice was refused; shown again as the caption only (not also in the note), not repeated aloud.
     if (stranger) return void (caption.textContent = WORDS.voiceStranger[lang])
-    if (naming) {
-      naming = false
-      clearChoices()
-      // Words that mean something to Sathi are a request, not a name.
-      const nick = isSecret(pack, text) || siteAsk(pack, lang, text, helplineOf(lang)) || helperAsk(text) ? null : nameFrom(text)
-      if (nick !== null) {
-        adapt(spokenIn(text))
-        addLog('me', text)
-        if (nick) keepNick(nick)
-        return say(nick ? WORDS.niceName[lang] : t('bvHint'))
-      }
-    }
     // Guiding is not a trap: asking for another page leaves it. A page of this same form ("personal loan") is not another.
     if (flow?.mode() === 'guide') {
       const other = siteAsk(pack, lang, text, helplineOf(lang))
@@ -890,7 +847,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     tapped = false
     seenPage = currentPage(site.pages) ?? seenPage
     voices.close()
-    naming = false
     host.removeAttribute('data-tour')
     open = next
     view = 'card'
@@ -920,7 +876,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (recognises() && savedVoices(who!.key).length && !passed()) void model().catch(() => {})
     if (!greet) return
     if (!toured()) return void tour()
-    if (needsName()) return void askName()
     // Remembered across page loads, so the next opening is worded differently.
     let last = Math.floor(Math.random() * GREETINGS.length)
     try { last = Number(localStorage.getItem('sathi-greeting') ?? last) || 0; localStorage.setItem('sathi-greeting', String((last + 1) % GREETINGS.length)) } catch { /* private browsing: picked at random */ }
@@ -985,7 +940,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let at = 0
     const finish = (said: boolean) => {
       stopTour()
-      if (said) void (needsName() ? askName() : say(WORDS.tourDone[lang], false))
+      if (said) void say(WORDS.tourDone[lang], false)
     }
     const show = async (i: number) => {
       if (mine !== tourRun || !open) return
