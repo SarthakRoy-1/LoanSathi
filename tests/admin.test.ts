@@ -70,4 +70,16 @@ describe('admin API', () => {
     await Promise.all(Array.from({ length: 30 }, (_, i) => call('login', { email: `x${i}@example.test`, password: 'nope-nope-nope' })))
     expect((await call('login', { email: 'owner@example.test', password: 'a-long-enough-phrase-1' })).status).toBe(429)
   })
+
+  it('locks only the address that guessed, so a stranger cannot lock the admin out', async () => {
+    process.env.TRUST_PROXY = '1'
+    try {
+      const from = (ip: string, password: string) => call('login', { email: 'owner@example.test', password }, { 'x-forwarded-for': ip })
+      for (let i = 0; i < 5; i++) expect((await from('203.0.113.9', `wrong-password-${i}`)).status).toBe(401)
+      expect((await from('203.0.113.9', 'a-long-enough-phrase-1')).status).toBe(429)
+      expect((await from('198.51.100.7', 'a-long-enough-phrase-1')).status).toBe(200)
+    } finally {
+      delete process.env.TRUST_PROXY
+    }
+  })
 })

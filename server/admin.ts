@@ -1,5 +1,6 @@
 // The admin side of Sathi: sign in, then manage banks (add, pairing code, disconnect, disable, pack, settings), admins and the activity log.
 // Admins are kept with salted scrypt hashes; sessions are random tokens (only their hash is kept) stored in the database, so any server instance knows them.
+import { clientIp } from './ip.ts'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { openActivity } from './activity.ts'
@@ -38,26 +39,29 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
     return made.changes === 1
   }
 
-  /** True while this name is locked out (too many wrong tries), or while so many made-up names are locked that new ones are refused. */
+  /** True after too many wrong tries; or, during a flood of made-up names, after even one. Someone with no wrong try is never refused. */
   async function locked(key: string) {
     const t = now()
     const found = await db.get<{ count: number | null; total: number }>(
       'SELECT (SELECT count FROM login_failures WHERE key = ? AND until >= ?) AS count, (SELECT COUNT(*) FROM login_failures WHERE until >= ?) AS total', [key, t, t])
     // Only tries that ran out are forgotten; a flood of made-up names cannot undo a lock.
-    return (found?.count ?? 0) >= TRIES || (found?.total ?? 0) > 1000
+    const count = found?.count ?? 0
+    return count >= TRIES || (count > 0 && (found?.total ?? 0) > 1000)
   }
   const failed = (key: string) => db.batch([
     ['DELETE FROM login_failures WHERE until < ?', [now()]],
     ['INSERT INTO login_failures (key, count, until) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET count = count + 1, until = excluded.until', [key, now() + LOCK_MS]],
   ])
 
-  async function login(email: unknown, password: unknown): Promise<string | 'wrong' | 'tooMany' | 'busy'> {
+  async function login(email: unknown, password: unknown, from: string): Promise<string | 'wrong' | 'tooMany' | 'busy'> {
     if (typeof email !== 'string' || typeof password !== 'string' || password.length > 200) return 'wrong'
-    const key = email.trim().toLowerCase().slice(0, 254)
+    const name = email.trim().toLowerCase().slice(0, 254)
+    // The lock is on this address guessing this name, so a stranger who knows an admin's email cannot lock that admin out.
+    const key = `${name}|${from}`
     // Busy is not a lock: nobody here has failed, so the person is told to try again in a moment, not to wait 15 minutes.
     if (hashing >= MOST_HASHING) return 'busy'
     if (await locked(key)) return 'tooMany'
-    const row = await db.get<{ email: string; salt: Uint8Array; hash: Uint8Array }>('SELECT * FROM admins WHERE email = ?', [key])
+    const row = await db.get<{ email: string; salt: Uint8Array; hash: Uint8Array }>('SELECT * FROM admins WHERE email = ?', [name])
     hashing++
     const hash = await derive(password, row?.salt ?? noSalt).finally(() => hashing--)
     if (!row || !timingSafeEqual(hash, row.hash)) {
@@ -132,7 +136,7 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       const input = await body()
       if (!input) return
       const { email, password } = input
-      const result = await login(email, password)
+      const result = await login(email, password, clientIp(req))
       if (result === 'tooMany') {
         if (typeof email === 'string') await activity.log(email.trim().toLowerCase(), 'sign-in refused')
         return send(429, { error: 'tooManyTries' })
