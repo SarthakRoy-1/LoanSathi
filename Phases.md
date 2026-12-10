@@ -98,3 +98,12 @@ Cut in this order: live link, extra languages, keyed mode. Never cut keyless mod
 | Nov 29 | A few real users test; video script | Both |
 | Nov 30 | Make repo public, record video, upload, final deck PDF | Both |
 | Every day | Build by voice with Wispr Flow and record short clips | Technical |
+
+## Phase 9: Finale (13 Dec) — current phase
+
+- Build is complete and live (Sathi and five demo banks); see DONE.md
+- Owner: test by speaking on a laptop and an iPhone with two people; pair Jivani, Samora and Dharia; set `SATHI_DAILY_CAP`; check OpenRouter and Sarvam credit; re-upload the four bank packs; native speakers check the Hindi and the voice sentences; rehearse the demo
+- Agent: bug fixes only
+
+**Done when:** the demo runs end to end by voice on the device that will be used on the day.
+

@@ -97,12 +97,14 @@ Not needed before building starts. Once it does, **update this after every task*
 
 ## In progress
 
-- Real microphone test of the full journey in Hindi and English, on the laptop and a phone
+- Finale (13 Dec): bug fixes only. Full list of what is done: DONE.md
 
 ## Still needed
 
-- A native speaker checks the Hindi text, phrases, yes/no words and number words
-- Noto fonts are not bundled yet (system fonts are used)
+- Owner: test by speaking on a laptop and an iPhone with two people (never done with real voices)
+- Owner: pair Jivani, Samora and Dharia; set `SATHI_DAILY_CAP` in Vercel; re-upload the four engine bank packs in Sathi admin
+- A native speaker checks the Hindi text and the voice sentences in the other languages
+- `docker compose up` not run: Docker Desktop on this laptop will not start (missing registry entries). The Dockerfile's steps pass by hand on a clean copy with no keys
 
 ## Decisions made during the build
 
@@ -204,3 +206,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-10: naming rules from the owner: recognised voice's name; no saved voice, the Sathi settings name; neither, no name. The account name is never used. The "What should I call you?" question added earlier the same day is removed.
 - 2026-12-10: all of the above since 576d162 pushed and live (Sathi and the five banks). Owner still to do: SATHI_DAILY_CAP in Vercel, Firewall rule, re-pair Jivani, Samora and Dharia, test on an iPhone.
 - 2026-12-10: while Sathi speaks the status says to tap the mic to interrupt (voice cut-in stays on laptop and Android, off on iPhone). Fixed: Sathi now pauses and closes the mic while an on-screen PIN pad is up (checked on a local Zorona copy); both pushed.
+- 2026-12-10: small issues fixed (already-filled boxes are said; friendlier questions; address, car, home and course boxes added to the four packs; result of a job said back; pop-ups pointed into; dragged card stays below the top menu; interest questions rule in the model prompt, not verified with a paid call). Bank Studio template rebuilt from the patched engine; a generated bank passes its checks. Docs updated; DONE.md added. Committed, not pushed.

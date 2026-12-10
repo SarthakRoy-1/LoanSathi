@@ -157,6 +157,17 @@ If Sathi is down `pageToken()` fails: catch it and send the page without the scr
 
 **What Sathi does on your pages, in code, whatever the pack says:** it opens the pages the pack lists, reads the text of the listed figures, and lights up listed buttons with a box and "You tap this". It never clicks anything, writes only into the boxes of a form listed in `site.forms` while the customer is having it filled (never a secret box), never presses submit, and stops listening whenever a password or OTP box has focus. Settings the admin chooses for your bank (voice on or off, first language, helpline, name, which bottom corner the round button sits in, how far in pixels (0 to 200) it is lifted so it clears your bottom navigation, whether visitors may drag the button (its place is then kept in their browser's local storage as two numbers), better voice, AI understanding) reach the page with the pack.
 
+### What a bank's page can offer Sathi (all optional)
+
+| Hook | What it does |
+|---|---|
+| `window.sathiVerify = () => { ...; return true }` | Sathi did not recognise the voice: the bank signs out and asks for the MPIN or password on its own screen |
+| `window.sathi.forget()` | Call it on sign-out, idle sign-out and session expiry; Sathi clears its chat history |
+| `data-sathi-secret` | On an on-screen PIN or code pad: Sathi closes the microphone while it is showing |
+| `data-sathi-done="done"`, `"waiting"` or `"failed"` | On the message that ends a job: Sathi says the result back |
+| `data-name`, `data-user` on the script tag | The signed-in customer, for greeting and per-customer storage |
+| `data-sathi-tour` | Marks a part of the page for the walkthrough |
+
 ## 6. Do and do not
 - Do keep each bank's code separate from Sathi's. Do not ask for, copy or change Sathi's code.
 - Do not build voice, AI or a "Sathi" feature into the bank. Your bank must work fully **without** Sathi.

@@ -2,7 +2,7 @@
 
 Requirements are in [PRD.md](PRD.md). This is the planned design; update it when the code differs.
 
-**Built so far (2026-12-07):** the admin site, bank pairing and the bank API, the embeddable `sathi.js`, keyed mode (Sarvam speech, a model through OpenRouter, server side, off by default per bank, falling back to keyless) and form filling on a bank's own forms. Section 1 describes this. The turn-by-turn description in section 2 is for the older loan-form journey (`session.ts`), which `sathi.js` does not use. **Never run live:** Sarvam and OpenRouter calls were tested only against a fake network.
+**Built so far (2026-12-10):** the admin site, bank pairing and the bank API, `sathi.js` with keyed mode, forms, walkthrough, on-device voice recognition (`voiceMatch.ts`, `voiceModel.ts`, built to `dist/voice/`), meaning-first understanding, rate limits and caches (`limits.ts`, `limiter.ts`, `cache.ts`), and results/pop-up reading (`popup.ts`). It runs live on Vercel (region bom1) with Turso. Section 1 describes this; the turn-by-turn description in section 2 is for the older loan-form journey (`session.ts`), which `sathi.js` does not use.
 
 ## 1. System overview
 
@@ -23,8 +23,8 @@ A bank's page (its own site)             Sathi's Node server                  Ex
 |---|---|---|
 | Speech to text | Web Speech API `SpeechRecognition` | Sarvam |
 | Understanding | Phrase matching from the pack (a figure asked for beats a page), by `siteVoice.ts` | OpenRouter picks one id from the pack's own pages, figures, buttons and forms (plus help, secret); the server checks it against the pack and anything else is "unknown"; phrase matching still answers when it is unsure |
-| Text to speech | `speechSynthesis` | Sarvam, browser as fallback |
-| Switches | none | Per bank in the admin site, off by default, and only when the server has the key; with a key missing or a call failing, the page uses keyless behaviour and shows "Using basic voice" |
+| Text to speech | `speechSynthesis` | Sarvam; never the browser's voice (a failed reply is shown in words) |
+| Switches | none | Per bank in the admin site, off by default, and only when the server has the key; with a key missing the page uses keyless behaviour; a failed model call uses phrase matching; a failed Sarvam call shows the answer in words |
 
 Chrome's speech recognition needs internet and sends audio to Google's service. Say so in the app. Browser language codes: `hi-IN`, `en-IN`. If the device has no Hindi voice, captions still show.
 
@@ -32,7 +32,7 @@ Chrome's speech recognition needs internet and sends audio to Google's service. 
 
 ### Keyed mode and forms on a bank's page (built)
 
-- A request is typed or spoken. With "better voice" on, `cloud.ts` records it (MediaRecorder, stopping after a pause, at most 12 seconds) and `POST /api/sathi/stt` returns text; the reply is spoken from `POST /api/sathi/tts` audio. Any error or 8 second timeout switches that part back to browser speech for the rest of the visit and shows a note.
+- A request is typed or spoken. With "better voice" on, `cloud.ts` records it (MediaRecorder, stopping after a pause, at most 12 seconds) and `POST /api/sathi/stt` returns text; the reply is spoken from `POST /api/sathi/tts` audio. Sarvam is tried again on the next turn; the page never hands over to browser speech. On a page with a PIN pad or password box the microphone is closed.
 - Words that name a password, OTP or PIN are matched on the page first and never sent. With "AI understanding" on, the rest goes to `POST /api/sathi/understand`, which returns only an id that exists in the pack; the page maps it to the same replies phrase matching returns. The model never writes text the page shows; figures are read from the page.
 - Every keyed route needs a page token and the bank's registered web address, 4 KB of JSON or 1 MB of audio at most, and is limited per address and per bank. The audio, the words and the values are never logged.
 - A form (`site.forms`) is filled by `forms.ts`: ask a box, `fill.ts` writes the answer (events `input` and `change`), light it, next. All boxes are read back with each lit; yes keeps them and lights submit; no or unclear asks which to change; cancel or closing restores the first values. `fill.ts` refuses password, one-time-code, card, file, tick, hidden, locked and `protect` boxes, and `validatePack` refuses a pack that lists one.

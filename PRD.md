@@ -1,6 +1,6 @@
 # Sathi: Product Requirements
 
-> **2026-12-07:** Sathi is now a B2B service and the Kiranpath demo bank moved to its own repository. Parts below about the bank screens describe the Round 2 build; README.md and Architecture.md section 3 show what this repo holds now.
+> **2026-12-10:** Sathi is now a B2B voice helper that banks add to their own sites, built for the finale on 13 Dec. The text below describes the Round 2 loan-app build and is kept as history. What the product does today is in README.md and DONE.md.
 
 Background, hackathon rules and sourced statistics are in [CONTEXT.md](CONTEXT.md).
 

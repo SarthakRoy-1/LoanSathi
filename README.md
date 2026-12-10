@@ -36,18 +36,31 @@ Tables are made on first use. Locally, `npm start` and `docker compose up` still
 | Bank API (`/api/sathi/`) | `pair`: the bank's server spends the code and gets a key. `token`: the bank's server signs a request with the key and gets a 15-minute page token. `pack`: a page with a token fetches its bank's pack and settings. Keyed mode, for a page with a token from the bank's own address, only when the bank turned it on and the server has the key: `stt` (a short recording in, text out), `tts` (a sentence in, audio out), `understand` (a request in, one of the pack's own ids out) |
 | `sathi.js` (`/sathi.js`) | The one script a bank page loads: `<script src="https://SATHI/sathi.js" data-token="PAGE_TOKEN" defer></script>` (optional `data-token-url` for token refresh). It shows Sathi inside a Shadow DOM. Sathi opens the pack's pages, reads its figures aloud and lights up its buttons. It never clicks or presses anything, and writes into a box only while filling a form the customer asked for (below). It stops listening on password and OTP boxes. With no keys: browser speech and typed questions. A figure asked for ("how much do I owe on the card") is read, not opened as a page |
 | Voice engine (`web/src/sathi/`, `web/src/embed/`) | Browser speech, hesitant-speech clean-up, Indian number words, yes/no, and matching what was said against the pack's `site` section. `guard.ts` and `confirm.ts` still gate the loan-form conversation (`session.ts`), which `sathi.js` does not use; `sathi.js` has its own, smaller form flow (`forms.ts`, `fill.ts`) |
-| Keyed mode (`server/keyed.ts`) | Sarvam for speech to text and text to speech, OpenRouter (model from `OPENROUTER_MODEL`) to choose which of the pack's own pages, figures, buttons or forms a request means. Keys come only from `.env`, stay on the server and are never logged. 8 second limit on every call, per-address and per-bank rate limits, audio up to 1 MB. Any failure, or no key, makes the page fall back to browser speech and phrase matching, and say so |
+| Keyed mode (`server/keyed.ts`) | Sarvam for speech to text and text to speech, OpenRouter (model from `OPENROUTER_MODEL`) to choose which of the pack's own pages, figures, buttons or forms a request means. Keys come only from `.env`, stay on the server and are never logged. 8 second limit on every call, per-address and per-bank rate limits, audio up to 1 MB. With no key the page uses browser speech and phrase matching; a failed model call falls back to phrase matching and says so |
 | Forms ("do it for me") | A pack's `site.forms` lists boxes (text, number or select) of a form. Sathi asks each in turn, fills it as it is answered, reads everything back with each box lit, and on a clear yes leaves it filled and lights the submit button. It never presses it. Cancel, or closing the card, puts every box back. Password, one-time code, card number, file, tick and hidden boxes are refused by `fill.ts` itself, and a pack that lists one is rejected |
 
-How a bank connects is written for bank developers in `PartnerBrief.md`.
+## Also built
 
-## Not built yet
+| Part | What it does |
+|---|---|
+| Walkthrough | Shown once to a new customer: Sathi speaks and points an arrow at its own buttons and the bank's menu |
+| Voice recognition | Optional. Five sentences, at most two named voices, kept only in that browser (WeSpeaker model, CC BY 4.0). A recognised voice is greeted by its name; two clear mismatches make the bank ask for the MPIN or password again. It is an extra check, not a login |
+| Understanding by meaning | With AI on, every request that is not an exact name or command goes to the model, which picks one of the pack's own ids (Claude Haiku 5.5 through OpenRouter) |
+| Spoken helpers | Repeat, slower, stop, wait, go back, start again, switch language, help |
+| Guided and filled forms | On a page with a form Sathi asks "guide you, or fill it?", follows the customer's own typing, carries on after each button, and says when the job is done |
+| Chat history | Kept until the bank signs the customer out |
+| Safety on screen | The microphone closes while a password box has the cursor or an on-screen PIN pad is up |
+| Load and cost | Rate limits on every `/api/*` route, a daily cap per bank (`SATHI_DAILY_CAP`), answer and voice caches, and a rest period when a paid service refuses |
 
-- A live test of Sarvam and OpenRouter. Their calls are built to the vendors' documented shapes and tested only against a fake network, because every call costs credits. Try one with the owner's say-so.
-- A real microphone test on a bank page, and of the recording and the server voice (only typed questions and a faked server were tried).
-- Each bank may use at most `SATHI_DAILY_CAP` keyed calls per UTC day (default 1000, counted in the database, so every instance shares it); past it that bank's pages use browser speech until midnight UTC. Every `/api/*` route is also rate-limited per address (and, for the paid routes, per page token and per bank, `SATHI_BANK_PER_MIN`): over the limit the answer is 429 with `Retry-After`, and the page uses browser speech for that long. Static files (`sathi.js`, `/voice/*`) come from Vercel's CDN and are not limited here; add a Vercel Firewall rate-limit rule for them.
-- Page token refresh is optional: with `data-token-url` (a same-origin address on the bank's own site that returns `{token}`), `sathi.js` renews the token about 13 minutes in, or once after a 401. Without it, a page left open past 15 minutes falls back to browser speech.
-- The older loan-form conversation (`session.ts`) on a bank's pages. `sathi.js` fills any form a pack lists instead.
+## Limits
+
+- A bank that uses the Sarvam voice never falls back to the browser's voice: if Sarvam fails or the daily cap is used up, answers are shown in words.
+- Voice recognition limits are tuned only on computer voices. Real people, phones and recorded playback are not tested.
+- Barge-in by talking is off on iPhone and iPad; tap the mic instead.
+- Per-minute rate limits are counted per server instance; only the daily cap is shared.
+- The older loan-form conversation (`session.ts`) is not used by `sathi.js`.
+
+How a bank connects is written for bank developers in `PartnerBrief.md`; what has been done is listed in `DONE.md`.
 
 ## Safety
 
