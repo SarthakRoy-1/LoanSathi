@@ -23,7 +23,8 @@ import { keepVoices, MAX_VOICES, nameFor, removeVoice, renameVoice, savedVoices,
 import type { Speaker } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
-import { greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './strings.ts'
+import { cue, primeCue } from './cue.ts'
+import { FORM, greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
@@ -381,8 +382,25 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   /** While Sathi talks (orange mic), the words say that a tap cuts in. */
   const statusOf = (s: State) => (s === 'speaking' && canMic() ? `${t(s)} ${WORDS.tapToStop[lang]}` : t(s))
+  /** Whether the customer was last told the mic is on. A quiet restart of listening says nothing. */
+  let heardOn = false
+  function announce(on: boolean) {
+    if (on === heardOn) return
+    heardOn = on
+    if (settings.voice && prefs.speak) cue(on)
+  }
+  /** Set while Sathi has minimised itself so the form can be seen. */
+  let tucked = false
+  function untuck() {
+    if (!tucked) return
+    tucked = false
+    if (open && view === 'min') setView('card')
+  }
   function setState(next: State) {
     state = next
+    if (next === 'listening') announce(true)
+    else if (next !== 'ready') announce(false)
+    else if (!micOn) announce(false), untuck()
     delete panel.dataset.busy
     status.textContent = statusOf(next)
     mic.setAttribute('aria-pressed', String(micOn))
@@ -393,6 +411,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** Shown at once while words are being turned into an answer, so nothing looks stuck; the next state replaces it. */
   function think() {
     setState('ready')
+    announce(false)
     panel.dataset.busy = ''
     status.textContent = WORDS.thinking[lang]
   }
@@ -531,6 +550,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       light(last ? await waitFor(last.light!) : null, last?.mine)
       return setState('ready')
     }
+    // Reading the form back: the card gets out of the way so the lit boxes can be seen. It returns with the customer's answer.
+    if (micOn && view !== 'min' && steps[0]?.say === FORM.review[lang]) (tucked = true), setView('min')
     for (const [i, step] of steps.entries()) {
       light(step.light ? await waitFor(step.light, 500) : null, step.mine)
       await say(step.say, i === steps.length - 1)
@@ -780,6 +801,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   async function handle(text: string) {
     stopTour()
+    untuck()
     note.textContent = ''
     think()
     // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
@@ -894,7 +916,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
 
   function relabel() {
-    fab.replaceChildren(icon('mic'), el('span', { textContent: name() }))
+    const wave = el('span', { className: 'wave' }, ...Array.from({ length: 5 }, () => el('i')))
+    wave.setAttribute('aria-hidden', 'true')
+    fab.replaceChildren(icon('mic'), wave, el('span', { className: 'label', textContent: name() }))
     fab.setAttribute('aria-label', `${t('sathiOpen')}`)
     close.setAttribute('aria-label', WORDS.close[lang])
     voiceButton.hidden = !(who?.voiceBase && cloud && settings.sarvam)
@@ -932,6 +956,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     tapped = false
     seenPage = currentPage(site.pages) ?? seenPage
     voices.close()
+    tucked = false
     host.removeAttribute('data-tour')
     open = next
     view = 'card'
@@ -1054,14 +1079,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   // A minimised Sathi is still open: its button brings the card back as it was, without a new greeting.
   // The first tap unlocks sound on iOS (see primeSpeech and primeAudio); clicks inside the card count, e.g. the tour's start button.
-  for (const kind of ['touchend', 'click']) host.addEventListener(kind, () => (primeSpeech(), primeAudio()), true)
+  for (const kind of ['touchend', 'click']) host.addEventListener(kind, () => (primeSpeech(), primeAudio(), primeCue()), true)
   // On a phone the keyboard covers whatever is fixed to the bottom: while a box in the card has the cursor, the card sits above it.
   const visual = window.visualViewport
   const aboveKeyboard = () => host.style.setProperty('--kb', `${visual && root.activeElement instanceof HTMLInputElement ? Math.max(0, Math.round(innerHeight - visual.height - visual.offsetTop)) : 0}px`)
   visual?.addEventListener('resize', aboveKeyboard)
   visual?.addEventListener('scroll', aboveKeyboard)
   root.addEventListener('focusout', () => setTimeout(aboveKeyboard))
-  fab.onclick = () => (open && view === 'min' ? setView('card') : setOpen(true))
+  fab.onclick = () => ((tucked = false), open && view === 'min' ? setView('card') : setOpen(true))
   close.onclick = () => setOpen(false)
   minimise.onclick = () => setView('min')
   resize.onclick = () => setView(view === 'max' ? 'card' : 'max')

@@ -117,6 +117,23 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 :host([data-view='min']) .fab { box-shadow: 0 0 0 3px var(--off), 0 0 0 8px rgb(239 68 68 / .25), 0 10px 28px rgb(0 0 0 / .35); }
 :host([data-view='min'][data-state='listening']) .fab { box-shadow: 0 0 0 3px var(--listening), 0 0 0 8px rgb(74 222 128 / .25), 0 10px 28px rgb(0 0 0 / .35); }
 :host([data-view='min'][data-state='speaking']) .fab { box-shadow: 0 0 0 3px var(--speaking), 0 0 0 8px rgb(251 146 60 / .25), 0 10px 28px rgb(0 0 0 / .35); }
+/* Minimised, the button shows a wave in the mic's colour: it moves while Sathi listens or speaks and lies still when the mic is off. */
+.wave { display: none; }
+:host([data-view='min']) .fab { background: var(--sathi); }
+:host([data-view='min']) .fab .icon, :host([data-view='min']) .fab .label { display: none; }
+:host([data-view='min']) .wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; --wave: var(--off); }
+:host([data-view='min'][data-state='listening']) .wave { --wave: var(--listening); }
+:host([data-view='min'][data-state='speaking']) .wave { --wave: var(--speaking); }
+.wave i { width: 5px; height: 30px; border-radius: 3px; background: var(--wave); transform: scaleY(.22); }
+.wave i:nth-child(2), .wave i:nth-child(4) { transform: scaleY(.4); }
+.wave i:nth-child(3) { transform: scaleY(.55); }
+:host([data-view='min'][data-state='listening']) .wave i, :host([data-view='min'][data-state='speaking']) .wave i { animation: wave .9s ease-in-out infinite alternate; }
+.wave i:nth-child(2) { animation-delay: -.3s !important; }
+.wave i:nth-child(3) { animation-delay: -.6s !important; }
+.wave i:nth-child(4) { animation-delay: -.45s !important; }
+.wave i:nth-child(5) { animation-delay: -.15s !important; }
+@keyframes wave { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .wave i { animation: none !important; } }
 
 /* Expanded: a tall panel on the right edge, from top to bottom, with the whole conversation. */
 :host([data-view='max']) .panel {
