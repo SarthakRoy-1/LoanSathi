@@ -65,7 +65,7 @@ describe('which boxes a pack may list', () => {
     expect(check((p) => { first(p).fields[0].options = [{ value: 'a', label: { hi: 'क', en: 'a' } }] })).toContain('only a select')
     expect(check((p) => { delete (first(p).fields[0].label as Partial<Record<'hi' | 'en', string>>).hi })).toContain('missing hi text')
     expect(check((p) => { p.site!.forms = [first(p), { ...first(p) }] })).toContain('unique')
-    expect(check((p) => { p.site!.forms = Array.from({ length: 11 }, (_, i) => ({ ...first(p), id: `f${i}` })) })).toContain('at most 10')
+    expect(check((p) => { p.site!.forms = Array.from({ length: 31 }, (_, i) => ({ ...first(p), id: `f${i}` })) })).toContain('at most 30')
     expect(check((p) => { first(p).fields[1].selector = '#payee' })).toContain('used twice')
   })
 })

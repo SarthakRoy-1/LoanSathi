@@ -150,6 +150,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     }))
   }
   let asking = 0
+  let askedToFill = false
   /** What was talked about last, as one of the pack's own ids, so "and the current one?" or "open it" still means something. */
   let topic = ''
   // The server's listening needs a recorder; browser speech needs the browser's recogniser.
@@ -785,7 +786,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (reply.kind === 'page') {
       const form = formFor(pack, reply.page.id)
       const opening = t('siteOpen', { page: reply.page.title[lang] })
-      return form ? offer(form, opening, form.page !== reply.page.id) : say(opening)
+      // Asked to fill a page the pack has no form for: say so, not just "opening".
+      return form ? offer(form, opening, form.page !== reply.page.id) : say(askedToFill ? `${opening} ${WORDS.noForm[lang]}` : opening)
     }
     if (reply.kind === 'form') return reply.mode ? begin(reply.form, reply.mode) : offer(reply.form, t('siteOpen', { page: reply.page.title[lang] }))
     const label = reply.item.label[lang]
@@ -891,6 +893,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let reply = (there ? quick : null) ?? smart ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
     // "Fill the loan form for me", however it was understood, needs no second question.
     if (reply?.kind === 'form' && offerAnswer(pack, text) === 'do') reply = { ...reply, mode: 'do' }
+    askedToFill = offerAnswer(pack, text) === 'do'
     // Digits are hidden when a secret was named, in case someone read out an OTP.
     void warmLabels()
     const said = reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text

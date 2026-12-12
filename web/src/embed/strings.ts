@@ -34,6 +34,7 @@ export const WORDS = {
   miss: { hi: 'माफ़ कीजिए {name}, मैं ठीक से समझ नहीं पाया। अपने शब्दों में एक बार फिर बताइए, या नीचे से चुनिए।', en: 'Sorry {name}, I did not quite get that. Tell me once more in your own words, or pick one of these.' },
   missAgain: { hi: 'कोई बात नहीं {name}, यह मुझसे नहीं हो पा रहा। नीचे से चुनिए, या हेल्पलाइन से बात कीजिए।', en: 'No worries {name}, I still cannot work that one out. Pick one of these, or the helpline can help you.' },
   tourNext: { hi: 'आगे', en: 'Next' },
+  noForm: { hi: 'यह फ़ॉर्म मैं नहीं भर सकता। इसे आप खुद भरिए; किसी बटन के लिए पूछिए तो दिखा दूँगा।', en: 'I cannot fill this one for you. Please fill it in yourself; ask me for any button and I will point to it.' },
   tourStep: { hi: '{total} में से {n}', en: 'Step {n} of {total}' },
   tourLeft: { hi: 'हमारा टूर बीच में रुक गया था। वहीं से आगे बढ़ें, या शुरू से?', en: 'We were part way through the tour. Shall we resume, or start over?' },
   tourResume: { hi: 'आगे बढ़ें', en: 'Resume' },

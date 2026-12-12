@@ -222,3 +222,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-12: walkthrough shows "Step n of total" with a bar; closing Sathi or the page mid-tour keeps the place and reopening offers Resume, Start over or Skip. Checked in a test browser. Committed, not pushed.
 - 2026-12-12: the mic and the minimised button swell with the customer's voice while listening (Sarvam path only; browser speech gives no level). Checked with a test voice. Committed, not pushed.
 - 2026-12-12: Sathi's action buttons sit on the right, main one furthest right. Committed, not pushed.
+- 2026-12-12: added debit card, add-on card and card choice forms (packs now 13 forms; cap raised to 30); says so when asked to fill a page with no form; engine banks now pass data-token-url so Sathi's voice survives past 15 minutes. Committed, not pushed. After pushing Sathi, each engine bank's journey.json must be uploaded in admin.

@@ -261,7 +261,7 @@ function validateFaq(pack: Pack, errors: string[], text: (value: Text | undefine
 
 function validateForms(pack: Pack, errors: string[], text: (value: Text | undefined, where: string) => void, phrases: (value: Phrases | undefined, where: string) => void) {
   const { forms = [], pages, protect = [] } = pack.site!
-  if (!Array.isArray(forms) || forms.length > 10) return void errors.push('site.forms: give at most 10 forms')
+  if (!Array.isArray(forms) || forms.length > 30) return void errors.push('site.forms: give at most 30 forms')
   const ids = new Set<string>()
   for (const form of forms) {
     const where = `site.forms.${form?.id}`
