@@ -254,6 +254,12 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     return { steps: [ask(field)] }
   }
 
+  /** A choice named before any question was asked ("a car loan"): picks it and carries on from there. Null when no box offers it. */
+  function pick(text: string): Turn | null {
+    const field = boxes.find((f) => f.type === 'select' && find(f.selector) && choose(f, text))
+    return field ? change(field, text) : null
+  }
+
   function hear(text: string): Turn {
     if (score(normalize(text), pack.commands.cancel)) return stop(FORM.cancelled)
     if (isSecret(pack, text)) return { steps: [{ say: secretSay() }, ...(phase === 'questions' ? [ask(again ?? boxes[at], true)] : [])] }
@@ -282,7 +288,8 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
 
     const field = again ?? boxes[at]
     if (!field.required && FORM.skipWords[lang()].some((word) => normalize(text) === normalize(word))) return pass()
-    if (mode === 'guide') {
+    // While guiding, naming a choice in a drop-down is still an instruction to pick it.
+    if (mode === 'guide' && !(field.type === 'select' && choose(field, text))) {
       if (offerAnswer(pack, text) !== 'do') return { steps: [{ say: said(GUIDE.hint) }, ask(field)] }
       mode = 'do'
       return { steps: [ask(field)] }
@@ -314,6 +321,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   return {
     begin,
     hear,
+    pick,
     back,
     repeat,
     touched,

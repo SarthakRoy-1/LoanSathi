@@ -642,13 +642,36 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** "Shall I guide you, or fill it for you?", with the two answers as buttons; spoken and typed answers work too. */
   async function offer(form: SiteForm, lead = '', elsewhere = false) {
     offered = form
+    showOffer(form)
+    await say(`${lead} ${GUIDE[elsewhere ? 'offerApply' : 'offer'][lang]}`.trim())
+  }
+  function showOffer(form: SiteForm) {
     const answers = (['guide', 'do'] as const).map((mode) => {
       const pick = el('button', { type: 'button', textContent: GUIDE[mode === 'do' ? 'fillButton' : 'guideButton'][lang] })
       pick.onclick = () => (stopTour(), interrupt(), void begin(form, mode))
       return pick
     })
     choices.replaceChildren(...answers)
-    await say(`${lead} ${GUIDE[elsewhere ? 'offerApply' : 'offer'][lang]}`.trim())
+  }
+  /** The form the customer is looking at: in an open pop-up, else the one on (or behind) this page. */
+  const formHere = () => popupForm() ?? formFor(pack, currentPage(site.pages) ?? undefined)
+  /** A choice named without saying "fill it" first ("platinum", "a car loan"): pick it and carry on. False when it is not one. */
+  async function choice(text: string): Promise<boolean> {
+    const form = offered ?? formHere()
+    if (!form || isSecret(pack, text) || text.trim().split(/\s+/).length > 7 || helperAsk(text) || asksRepeat(text) || wantsEdit(text)) return false
+    // Off an offer, words that name a page, figure or button keep that meaning.
+    if (!offered && siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))) return false
+    const trial = startForm(pack, form, () => lang, (selector) => (isSiteSelector(selector) ? (document.getElementById(selector.slice(1)) as Box | null) : null), 'do')
+    const turn = trial.pick(text)
+    if (!turn) return false
+    offered = chain = null
+    clearChoices()
+    flow = trial
+    flowForm = form
+    heard.textContent = `${tl('heard')}: ${text}`
+    addLog('me', text)
+    await play(turn)
+    return true
   }
 
   /** The customer moved to another page themselves (Continue, Back, a card they tapped): carry on there. Nothing is restored or pressed. */
@@ -667,7 +690,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       return void say(GUIDE.lastStep[lang])
     }
     if (offered && offered.page !== page) (offered = null), clearChoices()
-    if (waited && next) void offer(next)
+    // However the customer got to a page with a form (a tap on the menu too), both ways of getting help are offered.
+    const here = next ?? formFor(pack, page)
+    if (here && !flow && !host.hasAttribute('data-tour') && state !== 'paused' && (waited || offered?.id !== here.id)) void offer(here, '', here.page !== page)
   }
   // A bank may change its address without any event (history.pushState), so the page is checked twice a second.
   setInterval(() => {
@@ -903,6 +928,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       clearChoices()
       return say(GUIDE.no[lang])
     }
+    if (!flow && (await choice(text))) return
     if (flow) {
       adapt(spokenIn(text))
       void warmLabels()
@@ -930,6 +956,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
     const mineAsk = ++asking
     clearChoices()
+    // An offer not yet answered keeps its two buttons while the customer asks something else.
+    if (offered && offered.page === currentPage(site.pages)) showOffer(offered)
     // Meaning first: only a whole-sentence command or an exact page, figure or button name skips the model (saving a second or more).
     // A name inside a longer request ("show me around all services") is interpreted by the model; without it the pack's own matching answers.
     const inHiEn = spokenIn(text) === 'hi' || spokenIn(text) === 'en'
@@ -1071,6 +1099,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Carry on where it was left: the question that was waiting, else the last thing said, and listen.
     if (flow && flowForm?.page === currentPage(site.pages)) return void play({ steps: [{ say: WORDS.carryOn[lang] }, ...flow.repeat().steps] })
     flow = null
+    const ready = formHere()
+    if (ready) return void offer(ready, '', ready.page !== currentPage(site.pages) && !ready.opener)
     const earlier = [...kept.lines()].reverse().find(([from]) => from === 'sathi')
     if (earlier) {
       caption.textContent = lastSaid = earlier[1]

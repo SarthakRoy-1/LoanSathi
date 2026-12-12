@@ -182,13 +182,23 @@ describe('moving with the customer', () => {
   it('guide mode writes nothing: it names each box, follows the customer and lights the button for them', () => {
     const w = world('guide')
     expect(says(w.flow.begin())).toContain('Choose it on the screen')
-    expect(says(w.flow.hear('personal'))).toContain('say "fill it for me"')
+    expect(says(w.flow.hear('what is this'))).toContain('say "fill it for me"')
     expect(w.boxes['#al-type'].value).toBe('')
     for (const [id, value] of [['#al-type', 'personal'], ['#al-amt', '5000']]) (w.boxes[id].value = value), w.flow.touched(id)
     w.boxes['#al-ten'].value = '12'
     const end = w.flow.touched('#al-ten')!
     expect(end.end).toBe('finished')
     expect(end.steps.at(-1)).toMatchObject({ light: '#al-next1', mine: true })
+  })
+  it('picks a drop-down choice the customer names, even while guiding or before being asked', () => {
+    const guided = world('guide')
+    guided.flow.begin()
+    guided.flow.hear('personal')
+    expect(guided.boxes['#al-type'].value).toBe('personal')
+    const named = world('do')
+    expect(named.flow.pick('personal')).not.toBeNull()
+    expect(named.boxes['#al-type'].value).toBe('personal')
+    expect(world('do').flow.pick('something else entirely')).toBeNull()
   })
   it('switches from guiding to filling when asked', () => {
     const w = world('guide')
