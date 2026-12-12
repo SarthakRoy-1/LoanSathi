@@ -170,6 +170,8 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 .swap .icon { animation: swap .16s ease-out; }
 @keyframes swap { from { opacity: 0; filter: blur(3px); transform: scale(.85); } }
 /* Choices that Sathi offers are wiped in; the walkthrough's repeat every step, so they are not. Its first button is the way on. */
+/* Sathi's offered actions sit on the right, under the thumb, with the main one furthest right. */
+.panel > .choices { flex-direction: row-reverse; }
 .panel > .choices button { animation: wipe .2s var(--ease-out) backwards; }
 :host([data-tour]) .panel > .choices button { animation: none; }
 :host([data-tour]) .panel > .choices button:first-child { background: var(--primary); border-color: var(--primary); color: #fff; }

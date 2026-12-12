@@ -221,3 +221,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-12: a short tune when the mic turns on and off (not on quiet restarts); minimised button shows a wave in the mic's colour; Sathi minimises itself while reading a form back and returns with the answer. Checked in a test browser, sound not heard by anyone yet. Committed, not pushed.
 - 2026-12-12: walkthrough shows "Step n of total" with a bar; closing Sathi or the page mid-tour keeps the place and reopening offers Resume, Start over or Skip. Checked in a test browser. Committed, not pushed.
 - 2026-12-12: the mic and the minimised button swell with the customer's voice while listening (Sarvam path only; browser speech gives no level). Checked with a test voice. Committed, not pushed.
+- 2026-12-12: Sathi's action buttons sit on the right, main one furthest right. Committed, not pushed.
