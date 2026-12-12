@@ -68,6 +68,10 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
 const cleanMic = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
 
 /** Follows how loud the room is when nobody speaks. loud() says whether the latest sound is clearly above that (a fan, traffic or a TV stay under it). */
+/** Told how loud the customer is while being recorded, 0 to 1, so the screen can move with their voice. */
+let heardAt: (level: number) => void = () => {}
+export const onVoiceLevel = (told: (level: number) => void) => void (heardAt = told)
+
 function listener(stream: MediaStream, factor: number, least: number) {
   const context = new AudioContext()
   const meter = context.createAnalyser()
@@ -78,9 +82,12 @@ function listener(stream: MediaStream, factor: number, least: number) {
   // The last 0.8 s of levels, with the time each was taken: judged by time so a fast and a slow check behave the same.
   const recent: { at: number; level: number }[] = []
   return {
+    /** The last level read by loud(), before any judging. */
+    level: 0,
     loud() {
       meter.getFloatTimeDomainData(samples)
       const level = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length)
+      this.level = level
       const now = Date.now()
       // The floor drops to a quiet moment at once and climbs only slowly, so a long noise is learnt as background but speech is not.
       floor = level < floor ? level : floor * 1.002 + 0.00002
@@ -129,6 +136,7 @@ export function record(onReady: () => void, quiet = 700): { cancel: () => void; 
       recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data)
       recorder.onstop = () => {
         clearInterval(watch)
+        heardAt(0)
         stream.getTracks().forEach((track) => track.stop())
         ear.close()
         resolve(spoke && !cancelled ? new Blob(chunks, { type: recorder.mimeType }) : null)
@@ -136,6 +144,8 @@ export function record(onReady: () => void, quiet = 700): { cancel: () => void; 
       const watch = setInterval(() => {
         const now = Date.now()
         if (ear.loud()) (spoke = true), (lastLoud = now)
+        // Speech is small in raw terms (about 0.02 to 0.2); the square root lets a soft voice show too.
+        heardAt(Math.min(1, Math.sqrt(Math.max(0, ear.level - 0.005) * 8)))
         if ((spoke && now - lastLoud > quiet) || (!spoke && now - began > 6000) || now - began > 12_000) stop()
       }, 100)
       stop = () => recorder.state !== 'inactive' && recorder.stop()

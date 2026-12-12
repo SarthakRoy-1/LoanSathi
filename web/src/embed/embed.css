@@ -121,6 +121,19 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 .progress progress::-webkit-progress-value { background: var(--accent); }
 .progress progress::-moz-progress-bar { background: var(--accent); }
 
+/* While the customer speaks, the mic (or the minimised button) swells with their voice, so they can see they are heard. */
+.panel[data-state='listening'] form .mic, :host([data-view='min'][data-state='listening']) .fab, .voice .mic[aria-pressed='true'] {
+  transform: scale(calc(1 + var(--voice, 0) * .3));
+  box-shadow: 0 0 0 4px rgb(74 222 128 / .45), 0 0 0 calc(5px + var(--voice, 0) * 18px) rgb(74 222 128 / .22);
+  transition: transform .12s linear, box-shadow .12s linear;
+}
+.panel[data-state='listening'] .dot { scale: calc(1 + var(--voice, 0)); }
+:host([data-view='min'][data-state='listening']) .wave { scale: 1 calc(.7 + var(--voice, 0) * .6); }
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-state='listening'] form .mic, :host([data-view='min'][data-state='listening']) .fab, .voice .mic[aria-pressed='true'] { transform: none; }
+  .panel[data-state='listening'] .dot, :host([data-view='min'][data-state='listening']) .wave { scale: none; }
+}
+
 /* Minimised: only the round button stays, ringed in the colour of what Sathi is doing. */
 :host([data-view='min']) .fab { box-shadow: 0 0 0 3px var(--off), 0 0 0 8px rgb(239 68 68 / .25), 0 10px 28px rgb(0 0 0 / .35); }
 :host([data-view='min'][data-state='listening']) .fab { box-shadow: 0 0 0 3px var(--listening), 0 0 0 8px rgb(74 222 128 / .25), 0 10px 28px rgb(0 0 0 / .35); }

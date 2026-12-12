@@ -14,7 +14,7 @@ import type { Flow, Mode, Turn } from './forms.ts'
 import { history as chatHistory } from './history.ts'
 import { currentPage, isSecretBox, openPage, readText, recall, remember, secretPadShowing, waitFor } from './page.ts'
 import { dialogNext, outcomeOf, outcomes } from './popup.ts'
-import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn } from './cloud.ts'
+import { Busy, cloudListen, cloudSpeak, primeAudio, stopCloudSpeech, TONES, VOICED, VOICES, watchBargeIn, onVoiceLevel } from './cloud.ts'
 import { makeDraggable } from './drag.ts'
 import type { Cloud } from './cloud.ts'
 import { helperAsk } from './helpers.ts'
@@ -161,6 +161,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   host.dataset.side = (prefs.side || settings.buttonSide) === 'left' ? 'left' : 'right'
   const setLift = () => host.style.setProperty('--lift', `${Math.min(300, Math.max(Math.min(200, Math.max(0, Number(settings.buttonOffset) || 0)), barHeight() && barHeight() + 8))}px`)
   const root = host.attachShadow({ mode: 'open' })
+  // The mic and the minimised button swell with the customer's voice (embed.css reads --voice).
+  onVoiceLevel((level) => host.style.setProperty('--voice', level.toFixed(2)))
   // A constructed sheet is not blocked by a bank's style-src; a <style> element would be.
   try {
     const sheet = new CSSStyleSheet()
