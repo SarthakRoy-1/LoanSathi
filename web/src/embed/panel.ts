@@ -452,6 +452,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     else if (next !== 'ready') announce(false)
     else if (!micOn) announce(false), untuck()
     delete panel.dataset.busy
+    if (!flow) host.removeAttribute('data-compact')
     host.removeAttribute('data-busy')
     clearTimeout(working)
     status.textContent = statusOf(next)
@@ -599,6 +600,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (end === 'cancelled') untuck()
     // Minimised for the whole of a form: each question, repeats, and the read-back. A finished form keeps the lit button in view.
     if (!end && flow) tuck()
+    // Typing into a form: the card stays, but only as the question and the typing box, so the form can be seen.
+    host.toggleAttribute('data-compact', Boolean(!end && flow && typedLast))
     if (end) stayOpen = false
     if (end) {
       if (end === 'finished') pulse('ready')

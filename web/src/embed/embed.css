@@ -212,6 +212,11 @@ input { font-size: 16px; -webkit-user-select: text; user-select: text; touch-act
 @keyframes settle { from { opacity: 0; transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .fab:hover { transform: none; } }
 
+/* A form being filled by typing: only the question and the typing box. */
+:host([data-compact][data-view='card']) .panel :is(.heard, .privacy, .note, .status, .progress) { display: none; }
+:host([data-compact][data-view='card']) .panel { padding-block: 8px; }
+:host([data-compact][data-view='card']) .caption { margin-top: 4px; font-size: .95rem; }
+
 /* Phones: the card is a sheet across the bottom, and the status gets its own line instead of wrapping in a narrow column. */
 @media (max-width: 480px) {
   .panel { right: 8px; bottom: calc(8px + max(var(--lift, 0px), var(--kb, 0px))); width: calc(100% - 16px); }

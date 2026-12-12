@@ -232,3 +232,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-12: voice is now Sarvam bulbul:v4-flash (per-language voices, v3 as backup if refused); all 31 voice ids tried with real calls, about 0.3 s against 0.5 s. Sound quality not judged by a person yet. Committed, not pushed.
 - 2026-12-12: default voice is female (priya: hi ritu_hi_customer, en simran_en_customer) and Sathi's Hindi uses feminine forms (widget and engine packs). Committed, not pushed.
 - 2026-12-12: checked the phone bottom-sheet layout (390x780, 360x640): sheet fine; fixed it covering the lit button on short screens, and "fill the add payee form" starting the page's own form. Committed, not pushed.
+- 2026-12-13: while typing into a form the card shrinks to the question and typing box (411 to about 155 px on a small phone). Committed, not pushed.
