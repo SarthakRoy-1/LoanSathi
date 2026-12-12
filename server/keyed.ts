@@ -166,7 +166,7 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
       return typeof result.data.transcript === 'string' ? { text: result.data.transcript.slice(0, MAX_ASK), lang: tongueOf(result.data.language_code) } : { error: 'failed' }
     },
 
-    async speak(text: string, lang: string, speaker = 'shubh', tone: keyof typeof TONES = 'friendly'): Promise<{ audio: Buffer; type: string } | Failure> {
+    async speak(text: string, lang: string, speaker = 'priya', tone: keyof typeof TONES = 'friendly'): Promise<{ audio: Buffer; type: string } | Failure> {
       if (!keys.sarvam) return { error: 'unavailable' }
       const ask = (model: string, voice: string) => call('https://api.sarvam.ai/text-to-speech', {
         method: 'POST',

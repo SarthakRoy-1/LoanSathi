@@ -70,9 +70,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let voice = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem('sathi-voice') ?? 'null') as { speaker?: unknown; tone?: unknown } | null
-      return VOICES.some((v) => v.id === saved?.speaker) && TONES.includes(saved?.tone as string) ? (saved as { speaker: string; tone: string }) : { speaker: 'shubh', tone: 'friendly' }
+      return VOICES.some((v) => v.id === saved?.speaker) && TONES.includes(saved?.tone as string) ? (saved as { speaker: string; tone: string }) : { speaker: 'priya', tone: 'friendly' }
     } catch {
-      return { speaker: 'shubh', tone: 'friendly' }
+      return { speaker: 'priya', tone: 'friendly' }
     }
   })()
   if (chooses) {

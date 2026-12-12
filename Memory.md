@@ -230,3 +230,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-12: Sathi stays minimised for the whole of a spoken form and for repeats (not for typing users; a tap keeps it open); short answers inside a form no longer switch the language. Committed, not pushed.
 - 2026-12-12: mic shows only green (speak) and red (wait); "Got it. One moment…" and a soft tick from 1.2 s while an answer is worked out. Committed, not pushed.
 - 2026-12-12: voice is now Sarvam bulbul:v4-flash (per-language voices, v3 as backup if refused); all 31 voice ids tried with real calls, about 0.3 s against 0.5 s. Sound quality not judged by a person yet. Committed, not pushed.
+- 2026-12-12: default voice is female (priya: hi ritu_hi_customer, en simran_en_customer) and Sathi's Hindi uses feminine forms (widget and engine packs). Committed, not pushed.

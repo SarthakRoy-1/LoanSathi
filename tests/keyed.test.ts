@@ -74,7 +74,7 @@ describe('what is sent to the services', () => {
     expect(result).toMatchObject({ type: 'audio/mpeg' })
     expect((result as { audio: Buffer }).audio.toString()).toBe('mp3 bytes')
     expect(net.seen[0].url).toBe('https://api.sarvam.ai/text-to-speech')
-    expect(JSON.parse(net.seen[0].init.body as string)).toMatchObject({ text: 'Hello', language_code: 'en-IN', model: 'bulbul:v4-flash', speaker: 'shubh_enhi_banking', output_audio_codec: 'mp3' })
+    expect(JSON.parse(net.seen[0].init.body as string)).toMatchObject({ text: 'Hello', language_code: 'en-IN', model: 'bulbul:v4-flash', speaker: 'simran_en_customer', output_audio_codec: 'mp3' })
   })
 
   it('asks an Anthropic model to keep the unchanging options, and only those', async () => {
