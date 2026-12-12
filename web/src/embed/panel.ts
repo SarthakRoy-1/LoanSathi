@@ -28,6 +28,8 @@ import { FORM, greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './st
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
+const RESUME = /^(?:(?:please|yes|ok(?:ay)?)\s+)*(?:resume|continue|carry on|aage (?:badho|badhao|chalo)|jaari rakho|जारी रखें?|आगे बढ़ो|आगे बढ़ें)[.!?।]*$/i
+const START_OVER = /^(?:(?:please|ok(?:ay)?)\s+)*(?:start (?:over|again|from the (?:start|beginning))|restart|shuru se|phir se shuru(?: karo)?|शुरू से(?: करो)?|दोबारा शुरू करो)[.!?।]*$/i
 const THERE = /^(?:(?:please|ok(?:ay)?|sathi)\s+)*(?:open (?:it|that)|take me there|go there|show me(?: (?:it|that|there))?|wahan le chalo|ise kholo|usse kholo|वहाँ ले चलो|वहां ले चलो|इसे खोलो|उसे खोलो)[.!?।]*$/i
 /** The card is small; minimised it is only the round button (Sathi keeps talking and listening); expanded it is a tall panel on the right with the whole conversation. */
 type View = 'card' | 'min' | 'max'
@@ -53,6 +55,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const talks = () => settings.voice && prefs.speak
   const tourKey = `sathi-tour-${who?.key ?? ''}`
   const toured = () => { try { return localStorage.getItem(tourKey) === '1' } catch { return true } }
+  /** The walkthrough line reached, kept until it is finished or skipped, so closing Sathi (or the page) does not lose the place. */
+  const placeKey = `sathi-tour-at-${who?.key ?? ''}`
+  const tourPlace = () => { try { return Number(localStorage.getItem(placeKey)) || 0 } catch { return 0 } }
+  const keepPlace = (at: number) => { try { if (at) localStorage.setItem(placeKey, String(at)); else localStorage.removeItem(placeKey) } catch { /* private browsing: it starts over */ } }
+  /** The line to resume from, while "resume or start over?" waits for an answer. */
+  let paused = 0
   let lang: Lang = settings.lang
   // What the customer is speaking: any Indian language. Hindi and English come from the pack; for the others Sathi's sentences are translated.
   let tongue: string = settings.lang
@@ -178,13 +186,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   caption.setAttribute('aria-live', 'polite')
   const note = el('p', { className: 'note' })
   const choices = el('div', { className: 'choices' })
+  // How far the walkthrough has come.
+  const stepText = el('span', {})
+  const bar = el('progress', {})
+  const progress = el('div', { className: 'progress', hidden: true }, stepText, bar)
   const privacy = el('p', { className: 'privacy' })
   const input = el('input', { type: 'text', maxLength: 200, autocomplete: 'off' })
   const send = el('button', { type: 'submit', className: 'round' }, icon('send'))
   const mic = el('button', { type: 'button', className: 'round mic' }, icon('mic'))
   const panel = el('section', { className: 'panel', hidden: true },
     el('div', { className: 'head' }, dot, title, status, voiceButton, minimise, resize, close),
-    log, heard, caption, note, choices,
+    log, heard, caption, note, progress, choices,
     el('form', {}, input, send, mic), privacy)
   panel.setAttribute('role', 'dialog')
   // The box the bank's element is lit with, drawn here so the bank's own page is never changed.
@@ -802,6 +814,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function handle(text: string) {
     stopTour()
     untuck()
+    if (paused) {
+      const from = paused
+      paused = 0
+      clearChoices()
+      if (RESUME.test(text.trim())) return tour(from)
+      if (START_OVER.test(text.trim())) return tour()
+    }
     note.textContent = ''
     think()
     // The voice is judged before anything is read out; a slow first load does not hold up the reply for long.
@@ -957,7 +976,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     seenPage = currentPage(site.pages) ?? seenPage
     voices.close()
     tucked = false
+    paused = 0
+    // A walkthrough left by closing keeps its place; its waiting timer must not carry it on behind a closed card.
+    tourRun++
     host.removeAttribute('data-tour')
+    progress.hidden = true
     open = next
     view = 'card'
     host.dataset.view = 'card'
@@ -985,6 +1008,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // Fetched ahead of the first request, so judging it is quick.
     if (recognises() && savedVoices(who!.key).length && !passed()) void model().catch(() => {})
     if (!greet) return
+    const left = tourPlace()
+    if (left) return void resumeOffer(left)
     if (!toured()) return void tour()
     // Carry on where it was left: the question that was waiting, else the last thing said, and listen.
     if (flow && flowForm?.page === currentPage(site.pages)) return void play({ steps: [{ say: WORDS.carryOn[lang] }, ...flow.repeat().steps] })
@@ -1026,13 +1051,31 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (!host.hasAttribute('data-tour')) return
     tourRun++
     host.removeAttribute('data-tour')
+    progress.hidden = true
     clearChoices()
     light(null)
     micOn = canMic()
     try { localStorage.setItem(tourKey, '1') } catch { /* private browsing: it may show again */ }
   }
-  async function tour() {
+  /** "Resume, or start over?" for a walkthrough that was left part way. */
+  async function resumeOffer(from: number) {
+    paused = from
+    const pick = (textContent: string, onclick: () => void) => {
+      const b = el('button', { type: 'button', textContent })
+      b.onclick = () => ((paused = 0), interrupt(), onclick())
+      return b
+    }
+    choices.replaceChildren(
+      pick(WORDS.tourResume[lang], () => void tour(from)),
+      pick(WORDS.tourAgain[lang], () => void tour()),
+      pick(WORDS.tourSkip[lang], () => (keepPlace(0), markToured(), clearChoices(), void say(t('bvHint')))),
+    )
+    await say(WORDS.tourLeft[lang])
+  }
+  const markToured = () => { try { localStorage.setItem(tourKey, '1') } catch { /* private browsing: it may show again */ } }
+  async function tour(from = 0) {
     const mine = ++tourRun
+    paused = 0
     // No microphone during the tour: nothing listens until the customer asks for it.
     micOn = false
     host.setAttribute('data-tour', '')
@@ -1041,10 +1084,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       b.onclick = onclick
       return b
     }
-    const skip = () => button(WORDS.tourSkip[lang], () => (halt(), stopTour()))
+    const skip = () => button(WORDS.tourSkip[lang], () => (keepPlace(0), halt(), stopTour()))
     // A browser plays no sound until the customer has touched the page, so a walkthrough that opened by itself asks for one tap first.
     if (talks() && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
-      const start = button(WORDS.tourStart[lang], () => void tour())
+      const start = button(WORDS.tourStart[lang], () => void tour(from))
       const call = callName()
       caption.textContent = WORDS.tourOffer[lang].replace(' {name}', call ? ` ${call}` : '')
       choices.replaceChildren(start, skip())
@@ -1057,6 +1100,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const steps = [...own, ...sections()].filter((step) => step.text)
     let at = 0
     const finish = (said: boolean) => {
+      keepPlace(0)
       stopTour()
       if (said) void say(WORDS.tourDone[lang])
     }
@@ -1064,6 +1108,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (mine !== tourRun || !open) return
       if (i >= steps.length) return finish(true)
       at = i
+      keepPlace(i)
+      progress.hidden = false
+      stepText.textContent = WORDS.tourStep[lang].replace('{n}', String(i + 1)).replace('{total}', String(steps.length))
+      bar.setAttribute('max', String(steps.length))
+      bar.setAttribute('value', String(i + 1))
+      bar.setAttribute('aria-label', stepText.textContent)
       choices.replaceChildren(button(WORDS.tourNext[lang], () => void show(i + 1)), skip())
       light(null)
       const began = Date.now()
@@ -1073,7 +1123,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       const read = Math.max(2500, steps[i].text.length * 60)
       setTimeout(() => mine === tourRun && at === i && void show(i + 1), Math.max(700, read - (Date.now() - began)))
     }
-    await show(0)
+    await show(Math.min(from, steps.length - 1))
   }
 
 

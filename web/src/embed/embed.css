@@ -113,6 +113,14 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 .msg.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 6px; }
 .msg.sathi { align-self: flex-start; background: var(--field); border: 1px solid var(--edge); border-bottom-left-radius: 6px; }
 
+/* The walkthrough's progress: which line out of how many, and a bar. */
+.progress { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: .8rem; color: var(--muted); }
+.progress[hidden] { display: none; }
+.progress progress { flex: 1; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--field); accent-color: var(--accent); appearance: none; }
+.progress progress::-webkit-progress-bar { background: var(--field); }
+.progress progress::-webkit-progress-value { background: var(--accent); }
+.progress progress::-moz-progress-bar { background: var(--accent); }
+
 /* Minimised: only the round button stays, ringed in the colour of what Sathi is doing. */
 :host([data-view='min']) .fab { box-shadow: 0 0 0 3px var(--off), 0 0 0 8px rgb(239 68 68 / .25), 0 10px 28px rgb(0 0 0 / .35); }
 :host([data-view='min'][data-state='listening']) .fab { box-shadow: 0 0 0 3px var(--listening), 0 0 0 8px rgb(74 222 128 / .25), 0 10px 28px rgb(0 0 0 / .35); }
