@@ -21,11 +21,24 @@ export const keysFrom = (env: Record<string, string | undefined>): Keys =>
 export const LOCALE: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
 /** The languages Sathi understands (Sarvam's 22 Indian languages and English), by short code. Mixed speech like Hinglish counts as its Indian language. */
 export const TONGUES = ['en', 'hi', 'bn', 'ta', 'te', 'gu', 'kn', 'ml', 'mr', 'pa', 'od', 'as', 'ur', 'ne', 'kok', 'ks', 'sd', 'sa', 'sat', 'mni', 'brx', 'mai', 'doi']
-/** The ones Sarvam's voice (bulbul:v3) can speak; for the rest, Sathi shows text only. */
+/** The ones Sarvam's voice can speak; for the rest, Sathi shows text only. */
 export const VOICED = ['en', 'hi', 'bn', 'ta', 'te', 'gu', 'kn', 'ml', 'mr', 'pa', 'od']
 /** Voices a visitor may pick (Sarvam bulbul:v3 speakers, gender as listed by Sarvam's integrations) and the speaking pace each tone means. */
 export const SPEAKERS = { female: ['ritu', 'priya', 'neha', 'pooja', 'kavya', 'simran'], male: ['shubh', 'aditya', 'rahul', 'rohan', 'amit', 'dev'] }
 export const TONES = { calm: 0.9, friendly: 1, brisk: 1.15 }
+/** The newer, faster voice model names its voices per language. [female, male] for each language; every one was tried on 2026-12-12. */
+const V4: Record<string, [string, string]> = {
+  hi: ['ritu_hi_customer', 'shubh_hi_customer'], en: ['simran_en_customer', 'shubh_enhi_banking'],
+  bn: ['roopa_bn_conversational', 'arnab_bn_conversation'], ta: ['aravind_ta_ads', 'vijay_ta_narration'], te: ['kavitha_te_conversation', 'tarun_te_narration'],
+  gu: ['pooja_gu_customer', 'bhavik_gu_conversation'], kn: ['chaitra_kn_conversation', 'chetan_kn_conversation'], mr: ['ishita_mr_conversational', 'nilesh_mr_conversation'],
+  pa: ['anand_pa_customer', 'harpreet_pa_narration'], ml: ['ritu_hi_customer', 'shubh_hi_customer'], od: ['ritu_hi_customer', 'shubh_hi_customer'],
+}
+/** Voices the visitor knows by name keep their own voice where the new model has one for that language. */
+const NAMED: Record<string, string> = {
+  'hi:aditya': 'aditya_hi_conversational', 'hi:rahul': 'rahul_hi_conversational', 'hi:amit': 'amit_hi_conversational', 'hi:kavya': 'kavya_hi_conversational',
+  'hi:simran': 'simran_hi_assistant', 'en:ritu': 'ritu_en_edtech', 'en:neha': 'neha_en_customer', 'en:dev': 'dev_en_conversational',
+}
+export const v4Speaker = (speaker: string, lang: string): string | undefined => NAMED[`${lang}:${speaker}`] ?? V4[lang]?.[SPEAKERS.female.includes(speaker) ? 0 : 1]
 export const speakerOk = (value: unknown): value is string => typeof value === 'string' && [...SPEAKERS.female, ...SPEAKERS.male].includes(value)
 export const toneOk = (value: unknown): value is keyof typeof TONES => typeof value === 'string' && value in TONES
 export const tongueOf = (code: unknown): string | null => {
@@ -155,11 +168,15 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
 
     async speak(text: string, lang: string, speaker = 'shubh', tone: keyof typeof TONES = 'friendly'): Promise<{ audio: Buffer; type: string } | Failure> {
       if (!keys.sarvam) return { error: 'unavailable' }
-      const result = await call('https://api.sarvam.ai/text-to-speech', {
+      const ask = (model: string, voice: string) => call('https://api.sarvam.ai/text-to-speech', {
         method: 'POST',
-        headers: { 'api-subscription-key': keys.sarvam, 'content-type': 'application/json' },
-        body: JSON.stringify({ text, language_code: `${lang}-IN`, model: 'bulbul:v3', speaker, pace: TONES[tone], output_audio_codec: 'mp3' }),
+        headers: { 'api-subscription-key': keys.sarvam!, 'content-type': 'application/json' },
+        body: JSON.stringify({ text, language_code: `${lang}-IN`, model, speaker: voice, pace: TONES[tone], output_audio_codec: 'mp3' }),
       })
+      const newer = v4Speaker(speaker, lang)
+      let result = newer ? await ask('bulbul:v4-flash', newer) : await ask('bulbul:v3', speaker)
+      // A refused request (a renamed voice, say) still gets spoken, by the older model. A timeout or a resting service is not asked twice.
+      if (newer && 'error' in result && result.error === 'failed') result = await ask('bulbul:v3', speaker)
       if ('error' in result) return result
       const [first] = Array.isArray(result.data.audios) ? result.data.audios : []
       return typeof first === 'string' && first ? { audio: Buffer.from(first, 'base64'), type: 'audio/mpeg' } : { error: 'failed' }
