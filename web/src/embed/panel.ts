@@ -297,6 +297,15 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       const box = node.getBoundingClientRect()
       if (box.bottom < 0 || box.top > innerHeight) node.scrollIntoView({ block: 'center', behavior: 'auto' })
     }, 900)
+    // On a short screen the card can still lie over the lit element: move the page so it sits just clear of the card.
+    setTimeout(() => {
+      if (ringed !== node || panel.hidden || view === 'max' || node.getRootNode() === root) return
+      const box = node.getBoundingClientRect()
+      const card = panel.getBoundingClientRect()
+      if (box.bottom + 8 <= card.top || box.top - 8 >= card.bottom) return
+      const cardOnTop = card.top + card.height / 2 < innerHeight / 2
+      scrollBy({ top: cardOnTop ? box.top - card.bottom - 16 : box.bottom - card.top + 16, behavior: 'auto' })
+    }, 1100)
     place()
     if (!following) follow()
   }

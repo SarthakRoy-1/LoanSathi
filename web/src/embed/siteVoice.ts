@@ -210,8 +210,12 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   // "Do it for me" means the form named, else the one on (or behind) the page the customer is looking at.
   if (offerAnswer(pack, text) === 'do') {
     if (best?.reply.kind === 'form') return { ...best.reply, mode: 'do' }
+    // A pop-up form ties with the button that opens it ("add payee"): asked to fill, the form is meant, not the page's own.
+    const popped = best?.reply.kind === 'light' ? options.filter((o) => o.reply.kind === 'form' && o.reply.form.opener && o.points).sort((a, b) => b.points - a.points)[0] : undefined
+    if (popped && popped.reply.kind === 'form' && popped.points >= best!.points * 0.8) return { ...popped.reply, mode: 'do' }
     // "Fill the loan form" on Home names only the page: its application is meant.
-    const mine = (best?.reply.kind === 'page' ? formFor(pack, best.reply.page.id) : undefined) ?? formFor(pack, here)
+    // Words that name a button are about that button, not about whatever form is on this page.
+    const mine = best?.reply.kind === 'light' ? undefined : (best?.reply.kind === 'page' ? formFor(pack, best.reply.page.id) : undefined) ?? formFor(pack, here)
     if (mine) return { kind: 'form', page: page(mine.page), form: mine, mode: 'do' }
   }
   // A button that only leads to a form ("Apply for a loan") loses to that form's own page when the words fit it as well: Sathi may open a page, not press.
