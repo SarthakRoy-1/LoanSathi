@@ -25,3 +25,20 @@ export function cue(on: boolean) {
     tone.stop(at + 0.09)
   })
 }
+
+/** A soft double tick while an answer is being worked out, so a wait does not sound like a dead line. */
+export function tick() {
+  if (!context || context.state !== 'running') return
+  ;[0, 0.13].forEach((after) => {
+    const at = context!.currentTime + after
+    const tone = context!.createOscillator()
+    const level = context!.createGain()
+    tone.frequency.setValueAtTime(660, at)
+    level.gain.setValueAtTime(0.0001, at)
+    level.gain.exponentialRampToValueAtTime(0.035, at + 0.01)
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 0.05)
+    tone.connect(level).connect(context!.destination)
+    tone.start(at)
+    tone.stop(at + 0.06)
+  })
+}

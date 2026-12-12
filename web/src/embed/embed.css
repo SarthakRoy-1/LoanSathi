@@ -3,7 +3,7 @@
 * { box-sizing: border-box; }
 :host, .fab, .panel, .ring {
   --sathi: rgb(17 20 24 / .94); --edge: rgb(255 255 255 / .09); --field: #1f242b; --text: #f4f6f8; --muted: #aab3be; --accent: #5eead4; --primary: #0f766e; --primary-hi: #14a395;
-  --listening: #4ade80; --speaking: #fb923c; --off: #ef4444; --highlight: #f59e0b; --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --listening: #4ade80; --speaking: #ef4444; --off: #ef4444; --highlight: #f59e0b; --ease-out: cubic-bezier(.2, .8, .2, 1);
   font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif; font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased;
 }
 button, input { font: inherit; }
@@ -44,7 +44,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .choices button:hover { background: rgb(94 234 212 / .12); border-color: var(--accent); }
 .choices button:active { transform: scale(.97); }
 .panel[data-state='listening'] .dot { background: var(--listening); box-shadow: 0 0 0 4px rgb(74 222 128 / .2); animation: pulse 1.2s ease-in-out infinite; }
-.panel[data-state='speaking'] .dot { background: var(--speaking); box-shadow: 0 0 0 4px rgb(251 146 60 / .2); }
+.panel[data-state='speaking'] .dot { background: var(--speaking); box-shadow: 0 0 0 4px rgb(239 68 68 / .2); }
 .panel[data-state='listening'] .status { color: var(--listening); }
 .panel[data-state='speaking'] .status { color: var(--speaking); }
 .languages { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
@@ -65,12 +65,12 @@ input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 
 form .round.mic { width: 48px; height: 48px; }
 .round:hover { background: #2b323a; }
 .round:active { transform: scale(.94); }
-/* The mic: red when off (or paused for a secret box), orange while Sathi speaks, green while the customer can speak. */
+/* The mic: red when off (or paused for a secret box), red while Sathi speaks too, green only while the customer can speak. */
 .mic, .mic:hover { background: var(--off); color: #fff; }
 .mic:hover { filter: brightness(1.1); }
 .mic[aria-pressed='true'] { background: var(--listening); color: #052e16; box-shadow: 0 0 0 5px rgb(74 222 128 / .22); }
 form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff; box-shadow: none; }
-.panel[data-state='speaking'] form .mic { background: var(--speaking); color: #431407; box-shadow: 0 0 0 5px rgb(251 146 60 / .22); }
+.panel[data-state='speaking'] form .mic { background: var(--speaking); color: #450a0a; box-shadow: 0 0 0 5px rgb(239 68 68 / .22); }
 .panel[data-state='listening'] form .mic { background: var(--listening); color: #052e16; box-shadow: 0 0 0 5px rgb(74 222 128 / .22); }
 
 /* The box around what Sathi points at; it takes no taps, so the page stays the customer's. */
@@ -138,9 +138,11 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 /* Minimised: only the round button stays, ringed in the colour of what Sathi is doing. */
 :host([data-view='min']) .fab { box-shadow: 0 0 0 3px var(--off), 0 0 0 8px rgb(239 68 68 / .25), 0 10px 28px rgb(0 0 0 / .35); }
 :host([data-view='min'][data-state='listening']) .fab { box-shadow: 0 0 0 3px var(--listening), 0 0 0 8px rgb(74 222 128 / .25), 0 10px 28px rgb(0 0 0 / .35); }
-:host([data-view='min'][data-state='speaking']) .fab { box-shadow: 0 0 0 3px var(--speaking), 0 0 0 8px rgb(251 146 60 / .25), 0 10px 28px rgb(0 0 0 / .35); }
+:host([data-view='min'][data-state='speaking']) .fab { box-shadow: 0 0 0 3px var(--speaking), 0 0 0 8px rgb(239 68 68 / .25), 0 10px 28px rgb(0 0 0 / .35); }
 /* Minimised, the button shows a wave in the mic's colour: it moves while Sathi listens or speaks and lies still when the mic is off. */
 .wave { display: none; }
+/* Working on the answer: the waiting wave breathes, so it does not look stuck. */
+:host([data-view='min'][data-busy]) .wave i { animation: wave 1.1s ease-in-out infinite alternate; }
 :host([data-view='min']) .fab { background: var(--sathi); }
 :host([data-view='min']) .fab .icon, :host([data-view='min']) .fab .label { display: none; }
 :host([data-view='min']) .wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; --wave: var(--off); }
@@ -178,9 +180,9 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 :host([data-tour]) .panel > .choices button:first-child { background: var(--primary); border-color: var(--primary); color: #fff; }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
 /* Working on what was said. */
-.panel[data-busy] .dot { background: var(--accent); box-shadow: 0 0 0 4px rgb(94 234 212 / .2); animation: pulse .9s ease-in-out infinite; }
-.panel[data-busy] .status { color: var(--accent); }
-.panel[data-busy] form .mic { background: var(--field); color: var(--text); }
+.panel[data-busy] .dot { background: var(--off); box-shadow: 0 0 0 4px rgb(239 68 68 / .2); animation: pulse .9s ease-in-out infinite; }
+.panel[data-busy] .status { color: var(--off); }
+.panel[data-busy] form .mic { background: var(--off); color: #450a0a; }
 /* The one thing to press: the rest of the page is dulled, still readable and still usable. */
 .ring.focus { box-shadow: 0 0 0 4px rgb(245 158 11 / .3), 0 0 24px rgb(245 158 11 / .5), 0 0 0 100vmax rgb(2 6 12 / .32); animation: focus-in .3s ease-out; }
 @keyframes focus-in { from { box-shadow: 0 0 0 14px rgb(245 158 11 / .45), 0 0 24px rgb(245 158 11 / .5), 0 0 0 100vmax rgb(2 6 12 / 0); } }

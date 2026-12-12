@@ -23,7 +23,7 @@ import { keepVoices, MAX_VOICES, nameFor, removeVoice, renameVoice, savedVoices,
 import type { Speaker } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
-import { cue, primeCue } from './cue.ts'
+import { cue, primeCue, tick } from './cue.ts'
 import { FORM, greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
@@ -443,6 +443,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     else if (next !== 'ready') announce(false)
     else if (!micOn) announce(false), untuck()
     delete panel.dataset.busy
+    host.removeAttribute('data-busy')
+    clearTimeout(working)
     status.textContent = statusOf(next)
     mic.setAttribute('aria-pressed', String(micOn))
     panel.dataset.state = next
@@ -450,9 +452,16 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     labelMic()
   }
   /** Shown at once while words are being turned into an answer, so nothing looks stuck; the next state replaces it. */
+  let working = 0
+  /** About 1.2 seconds is when people start to wonder and say it again: from then, a soft tick until the answer comes. */
   function think() {
     setState('ready')
     announce(false)
+    host.setAttribute('data-busy', '')
+    working = window.setTimeout(function still() {
+      if (settings.voice && prefs.speak) tick()
+      working = window.setTimeout(still, 1800)
+    }, 1200)
     panel.dataset.busy = ''
     status.textContent = WORDS.thinking[lang]
   }
