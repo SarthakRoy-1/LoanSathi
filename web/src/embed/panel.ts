@@ -423,9 +423,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
   /** Set while Sathi has minimised itself so the form can be seen. */
   let tucked = false
+  /** The customer opened the card, or is typing into it: leave it open for the rest of this form. */
+  let stayOpen = false
+  let typedLast = false
+  /** Out of the way of the form, so the lit box can be seen. Only for someone talking to Sathi: a typist needs the card. */
+  function tuck() {
+    if (tucked || stayOpen || typedLast || !micOn || !talks() || view === 'min' || !voices.box.hidden) return
+    tucked = true
+    setView('min')
+  }
   function untuck() {
     if (!tucked) return
-    tucked = false
+    tucked = stayOpen = false
     if (open && view === 'min') setView('card')
   }
   function setState(next: State) {
@@ -542,7 +551,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
           const again = el('button', { type: 'button', textContent: WORDS.tapToHearButton[lang] })
           again.onclick = () => (again.remove(), (note.textContent = ''), void play().catch(() => {}))
           choices.append(again)
-        } else note.textContent = WORDS[error instanceof Busy ? 'busyNow' : 'voiceDown'][lang]
+        } else {
+          // With no voice the words are all there is, so the card must be seen.
+          untuck()
+          note.textContent = WORDS[error instanceof Busy ? 'busyNow' : 'voiceDown'][lang]
+        }
         // The reply is on screen; the next one tries the same voice again.
         spoken = true
       }
@@ -565,6 +578,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** Says each step of a form turn in order, lighting its box, and listens after the last. A close or a new request stops it. */
   async function play({ steps, end }: Turn) {
     const mine = ++run
+    if (end === 'cancelled') untuck()
+    // Minimised for the whole of a form: each question, repeats, and the read-back. A finished form keeps the lit button in view.
+    if (!end && flow) tuck()
+    if (end) stayOpen = false
     if (end) {
       if (end === 'finished') pulse('ready')
       if (end === 'finished' && flow && flowForm) {
@@ -583,7 +600,6 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       return setState('ready')
     }
     // Reading the form back: the card gets out of the way so the lit boxes can be seen. It returns with the customer's answer.
-    if (micOn && view !== 'min' && steps[0]?.say === FORM.review[lang]) (tucked = true), setView('min')
     for (const [i, step] of steps.entries()) {
       light(step.light ? await waitFor(step.light, 500) : null, step.mine)
       await say(step.say, i === steps.length - 1)
@@ -780,6 +796,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       (text) => {
         if (mine !== turn) return
         answered = true
+        typedLast = false
         silences = 0
         void handle(text)
       },
@@ -843,7 +860,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   async function act(reply: SiteReply, arrived = false) {
     light(null)
     if (reply.kind === 'tour') return tour()
-    if (reply.kind === 'repeat') return slowNext = !!reply.slow, say(lastSaid || t('bvHint'))
+    // Repeating something that points at the page: the card gets out of its way.
+    if (reply.kind === 'repeat') return slowNext = !!reply.slow, ringed && tuck(), say(lastSaid || t('bvHint'))
     if (reply.kind !== 'say' && !('page' in reply)) return helper(reply)
     if (reply.kind === 'say') {
       // The bank's own wording in the customer's language, when it wrote one, is used instead of a translation.
@@ -884,15 +902,21 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   const spokenIn = (text: string): string | null => cloud?.heard ?? (/\p{Script=Devanagari}/u.test(text) ? 'hi' : /[A-Za-z]/.test(text) ? 'en' : null)
   /** A customer who switches language while speaking or typing is answered in it. Only Sathi's voice and text change, never the bank's page. */
   function adapt(code: string | null) {
+    // Halfway through a form a short answer (a name, an amount, "platinum", "yes") says nothing about the language wanted:
+    // speech services often hear it as English. Only a whole sentence, or asking for the language, changes it then.
+    if ((flow || offered) && lastWords < 4) return
     if (!code || code === tongue) return
     tongue = code
     lang = code === 'hi' ? 'hi' : 'en'
     relabel()
   }
 
+  let lastWords = 9
   async function handle(text: string) {
+    lastWords = text.trim().split(/\s+/).length
     stopTour()
-    untuck()
+    // In the middle of a form the card stays out of the way; any other request brings it back.
+    if (!flow) untuck()
     if (paused) {
       const from = paused
       paused = 0
@@ -940,7 +964,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       // A helper is never written into a box. "Go back" goes to the box before, or to the step before; "cancel" is the form's own.
       const aid = helperAsk(text)
       if (aid?.kind === 'repeat') return slowNext = true, play(flow.repeat())
-      if (aid?.kind === 'lang') return adapt(aid.code), play(flow.repeat())
+      // Asked for in so many words, however short.
+      if (aid?.kind === 'lang') return (lastWords = 9), adapt(aid.code), play(flow.repeat())
       if (aid?.kind === 'back') {
         const earlier = flow.back()
         if (earlier) return play(earlier)
@@ -1223,7 +1248,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   visual?.addEventListener('resize', aboveKeyboard)
   visual?.addEventListener('scroll', aboveKeyboard)
   root.addEventListener('focusout', () => setTimeout(aboveKeyboard))
-  fab.onclick = () => ((tucked = false), open && view === 'min' ? setView('card') : setOpen(true))
+  fab.onclick = () => ((stayOpen = tucked), (tucked = false), open && view === 'min' ? setView('card') : setOpen(true))
   close.onclick = () => setOpen(false)
   minimise.onclick = () => setView('min')
   resize.onclick = () => setView(view === 'max' ? 'card' : 'max')
@@ -1246,6 +1271,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     input.value = ''
     // Typed words carry no recording, so what the server last heard does not apply.
     if (cloud) cloud.heard = null
+    typedLast = true
     if (text) void handle(text)
   }
 
