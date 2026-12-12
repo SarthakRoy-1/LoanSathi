@@ -286,3 +286,5 @@ details.more[open] summary::before { content: '\2212'; }
   /* Messages come in at the top, clear of the save button at the bottom. */
   .toasts { top: 64px; bottom: auto; }
 }
+/* A narrow phone: the Copy button sits above the code, so the lines are not squeezed beside it. */
+@media (max-width: 420px) { .code:not(.inline) { flex-direction: column-reverse; align-items: stretch; } }
