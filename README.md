@@ -61,6 +61,8 @@ Tables are made on first use. Locally, `npm start` and `docker compose up` still
 - Per-minute rate limits are counted per server instance; only the daily cap is shared.
 - The older loan-form conversation (`session.ts`) is not used by `sathi.js`.
 
+**The journey pack stays current by itself.** When a bank page asks for its pack, Sathi reads `/journey.json` from the bank's registered address (at most every 5 minutes) and keeps it if it passes the same checks as an upload. So a bank that serves that file is the source of truth, and an upload that differs from it is replaced.
+
 How a bank connects is written for bank developers in `PartnerBrief.md`; what has been done is listed in `DONE.md`.
 
 ## Safety

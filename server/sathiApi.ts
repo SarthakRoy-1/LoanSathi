@@ -226,6 +226,7 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       else {
         const wait = site ? hit(`pack:${tokenKey}`, 30, 10) : 0
         if (wait) return tooMany(wait, cors())
+        if (site) await tenants.refreshPack(site.siteId)
         const pack = site && (await tenants.pack(site.siteId))
         if (!pack) await denied()
         else send(200, { pack, settings: effective((await tenants.settings(site!.siteId))!) }, cors())

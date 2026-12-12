@@ -48,7 +48,12 @@ export function cleanOrigin(value: unknown): string | null {
   return url.origin === value.replace(/\/$/, '') ? url.origin : null
 }
 
-export function openTenants(db: Db, now: () => number = Date.now) {
+/** How often a bank's own site is asked for its journey pack. */
+export const REFRESH_PACK_MS = 5 * 60_000
+
+/** `site` reads a bank's own files; without it (tests) a pack only ever changes by upload. */
+export function openTenants(db: Db, now: () => number = Date.now, site?: typeof fetch) {
+  const asked = new Map<number, number>()
   // The master secret is made on first use and stays in the database, so every server instance shares it.
   let masterOnce: Promise<string> | undefined
   const master = () => (masterOnce ??= (async () => {
@@ -184,6 +189,30 @@ export function openTenants(db: Db, now: () => number = Date.now) {
       }
       if (!errors.length) await db.run('UPDATE banks SET pack = ? WHERE id = ?', [JSON.stringify(pack), id]), forget()
       return errors
+    },
+
+    /**
+     * Takes the bank's current pack from its own registered address (/journey.json), so a change to the bank needs no upload.
+     * The same checks apply as to an upload; anything wrong, or out of reach, keeps the pack already held.
+     */
+    async refreshPack(id: number): Promise<void> {
+      if (!site || now() - (asked.get(id) ?? -Infinity) < REFRESH_PACK_MS) return
+      asked.set(id, now())
+      try {
+        const bank = await row(id)
+        if (!bank) return
+        const answer = await site(`${bank.origin}/journey.json`, { redirect: 'error', signal: AbortSignal.timeout(4000) })
+        if (!answer.ok || Number(answer.headers.get('content-length') ?? 0) > MAX_PACK) return
+        const fresh = await answer.text()
+        const held = await db.get<{ pack: string | null }>('SELECT pack FROM banks WHERE id = ?', [id])
+        const parsed = JSON.parse(fresh) as Pack
+        // A file with no site section cannot replace one that has it: Sathi would be left with nothing to work from.
+        if (!parsed.site || JSON.stringify(parsed) === held?.pack) return
+        const errors = await this.setPack(id, fresh)
+        if (errors.length) console.warn(`Bank ${id}: its journey.json was not taken (${errors.slice(0, 3).join('; ')})`)
+      } catch {
+        console.warn(`Bank ${id}: its journey.json could not be read`)
+      }
     },
 
     pack: (id: number): Promise<Pack | null> => kept(`pack:${id}`, async () => {
