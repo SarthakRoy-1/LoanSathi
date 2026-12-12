@@ -53,7 +53,7 @@ export function choices(pack: Pack): { id: string; what: string }[] {
   const on = (id: string) => ` on the page "${site.pages.find((p) => p.id === id)?.title.en ?? id}" (${id})`
   return [
     ...site.pages.map((p) => ({ id: `page:${p.id}`, what: `open the page "${both(p.title)}"` })),
-    ...(site.forms ?? []).map((f) => ({ id: `form:${f.id}`, what: `the customer wants to apply for, start or fill in "${f.label ? both(f.label) : f.id}" (for example "I want a loan"); the customer presses submit` })),
+    ...(site.forms ?? []).map((f) => ({ id: `form:${f.id}`, what: f.opener ? `the customer asks to have the pop-up form "${f.label ? both(f.label) : f.id}" filled in (only when they say fill, or name no button)` : `the customer wants to apply for, start or fill in "${f.label ? both(f.label) : f.id}" (for example "I want a loan"); the customer presses submit` })),
     ...site.readables.map((r) => ({ id: `read:${r.selector}`, what: `read out the figure "${both(r.label)}"${on(r.page)}` })),
     ...(site.buttons ?? []).map((b) => ({ id: `light:${b.selector}`, what: `point at the button "${both(b.label)}"${on(b.page)} (the customer presses it)` })),
     ...(site.faq ?? []).map((q) => ({ id: `faq:${q.id}`, what: `answer the question "${both(q.question)}"` })),

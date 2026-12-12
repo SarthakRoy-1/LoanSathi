@@ -78,6 +78,7 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
   position: fixed; z-index: 2147482999; pointer-events: none; border: 3px solid var(--highlight); border-radius: 10px;
   box-shadow: 0 0 0 4px rgb(245 158 11 / .3), 0 0 24px rgb(245 158 11 / .5);
 }
+.ring { transition: opacity .18s linear; }
 .ring[data-label]:not([data-label=''])::after {
   content: attr(data-label); position: absolute; left: 0; top: 100%; margin-top: 8px; padding: 4px 10px; border-radius: 8px;
   background: var(--highlight); color: #1c1100; font-size: .85rem; font-weight: 700; white-space: nowrap;

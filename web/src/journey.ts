@@ -115,7 +115,9 @@ export interface SiteField {
   options?: { value: string; label: Text; phrases?: Phrases }[]
 }
 /** A form on one of the pack's pages. Sathi fills its boxes and lights `submit`; it never presses it. */
-export interface SiteForm { id: string; page: string; label?: Text; phrases?: Phrases; fields: SiteField[]; submit: string }
+export interface SiteForm { id: string; page: string; label?: Text; phrases?: Phrases; fields: SiteField[]; submit: string
+  /** For a form in a pop-up: the button on the page that opens it. The customer presses it; Sathi only lights it. */
+  opener?: string }
 
 /** Names that mean a secret, a consent or a signature. A pack may not list such a box as fillable, whatever its type. */
 const SECRET_NAME = /(?:^|[-_.])(?:password|passwd|pwd|pass|otp|pin|cvv|cvc|aadhaar|aadhar|pan|consent|esign|mandate|secret|token|card[-_]?number)(?:[-_.]|$)|password|otp/i
@@ -271,6 +273,7 @@ function validateForms(pack: Pack, errors: string[], text: (value: Text | undefi
     if (form.label) text(form.label, `${where}.label`)
     if (form.phrases) phrases(form.phrases, where)
     if (!isSiteSelector(form.submit)) errors.push(`${where}.submit: use "#id"`)
+    if (form.opener !== undefined && !isSiteSelector(form.opener)) errors.push(`${where}.opener: use "#id"`)
     if (!Array.isArray(form.fields) || !form.fields.length || form.fields.length > 20) { errors.push(`${where}.fields: give 1 to 20 boxes`); continue }
     const seen = new Set<string>()
     for (const [i, box] of form.fields.entries()) {

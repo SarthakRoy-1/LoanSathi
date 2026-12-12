@@ -25,7 +25,9 @@ export type SiteReply =
 /** The form behind a page: the one on it, else the application it leads to ("loans" has "apply-loan"). */
 export const formFor = (pack: Pack, page?: string) => {
   const forms = pack.site?.forms ?? []
-  return page ? forms.find((f) => f.page === page) ?? forms.find((f) => f.page === `apply-${page.replace(/s$/, '')}`) : undefined
+  // A pop-up form is not on the page until the customer opens it, so arriving on a page never offers it.
+  const here = forms.filter((f) => !f.opener)
+  return page ? here.find((f) => f.page === page) ?? here.find((f) => f.page === `apply-${page.replace(/s$/, '')}`) : undefined
 }
 
 // "Fill it for me" and "guide me" in the usual English, Hindi and Hinglish ways, on top of the pack's own commands.
@@ -198,7 +200,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   const options: { points: number; rank: number; reply: SiteReply }[] = [
     ...(site.buttons ?? []).map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 2 : 3, reply: { kind: 'light', page: page(item.page), item } as SiteReply })),
     ...site.readables.map((item) => ({ points: score(said, named(item.label, item.phrases)), rank: figure ? 3 : 2, reply: { kind: 'read', page: page(item.page), item } as SiteReply })),
-    ...forms.filter((f) => f.label || f.phrases).map((form) => ({ points: score(said, named(form.label ?? page(form.page).title, form.phrases)), rank: 4, reply: { kind: 'form', page: page(form.page), form } as SiteReply })),
+    ...forms.filter((f) => f.label || f.phrases).map((form) => ({ points: score(said, named(form.label ?? page(form.page).title, form.phrases)), rank: form.opener ? 0 : 4, reply: { kind: 'form', page: page(form.page), form } as SiteReply })),
     ...(site.faq ?? []).map((q) => ({ points: score(said, named(q.question, q.phrases)), rank: 5, reply: { kind: 'say', say: q.answer[lang], native: q.answers } as SiteReply })),
     ...site.pages.map((p) => ({ points: score(said, named(p.title, p.phrases)), rank: 1, reply: { kind: 'page', page: p } as SiteReply })),
   ]
@@ -214,7 +216,7 @@ export function siteAsk(pack: Pack, lang: Lang, text: string, helpline: string, 
   }
   // A button that only leads to a form ("Apply for a loan") loses to that form's own page when the words fit it as well: Sathi may open a page, not press.
   if (best?.reply.kind === 'light') {
-    const opens = options.find((o) => o.reply.kind === 'page' && o.points >= best.points && forms.some((f) => f.page === (o.reply as { page: SitePage }).page.id))
+    const opens = options.find((o) => o.reply.kind === 'page' && o.points >= best.points && forms.some((f) => !f.opener && f.page === (o.reply as { page: SitePage }).page.id))
     if (opens) return opens.reply
   }
   return nearest(pack, best?.reply ?? null, here)

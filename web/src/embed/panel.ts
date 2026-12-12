@@ -151,6 +151,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
   let asking = 0
   let askedToFill = false
+  /** When the customer last asked to have something filled: a pop-up opened soon after is filled without asking again. */
+  let fillAskedAt = -Infinity
   /** What was talked about last, as one of the pack's own ids, so "and the current one?" or "open it" still means something. */
   let topic = ''
   // The server's listening needs a recorder; browser speech needs the browser's recogniser.
@@ -222,11 +224,24 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (low && !high) host.setAttribute('data-top', '')
     else if (high && !low) host.removeAttribute('data-top')
   }
-  const underBar = (node: HTMLElement, box: DOMRect) => {
-    let top = document.elementFromPoint?.(box.left + box.width / 2, box.top + box.height / 2) ?? null
-    if (!top || top === host || node.contains(top) || top.contains(node)) return false
-    for (; top && top !== document.body; top = top.parentElement) if (/fixed|sticky/.test(getComputedStyle(top).position)) return true
+  /** True when the point is covered by the bank's own fixed or sticky bar, not by the element or its own wrappers. */
+  const barAt = (node: HTMLElement, x: number, y: number) => {
+    // Sathi's own card may be over the point too: look past it to the bank's page.
+    let top: Element | null = document.elementsFromPoint?.(x, y).find((found) => found !== host) ?? null
+    if (!top || node.contains(top) || top.contains(node)) return false
+    // A pop-up is fixed too: what also holds the element is not a bar over it.
+    for (; top && top !== document.body; top = top.parentElement) if (!top.contains(node) && /fixed|sticky/.test(getComputedStyle(top).position)) return true
     return false
+  }
+  /** How many pixels of the box are behind a bar, from its top edge and from its bottom edge. */
+  const behind = (node: HTMLElement, box: DOMRect) => {
+    const x = box.left + box.width / 2
+    const height = box.height + 12
+    let top = 0
+    while (top < height && barAt(node, x, box.top - 6 + top)) top += 4
+    let bottom = 0
+    while (top + bottom < height && barAt(node, x, box.bottom + 6 - bottom)) bottom += 4
+    return { top: Math.min(top, height), bottom: Math.min(bottom, height), height }
   }
   const place = () => {
     if (!ringed || ring.hidden) return
@@ -249,8 +264,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     const at = ring.getBoundingClientRect()
     ring.style.left = `${(parseFloat(ring.style.left) || 0) + box.left - 6 - at.left}px`
     ring.style.top = `${(parseFloat(ring.style.top) || 0) + box.top - 6 - at.top}px`
-    // Scrolled under the bank's fixed header or bar: the box must not float over it.
-    ring.style.visibility = !own && underBar(ringed, box) ? 'hidden' : ''
+    // Sliding under the bank's header or bottom bar: the covered part is cut off and the rest fades, rather than floating over it.
+    const hid = own ? { top: 0, bottom: 0, height: 1 } : behind(ringed, box)
+    ring.style.clipPath = hid.top || hid.bottom ? `inset(${hid.top || -100}px -100vmax ${hid.bottom || -100}px -100vmax)` : ''
+    ring.style.opacity = String(Math.max(0, 1 - (hid.top + hid.bottom) / hid.height).toFixed(2))
   }
   addEventListener('scroll', place, true)
   addEventListener('resize', () => (setLift(), place()))
@@ -579,8 +596,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     offered = chain = null
     clearChoices()
     const where = site.pages.find((p) => p.id === form.page)
-    if (!where || openPage(where.path, () => remember(`form:${form.id}`)) === 'refused') return say(t('siteMissing'))
+    // A pop-up already on screen is filled where it is; opening its page again would close it.
+    const showing = Boolean(form.opener && inPopup(form))
+    if (!where || (!showing && openPage(where.path, () => remember(`form:${form.id}`)) === 'refused')) return say(t('siteMissing'))
     seenPage = currentPage(site.pages) ?? seenPage
+    if (form.opener && !showing) {
+      // The pop-up is the customer's to open: light its button and carry on when it appears.
+      const button = await waitFor(form.opener)
+      if (!button) return say(t('siteMissing'))
+      awaited = { form, mode }
+      light(button, true)
+      return say(`${readText(button)}. ${t('bvYourPress')}`)
+    }
     const first = await waitFor(form.fields[0].selector)
     if (!first) return say(t('siteMissing'))
     flow?.cancel()
@@ -588,6 +615,29 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     flow = startForm(pack, form, () => lang, (selector) => (isSiteSelector(selector) ? (document.getElementById(selector.slice(1)) as Box | null) : null), mode)
     await play(flow.begin())
   }
+
+  /** The first box of this pop-up form, when the pop-up is on screen. */
+  function inPopup(form: SiteForm): HTMLElement | null {
+    const box = document.querySelector<HTMLElement>(form.fields[0].selector)
+    return box?.closest('[role=dialog], dialog') && box.getClientRects().length ? box : null
+  }
+  /** A pop-up form the customer asked for and has yet to open; and the one already handled, so it is offered once. */
+  let awaited: { form: SiteForm; mode: Mode } | null = null
+  let met: HTMLElement | null = null
+  const popupForm = () => (site.forms ?? []).find((f) => f.opener && inPopup(f))
+  setInterval(() => {
+    if (flow && flowForm?.opener && !inPopup(flowForm)) (flow = null), run++, light(null)
+    if (!open || flow || paused || state === 'paused') return
+    const form = popupForm()
+    const box = form ? inPopup(form) : null
+    if (!form || !box || box === met) return
+    met = box
+    const wanted = awaited?.form.id === form.id ? awaited.mode : Date.now() - fillAskedAt < 60_000 ? 'do' : null
+    fillAskedAt = -Infinity
+    awaited = null
+    light(null)
+    void (wanted ? begin(form, wanted) : offer(form))
+  }, 400)
 
   /** "Shall I guide you, or fill it for you?", with the two answers as buttons; spoken and typed answers work too. */
   async function offer(form: SiteForm, lead = '', elsewhere = false) {
@@ -604,7 +654,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** The customer moved to another page themselves (Continue, Back, a card they tapped): carry on there. Nothing is restored or pressed. */
   function moved(page: string) {
     const left = flow && flowForm ? { page: flowForm.page, mode: flow.mode() } : chain
-    const next = site.forms?.find((f) => f.page === page)
+    const next = site.forms?.find((f) => f.page === page && !f.opener)
     if (flow && flowForm?.page !== page) (flow = null), run++, light(null)
     // The steps of one application share their start: apply-loan, apply-loan-income, ...
     const journey = (id: string) => /^apply-[a-z]+/.exec(id)?.[0]
@@ -637,7 +687,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     light(null)
     setTimeout(() => {
       // Something else already answered (the next step of a form, a new page's offer), or a secret box has the cursor.
-      if (!open || flow || state === 'paused' || secretPadShowing() || utterances !== spokenSoFar) return
+      if (!open || flow || state === 'paused' || secretPadShowing() || utterances !== spokenSoFar || popupForm()) return
       // A pop-up the press opened comes first: its empty box, or its button.
       const inside = dialogNext(site.protect)
       if (inside) return void pointIn(inside)
@@ -894,6 +944,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     // "Fill the loan form for me", however it was understood, needs no second question.
     if (reply?.kind === 'form' && offerAnswer(pack, text) === 'do') reply = { ...reply, mode: 'do' }
     askedToFill = offerAnswer(pack, text) === 'do'
+    if (askedToFill) fillAskedAt = Date.now()
     // Digits are hidden when a secret was named, in case someone read out an OTP.
     void warmLabels()
     const said = reply?.kind === 'say' && reply.secret ? text.replace(/\p{N}/gu, '•') : text
@@ -980,6 +1031,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     tapped = false
     seenPage = currentPage(site.pages) ?? seenPage
     voices.close()
+    awaited = met = null
     tucked = false
     paused = 0
     // A walkthrough left by closing keeps its place; its waiting timer must not carry it on behind a closed card.
