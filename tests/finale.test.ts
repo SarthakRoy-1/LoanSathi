@@ -104,6 +104,8 @@ describe('only the answer goes in the box', () => {
     expect(said('নাম রবি', 'রবি')).toEqual({ kind: 'other' })
     expect(checkField('not json', 'x')).toEqual({ kind: 'other' })
     expect(said('what is this box', '', 'question')).toEqual({ kind: 'question' })
+    expect(said('to pay through UPI', '', 'request')).toEqual({ kind: 'request' })
+    expect(checkField(JSON.stringify({ kind: 'answer' }), 'to my mom', false)).toEqual({ kind: 'answer' })
   })
 })
 
@@ -113,7 +115,7 @@ describe('asking the model what a sentence puts in a box', () => {
   it('reads the answer for a box of words the pack lists, and no other', async () => {
     const keyed = openKeyed({ openrouter: 'test' }, model)
     expect(await keyed.field(pack, 'নাম দেবাঙ্গন গাঙ্গুলি', 'f', '#name')).toEqual({ kind: 'answer', value: 'Debangan Ganguli' })
-    expect(await keyed.field(pack, 'x', 'f', '#amt')).toEqual({ error: 'failed' })
+    expect(await keyed.field(pack, 'x', 'f', '#none')).toEqual({ error: 'failed' })
     expect(await keyed.field(pack, 'x', 'f', '#password')).toEqual({ error: 'failed' })
   })
 })

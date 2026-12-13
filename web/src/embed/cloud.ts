@@ -56,9 +56,11 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
     async tts(text: string, lang: string, voice?: Voice, personal = false): Promise<Blob> {
       return (await call('tts', json({ text, lang, ...voice, ...(personal && { personal }) }))).blob()
     },
-    async field(utterance: string, lang: string, page: string, form: string, selector: string): Promise<{ kind: 'answer' | 'question' | 'other'; value?: string }> {
+    async field(utterance: string, lang: string, page: string, form: string, selector: string): Promise<{ kind: 'answer' | 'question' | 'request' | 'other'; value?: string }> {
       const got = (await (await call('understand', json({ utterance, lang, page, field: { form, selector } }))).json()) as { kind?: unknown; value?: unknown }
       if (got.kind === 'question') return { kind: 'question' }
+      if (got.kind === 'request') return { kind: 'request' }
+      if (got.kind === 'answer' && got.value === undefined) return { kind: 'answer' }
       return got.kind === 'answer' && typeof got.value === 'string' ? { kind: 'answer', value: got.value } : { kind: 'other' }
     },
     async answer(utterance: string, lang: string, previous = ''): Promise<string | null> {

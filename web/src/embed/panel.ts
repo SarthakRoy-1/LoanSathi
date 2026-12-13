@@ -1039,31 +1039,35 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         await act(other)
         return true
       }
-      if (!flow.textBox() && !flow.isCommand(text) && !flow.takes(text) && !isSecret(pack, text) && text.trim().split(/\s+/).length >= 2 && (await elsewhere())) return
-      if (!flow) return
-      // In a language whose question words are not listed here: words that fit no choice or number may be a question too.
-      const unfit = cloudMind() && !flow.textBox() && !flow.isCommand(text) && !flow.takes(text) && text.trim().split(/\s+/).length >= 3
-      const aside = unfit || ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
-      if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
-      // A box of words takes only the answer: "the name will be Debangan" puts in the name. With AI on, the model reads the meaning
-      // in any language; without it, or when it cannot say, the words are written in English letters as before.
-      let typed = text
+      const many = text.trim().split(/\s+/).length
       const foreignWords = SCRIPTS.some(([, letters]) => letters.test(text))
-      if (cloud && flow.textBox() && /\p{L}/u.test(text) && !flow.isCommand(text) && !isSecret(pack, text)) {
-        const waiting = flow
-        const box = flow.asked()
-        const got = box && cloudMind() && (foreignWords || text.trim().split(/\s+/).length >= 3) && flowForm
-          ? await cloud.field(text, tongue, currentPage(site.pages) ?? '', flowForm.id, box).catch(() => null) : null
+      const waiting = flow
+      // With AI on, the model says what the words mean for the box just asked: an answer, a question, or a new request.
+      // A short plain answer ("Mom", "500") is taken at once.
+      const box = flow.asked()
+      const got = cloud && cloudMind() && box && flowForm && /\p{L}/u.test(text) && !flow.isCommand(text) && !isSecret(pack, text) && (foreignWords || many >= 3 || !flow.takes(text))
+        ? await cloud.field(text, tongue, currentPage(site.pages) ?? '', flowForm.id, box).catch(() => null) : null
+      if (flow !== waiting) return
+      // Something new ("to pay through UPI"): leave the form and go there. Without the model, only words no box can take are checked.
+      if ((got ? got.kind === 'request' || got.kind === 'other' : !flow.textBox() && !flow.isCommand(text) && !flow.takes(text) && !isSecret(pack, text) && many >= 2) && (await elsewhere())) return
+      if (flow !== waiting) return
+      if (got?.kind === 'question') {
+        const answer = await sideAnswer(text)
         if (flow !== waiting) return
-        if (got?.kind === 'question') {
-          const answer = await sideAnswer(text)
-          if (flow !== waiting) return
-          return play({ steps: [{ say: answer ?? helplineLine(t('helpline'), helplineOf(lang)) }, ...flow.repeat().steps] })
-        }
-        if (got?.kind === 'other' && (await elsewhere())) return
+        return play({ steps: [{ say: answer ?? helplineLine(t('helpline'), helplineOf(lang)) }, ...flow.repeat().steps] })
+      }
+      // Without the model's word for it: a question or a long ramble is answered if the bank has an answer, then the box is asked again.
+      if (!got && (ASIDE.test(text.trim()) || many >= 9)) {
+        const aside = await sideAnswer(text)
         if (flow !== waiting) return
-        if (got?.kind === 'answer') typed = got.value!
-        else if (got?.kind !== 'other' && foreignWords) {
+        if (aside) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
+      }
+      // A box of words takes only the answer: "the name will be Debangan" puts in the name. Without the model's reading,
+      // words in another script are written in English letters.
+      let typed = text
+      if (flow.textBox()) {
+        if (got?.kind === 'answer' && got.value) typed = got.value
+        else if (got?.kind !== 'other' && foreignWords && cloud && !flow.isCommand(text) && !isSecret(pack, text)) {
           const latin = await cloud.translate(text, 'en').catch(() => null)
           if (flow !== waiting) return
           if (latin) typed = latin

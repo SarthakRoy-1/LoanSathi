@@ -368,8 +368,8 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     pick,
     /** True while the box being asked takes words (an address, a name). */
     textBox: () => phase === 'questions' && (again ?? boxes[at])?.type === 'text',
-    /** The box of words being asked for, when its answer is Sathi's to fill. */
-    asked: () => (mode === 'do' && phase === 'questions' && (again ?? boxes[at])?.type === 'text' ? (again ?? boxes[at])!.selector : null),
+    /** The box being asked for, if one is. */
+    asked: () => (phase === 'questions' ? (again ?? boxes[at])?.selector ?? null : null),
     /** True when the words can be taken for the box being asked (or nothing is being asked), so they need no other reading. */
     takes: (text: string) => phase !== 'questions' || Boolean(understand(again ?? boxes[at], text)),
     /** True for words that steer the form (skip, none, all fine, cancel): never an answer to write. */
