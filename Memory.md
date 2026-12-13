@@ -244,3 +244,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-13: Admin has a 'Source of truth' tab per bank (text, up to 20,000 letters); answers come from it first, then the pack. Starter texts in bank-facts/ (not committed). Committed, not pushed.
 - 2026-12-13: every question for information goes to the answerer (listed FAQ questions are only facts now, and the fallback when the service fails); it reads intent, keeps the last exchange for follow-ups and may ask which thing was meant. Tried with the real model on 22 questions (hi, bn, ta, mr, en); committed, not pushed.
 - 2026-12-13: edge cases run on the real model with the live Zorona pack; fixed: what is needed to apply, and calculations (says which page shows the figure). Live UI test waits for the owner to sign in. Committed, not pushed.
+- 2026-12-13: chat messages show date and time; pressing expand works while something is lit. Committed, not pushed.

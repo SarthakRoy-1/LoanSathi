@@ -216,11 +216,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   root.append(ring, panel, fab, arrow)
   if (settings.buttonDrag) makeDraggable(host, fab)
 
+  /** What was lit when the customer opened the tall panel: their press wins over moving out of its way. */
+  let expandedOver: Element | null = null
   /** The card sits at the bottom; when the lit element would be behind it, the card moves to the top, and back when it would be behind it there. */
   const keepClear = (box: DOMRect) => {
     if (panel.hidden || host.hasAttribute('data-placed')) return
     // The tall panel stays on the right; if the lit element would sit behind it, it goes back to the small card so the customer can see what is lit.
-    if (view === 'max') return void (box.right > innerWidth - panel.offsetWidth - 8 && setView('card'))
+    if (view === 'max') return void (ringed !== expandedOver && box.right > innerWidth - panel.offsetWidth - 8 && setView('card'))
     const height = Math.min(panel.offsetHeight, innerHeight * 0.8)
     const lift = parseFloat(host.style.getPropertyValue('--lift')) || 0
     const hits = (top: number, bottom: number) => box.bottom > top - 8 && box.top < bottom + 8
@@ -328,17 +330,19 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
 
   /** The whole conversation, shown in the tall panel. Made with textContent only, kept in memory, and cleared when the card is closed. */
   const kept = chatHistory(who?.key ?? '', (text) => isSecret(pack, text))
-  function show(who: 'me' | 'sathi', text: string) {
-    log.append(el('p', { className: `msg ${who}`, textContent: text }))
+  function show(who: 'me' | 'sathi', text: string, at?: number) {
+    const message = el('p', { className: `msg ${who}`, textContent: text })
+    if (at) message.append(el('time', { dateTime: new Date(at).toISOString(), textContent: new Date(at).toLocaleString(`${lang}-IN`, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) }))
+    log.append(message)
     while (log.childElementCount > 60) log.firstElementChild!.remove()
     log.scrollTop = log.scrollHeight
   }
   function addLog(who: 'me' | 'sathi', text: string) {
     if (!text) return
-    show(who, text)
+    show(who, text, Date.now())
     kept.add(who, text)
   }
-  for (const [from, text] of kept.lines()) show(from, text)
+  for (const [from, text, at] of kept.lines()) show(from, text, at)
   // Voice recognition: only for a signed-in customer, and only with the keyed voice, which already records each request.
   const voiceBase = who?.voiceBase
   // Whenever the server listens there is a recording to judge, even while the server's voice is resting.
@@ -1362,7 +1366,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   fab.onclick = () => ((stayOpen = tucked), (tucked = false), open && view === 'min' ? setView('card') : setOpen(true))
   close.onclick = () => setOpen(false)
   minimise.onclick = () => setView('min')
-  resize.onclick = () => setView(view === 'max' ? 'card' : 'max')
+  resize.onclick = () => ((expandedOver = ringed), setView(view === 'max' ? 'card' : 'max'))
   panel.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false))
   mic.onclick = () => {
     stopTour()

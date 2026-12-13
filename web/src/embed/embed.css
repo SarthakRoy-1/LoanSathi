@@ -111,6 +111,7 @@ form .mic, form .mic[aria-pressed='true'] { background: var(--off); color: #fff;
 /* The conversation, shown only in the tall panel. */
 .log { display: none; }
 .msg { margin: 0; padding: 10px 14px; border-radius: 18px; max-width: 86%; font-size: .975rem; line-height: 1.5; overflow-wrap: anywhere; }
+.msg time { display: block; margin-top: 4px; font-size: .75rem; opacity: .8; }
 .msg.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 6px; }
 .msg.sathi { align-self: flex-start; background: var(--field); border: 1px solid var(--edge); border-bottom-left-radius: 6px; }
 
