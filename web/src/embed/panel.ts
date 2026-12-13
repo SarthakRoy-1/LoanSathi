@@ -1074,7 +1074,14 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     misses = reply ? 0 : misses + 1
     // The helpline is always on screen for something Sathi does not know; it is not read out each time.
     if (!reply) note.textContent = helplineLine(t('helpline'), helplineOf(lang))
-    await act(reply ?? { kind: 'say', say: (misses > 1 ? WORDS.missAgain : WORDS.miss)[lang] })
+    // Heard wrong twice running: the typing box is opened and ready. The mic stays usable.
+    const toType = !reply && misses > 1 && !typedLast
+    if (toType) {
+      stayOpen = true
+      if (open && view === 'min') setView('card')
+      input.focus()
+    }
+    await act(reply ?? { kind: 'say', say: toType ? `${WORDS.missAgain[lang]} ${WORDS.typeIt[lang]}` : (misses > 1 ? WORDS.missAgain : WORDS.miss)[lang] })
   }
 
   const clearChoices = () => choices.replaceChildren()

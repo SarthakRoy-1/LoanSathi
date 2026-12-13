@@ -33,6 +33,7 @@ export const WORDS = {
   },
   notTranslated: { hi: 'अभी इसका अनुवाद नहीं हो पाया, इसलिए जवाब अंग्रेज़ी में है।', en: "I couldn't translate that just now, so here it is in English." },
   miss: { hi: 'माफ़ कीजिए {name}, मैं ठीक से समझ नहीं पाई। अपने शब्दों में एक बार फिर बताइए, या नीचे से चुनिए।', en: 'Sorry {name}, I did not quite get that. Tell me once more in your own words, or pick one of these.' },
+  typeIt: { hi: 'आप चाहें तो नीचे वाले box में type भी कर सकते हैं।', en: 'You can also type it in the box below.' },
   missAgain: { hi: 'कोई बात नहीं {name}, यह मुझसे नहीं हो पा रहा। नीचे से चुनिए, या हेल्पलाइन से बात कीजिए।', en: 'No worries {name}, I still cannot work that one out. Pick one of these, or the helpline can help you.' },
   tourNext: { hi: 'आगे', en: 'Next' },
   noForm: { hi: 'यह फ़ॉर्म मैं नहीं भर सकती। इसे आप खुद भरिए; किसी बटन के लिए पूछिए तो दिखा दूँगी।', en: 'I cannot fill this one for you. Please fill it in yourself; ask me for any button and I will point to it.' },
