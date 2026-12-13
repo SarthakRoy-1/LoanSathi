@@ -14,7 +14,7 @@ import { FORM, GUIDE } from './strings.ts'
 
 /** What Sathi should say next, and which element to light while saying it. `mine` marks a button only the customer presses. */
 export interface Step { say: string; light?: string; mine?: boolean }
-export interface Turn { steps: Step[]; end?: 'finished' | 'cancelled' }
+export interface Turn { steps: Step[]; end?: 'finished' | 'cancelled'; review?: true }
 /** "do": Sathi fills what the customer says. "guide": the customer fills every box; Sathi lights and names them one at a time. */
 export type Mode = 'do' | 'guide'
 const said_ = (text: string) => text.toLowerCase().replace(/[.,!?।'’]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -41,7 +41,7 @@ const FILLER = new Set(['to', 'of', 'the', 'a', 'an', 'my', 'and', 'or', 'only',
 
 const MOST = 1e10
 // "My name is", "it is", "the purpose is", "call me", "for" in front of a spoken answer; and in Hindi "मेरा नाम" in front of it.
-const LEAD = /^(?:(?:my|the|its?|this|that)\s+(?:[a-z]+\s+){0,2}?(?:is|are)\s+|it's\s+|i\s+am\s+|i'm\s+|call me\s+|for\s+|(?:मेरा|मेरी|इसका|इसकी)\s+\S+\s+|(?:नाम|मकसद)\s+)/iu
+const LEAD = /^(?:(?:(?:the|my|his|her)\s+)?name\s+(?:will|would|should|shall)\s+be\s+|(?:naam|nam)(?:ta|ti)?\s+(?:hobe|hoga|rahega|likho|likhiye)\s+|(?:নামটা|নামটি|নাম)\s+(?:হবে|হল|হলো|লিখুন|লেখো)\s+|(?:नाम)\s+(?:होगा|रहेगा|लिखो|लिखिए)\s+|(?:put|write|enter)\s+|(?:my|the|its?|this|that)\s+(?:[a-z]+\s+){0,2}?(?:is|are)\s+|it's\s+|i\s+am\s+|i'm\s+|call me\s+|for\s+|(?:मेरा|मेरी|इसका|इसकी)\s+\S+\s+|(?:नाम|मकसद)\s+)/iu
 /** A box's name in the middle of an English sentence: "Loan type" reads as "loan type", "PIN code" and "EMI" stay as they are. */
 export const midSentence = (name: string) => name.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase())
 // Asking to return to an earlier box. "Previous" means the one just before; a change word needs the box's name.
@@ -140,6 +140,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
       return [{ field, value: readAs(field, value) }]
     })
     return {
+      review: true,
       steps: [
         { say: said(FORM.review) },
         ...filled.map(({ field, value }) => ({ say: said(FORM.item, { label: field.label[lang()], value }), light: field.selector })),
@@ -367,6 +368,10 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     pick,
     /** True while the box being asked takes words (an address, a name). */
     textBox: () => phase === 'questions' && (again ?? boxes[at])?.type === 'text',
+    /** The box of words being asked for, when its answer is Sathi's to fill. */
+    asked: () => (mode === 'do' && phase === 'questions' && (again ?? boxes[at])?.type === 'text' ? (again ?? boxes[at])!.selector : null),
+    /** True for words that steer the form (skip, none, all fine, cancel): never an answer to write. */
+    isCommand: (text: string) => SKIP.test(said_(text)) || NONE.test(said_(text)) || ALL_FINE.test(said_(text)) || score(normalize(text), pack.commands.cancel) > 0 || wantsEdit(text),
     back,
     repeat,
     touched,

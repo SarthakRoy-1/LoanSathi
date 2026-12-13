@@ -1,3 +1,4 @@
+import { checkField, openKeyed } from '../server/keyed.ts'
 import { helperAsk } from '../web/src/embed/helpers.ts'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -87,5 +88,30 @@ describe('deleting the kept chats by voice', () => {
   it('is asked for only by the whole sentence', () => {
     for (const said of ['Delete my chats', 'please clear the chat history', 'मेरी चैट डिलीट कर दो', 'আমার চ্যাট মুছে ফেলো']) expect(helperAsk(said)).toEqual({ kind: 'forget' })
     for (const said of ['delete my account', 'remove payee', 'show my transaction history', 'clear']) expect(helperAsk(said)).toBeNull()
+  })
+})
+
+describe('only the answer goes in the box', () => {
+  const said = (utterance: string, value: string, kind = 'answer') => checkField(JSON.stringify({ kind, value }), utterance)
+  it('takes the name out of a sentence in any script', () => {
+    expect(said('নামটা হবে দেবাঙ্গন গাঙ্গুলি।', 'Debangan Ganguli')).toEqual({ kind: 'answer', value: 'Debangan Ganguli' })
+    expect(said('the name will be Debangan Ganguly', 'Debangan Ganguly')).toEqual({ kind: 'answer', value: 'Debangan Ganguly' })
+  })
+  it('refuses words the customer did not say, other scripts and junk', () => {
+    expect(said('the name is Ravi', 'Ravi Kumar')).toEqual({ kind: 'other' })
+    expect(said('নাম রবি', 'রবি')).toEqual({ kind: 'other' })
+    expect(checkField('not json', 'x')).toEqual({ kind: 'other' })
+    expect(said('what is this box', '', 'question')).toEqual({ kind: 'question' })
+  })
+})
+
+describe('asking the model what a sentence puts in a box', () => {
+  const pack = { site: { forms: [{ id: 'f', fields: [{ selector: '#name', type: 'text', label: { en: 'Payee name', hi: 'नाम' } }, { selector: '#amt', type: 'number', label: { en: 'Amount', hi: 'राशि' } }] }] } } as never
+  const model = (async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"kind":"answer","value":"Debangan Ganguli"}' } }] }))) as unknown as typeof fetch
+  it('reads the answer for a box of words the pack lists, and no other', async () => {
+    const keyed = openKeyed({ openrouter: 'test' }, model)
+    expect(await keyed.field(pack, 'নাম দেবাঙ্গন গাঙ্গুলি', 'f', '#name')).toEqual({ kind: 'answer', value: 'Debangan Ganguli' })
+    expect(await keyed.field(pack, 'x', 'f', '#amt')).toEqual({ error: 'failed' })
+    expect(await keyed.field(pack, 'x', 'f', '#password')).toEqual({ error: 'failed' })
   })
 })

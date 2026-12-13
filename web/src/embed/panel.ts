@@ -39,7 +39,7 @@ const THERE = /^(?:(?:please|ok(?:ay)?|sathi)\s+)*(?:open (?:it|that)|take me th
 /** The card is small; minimised it is only the round button (Sathi keeps talking and listening); expanded it is a tall panel on the right with the whole conversation. */
 type View = 'card' | 'min' | 'max'
 
-const ASIDE = /\?$|^(?:what|how|why|when|where|who|which|can|could|do|does|is|are|will|should|kya|kaise|kyun|kab|kahan|kaun|क्या|कैसे|क्यों|कब|कहाँ|कौन)(?!\p{L})/iu
+const ASIDE = /[?？]$|^(?:কী|কি|কেন|কিভাবে|কীভাবে|কখন|কোথায়|কোথায়|कौनसा|कितना|कितनी|কত|what|how|why|when|where|who|which|can|could|do|does|is|are|will|should|kya|kaise|kyun|kab|kahan|kaun|क्या|कैसे|क्यों|कब|कहाँ|कौन)(?!\p{L})/iu
 
 /** What a visitor may change about Sathi on the bank's settings page. Kept in their own browser; it never changes what Sathi is allowed to do. */
 export interface Prefs { speak: boolean; greet: boolean; nick: string; side: 'left' | 'right' | '' }
@@ -442,7 +442,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   let typedLast = false
   /** Out of the way of the form, so the lit box can be seen. Only for someone talking to Sathi: a typist needs the card. */
   function tuck() {
-    if (tucked || stayOpen || typedLast || !micOn || !talks() || view === 'min' || !voices.box.hidden) return
+    if (stayOpen || typedLast || !micOn || !talks() || view === 'min' || !voices.box.hidden) return
     tucked = true
     setView('min')
   }
@@ -601,10 +601,12 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     .find((box) => box.id && !box.value && box.getClientRects().length > 0)
 
   /** Says each step of a form turn in order, lighting its box, and listens after the last. A close or a new request stops it. */
-  async function play({ steps, end }: Turn) {
+  async function play({ steps, end, review }: Turn) {
     const mine = ++run
     if (end === 'cancelled') untuck()
     // Minimised for the whole of a form: each question, repeats, and the read-back. A finished form keeps the lit button in view.
+    // The read-back lights each box in turn, so the card gets out of the way even if it was opened to look.
+    if (review) stayOpen = false
     if (!end && flow) tuck()
     // Typing into a form: the card stays, but only as the question and the typing box, so the form can be seen.
     host.toggleAttribute('data-compact', Boolean(!end && flow && typedLast))
@@ -1024,13 +1026,27 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (aid) return helper(aid)
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
-      // A bank's box for an address or a name takes English letters only: the same words are written in them.
+      // A box of words takes only the answer: "the name will be Debangan" puts in the name. With AI on, the model reads the meaning
+      // in any language; without it, or when it cannot say, the words are written in English letters as before.
       let typed = text
-      if (cloud && flow.textBox() && /\p{L}/u.test(text) && SCRIPTS.some(([, letters]) => letters.test(text)) && !wantsEdit(text) && !isSecret(pack, text)) {
+      const foreignWords = SCRIPTS.some(([, letters]) => letters.test(text))
+      if (cloud && flow.textBox() && /\p{L}/u.test(text) && !flow.isCommand(text) && !isSecret(pack, text)) {
         const waiting = flow
-        const latin = await cloud.translate(text, 'en').catch(() => null)
+        const box = flow.asked()
+        const got = box && cloudMind() && (foreignWords || text.trim().split(/\s+/).length >= 3) && flowForm
+          ? await cloud.field(text, tongue, currentPage(site.pages) ?? '', flowForm.id, box).catch(() => null) : null
         if (flow !== waiting) return
-        if (latin) typed = latin
+        if (got?.kind === 'question') {
+          const answer = await sideAnswer(text)
+          if (flow !== waiting) return
+          return play({ steps: [{ say: answer ?? helplineLine(t('helpline'), helplineOf(lang)) }, ...flow.repeat().steps] })
+        }
+        if (got?.kind === 'answer') typed = got.value!
+        else if (got?.kind !== 'other' && foreignWords) {
+          const latin = await cloud.translate(text, 'en').catch(() => null)
+          if (flow !== waiting) return
+          if (latin) typed = latin
+        }
       }
       return play(flow.hear(typed))
     }

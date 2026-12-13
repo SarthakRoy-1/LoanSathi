@@ -180,6 +180,13 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       }
       const pack = await tenants.pack(site.siteId)
       if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > MAX_ASK || !pack?.site) return send(400, { error: 'Bad request' }, cors())
+      // A box of a form: what the sentence puts in it. Names and addresses, so nothing of it is remembered.
+      if (input.field !== undefined) {
+        const { form, selector } = (input.field ?? {}) as { form?: unknown; selector?: unknown }
+        if (rests() || (await overCap(site.siteId))) return
+        const got = await keyed.field(pack, utterance, form, selector)
+        return 'error' in got ? send(FAILED[got.error], { error: got.error }, cors()) : send(200, got, cors())
+      }
       const key = hashOf(site.siteId, versionOf(pack), typeof page === 'string' ? page : '', typeof previous === 'string' ? previous.slice(0, 200) : '', lang, normalize(utterance))
       // Words with digits or naming a secret are never remembered, not even as a hash.
       const mayKeep = !/\p{N}/u.test(utterance) && !isSecret(pack, utterance)
