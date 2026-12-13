@@ -1081,7 +1081,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     let reply = (there ? quick : null) ?? smart ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
     if ((!reply && !offered) || reply?.kind === 'ask') {
       const asked = reply?.kind === 'ask'
-      reply = (isSecret(pack, text) ? null : await fromFacts(text)) ?? (asked ? { kind: 'say', say: WORDS.dontKnow[lang] } : null)
+      // With the service failing, the bank's own listed questions are still matched by their words.
+      const listed = asked ? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages)) : null
+      reply = (isSecret(pack, text) ? null : await fromFacts(text)) ?? (listed?.kind === 'say' ? listed : asked ? { kind: 'say', say: WORDS.dontKnow[lang] } : null)
       if (mineAsk !== asking) return
     }
     // "Fill the loan form for me", however it was understood, needs no second question.
@@ -1125,10 +1127,13 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     return reply?.kind === 'say' && !reply.secret ? reply.say : null
   }
 
+  let earlier = ''
   /** Any other question about the bank, answered from its own facts in the customer's language; null when they do not say. */
   async function fromFacts(text: string): Promise<SiteReply | null> {
-    if (!cloud || !cloudMind()) return null
-    const got = await cloud.answer(text, tongue).catch(() => null)
+    if (!cloud || !cloudMind() || isSecret(pack, text)) return null
+    const got = await cloud.answer(text, tongue, earlier).catch(() => null)
+    // Kept for a follow-up such as "and for a car?"; only for this page's life.
+    if (got) earlier = `${text}\n${got}`
     // Already in the customer's language, so it is not translated again.
     return got ? { kind: 'say', say: got, native: { [tongue]: got } } : null
   }
@@ -1462,6 +1467,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       flow = offered = chain = ended = null
       topic = lastSaid = ''
       kept.leave()
+      earlier = ''
       log.replaceChildren()
       lastSaid = heard.textContent = caption.textContent = ''
       speaker = welcomed = welcome = null

@@ -61,8 +61,8 @@ export function openCloud(base: string, token: string | TokenSource, doFetch: ty
       if (got.kind === 'question') return { kind: 'question' }
       return got.kind === 'answer' && typeof got.value === 'string' ? { kind: 'answer', value: got.value } : { kind: 'other' }
     },
-    async answer(utterance: string, lang: string): Promise<string | null> {
-      const { answer } = (await (await call('understand', json({ utterance, lang, answer: true }))).json()) as { answer?: unknown }
+    async answer(utterance: string, lang: string, previous = ''): Promise<string | null> {
+      const { answer } = (await (await call('understand', json({ utterance, lang, answer: true, previous }))).json()) as { answer?: unknown }
       return typeof answer === 'string' && answer ? answer : null
     },
     async understand(utterance: string, lang: string, page: string, previous = ''): Promise<string> {
