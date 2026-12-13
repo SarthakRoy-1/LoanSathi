@@ -1,4 +1,4 @@
-// Lets a visitor drag Sathi's round button anywhere on the page, when the admin turned that on for the bank.
+// Lets a visitor drag Sathi's round button up, down and across to either side of the page, when the admin turned that on for the bank.
 // Only the button moves; the card follows it. A tap still opens the card, and a drag never does. Nothing on the bank's page is touched.
 export const SIZE = 68
 const MARGIN = 8
@@ -13,6 +13,12 @@ const clamp = (value: number, low: number, high: number) => Math.min(Math.max(va
 /** Keeps the whole button on the screen. x and y are its top-left corner. */
 export const keepOnScreen = (p: Point, width: number, height: number): Point =>
   ({ x: clamp(p.x, MARGIN, width - SIZE - MARGIN), y: clamp(p.y, MARGIN, height - SIZE - MARGIN) })
+
+/** Where the button rests: at the left or the right edge, whichever is nearer. Never in the middle, over the bank's page. */
+export function docked(p: Point, width: number, height: number): Point {
+  const held = keepOnScreen(p, width, height)
+  return { x: held.x + SIZE / 2 < width / 2 ? MARGIN : Math.max(MARGIN, width - SIZE - MARGIN), y: held.y }
+}
 
 /** Past an edge the button gives a little (a quarter of the way, never off the screen) and settles back when let go. */
 export function resist(p: Point, width: number, height: number): Point {
@@ -48,7 +54,8 @@ function saved(): Point | null {
 export function makeDraggable(host: HTMLElement, fab: HTMLElement) {
   let pos = saved()
   host.dataset.drag = ''
-  const apply = (within = keepOnScreen) => {
+  // Free while being dragged; on a side the moment it is let go, and when it is put back after a page load.
+  const apply = (within = docked) => {
     if (!pos) return
     pos = within(pos, innerWidth, innerHeight)
     const card = cardAnchor(pos, innerWidth, innerHeight)

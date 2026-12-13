@@ -235,3 +235,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-13: while typing into a form the card shrinks to the question and typing box (411 to about 155 px on a small phone). Committed, not pushed.
 - 2026-12-13 (finale): Indian lakh/crore speech and grouping; tenure said in years; 1.5 s pause before a sentence ends; language follows the script of the words; colloquial mayura translation; Bengali/Hindi "all fine", skip and goodbye understood; address boxes get English letters (Sarvam transliterate); Back in the walkthrough; minimises again after reopening. Checked by typing and unit tests, not by voice. Committed, not pushed.
 - 2026-12-13: skip, "all fine" and goodbye understood in all the spoken languages; Sathi's Hindi mixes in everyday English (hinglish.ts). Committed, not pushed.
+- 2026-12-13: a dragged button snaps to the left or right edge, never stays in the middle. Unit tested. Committed, not pushed.
