@@ -14,7 +14,7 @@ export type SiteReply =
   /** Say Sathi's last reply again. */
   | { kind: 'repeat'; slow?: boolean }
   /** Small helpers: stop talking, wait, go back, start again, "louder", switch language. They touch no page except going back in history. */
-  | { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' }
+  | { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' | 'forget' }
   | { kind: 'lang'; code: string }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }

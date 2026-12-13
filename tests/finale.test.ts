@@ -1,3 +1,4 @@
+import { helperAsk } from '../web/src/embed/helpers.ts'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Pack, SiteForm } from '../web/src/journey.ts'
@@ -79,5 +80,12 @@ describe('the same words in every spoken language', () => {
       flow.hear('near the park')
       expect(flow.hear(said).end, said).toBeUndefined()
     }
+  })
+})
+
+describe('deleting the kept chats by voice', () => {
+  it('is asked for only by the whole sentence', () => {
+    for (const said of ['Delete my chats', 'please clear the chat history', 'मेरी चैट डिलीट कर दो', 'আমার চ্যাট মুছে ফেলো']) expect(helperAsk(said)).toEqual({ kind: 'forget' })
+    for (const said of ['delete my account', 'remove payee', 'show my transaction history', 'clear']) expect(helperAsk(said)).toBeNull()
   })
 })

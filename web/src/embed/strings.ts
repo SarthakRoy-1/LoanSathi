@@ -3,6 +3,7 @@ import type { Text } from '../journey.ts'
 
 export const WORDS = {
   waiting: { hi: 'ज़रूर {name}, आराम से। तैयार होकर माइक दबा दीजिए।', en: 'Of course {name}, take your time. Tap the mic when you are ready.' },
+  chatsCleared: { en: 'I have deleted our earlier chats on this device.', hi: 'इस device पर हमारी पिछली बातें मैंने delete कर दी हैं।' },
   louder: { hi: 'मैं आपके फ़ोन की आवाज़ नहीं बदल सकती। फ़ोन के साइड वाले बटन से आवाज़ बढ़ा लीजिए, फिर मुझसे कहिए।', en: 'I cannot change your phone volume. Please raise it with the volume buttons on the side, then ask me again.' },
   goingBack: { hi: 'ठीक है, पिछले पेज पर चलते हैं।', en: 'Alright, going back one page.' },
   noBack: { hi: 'पीछे जाने के लिए कोई पिछला पेज नहीं है।', en: 'There is no earlier page to go back to.' },

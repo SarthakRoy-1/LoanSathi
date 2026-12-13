@@ -237,3 +237,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-13: skip, "all fine" and goodbye understood in all the spoken languages; Sathi's Hindi mixes in everyday English (hinglish.ts). Committed, not pushed.
 - 2026-12-13: a dragged button snaps to the left or right edge, never stays in the middle. Unit tested. Committed, not pushed.
 - 2026-12-13: admin shows when each bank's journey pack was last uploaded (by an admin) and last taken from the bank's site. Checked in a browser on a local Sathi. Committed, not pushed.
+- 2026-12-13: owner's decision: a signed-in customer's chat (60 lines, no codes) is kept in their browser across visits; sign-out takes it off the screen only; "delete my chats" removes it. Unit tested, not tried in a browser. Committed, not pushed.

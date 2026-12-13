@@ -857,7 +857,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
 
   /** The small helpers: stop, wait, back, start again, louder, a language. None of them presses or fills anything. */
-  async function helper(reply: Extract<SiteReply, { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' | 'lang' }>) {
+  async function helper(reply: Extract<SiteReply, { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' | 'forget' | 'lang' }>) {
     if (reply.kind === 'stop' || reply.kind === 'wait') {
       interrupt()
       micOn = false
@@ -867,6 +867,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       return setState('ready')
     }
     if (reply.kind === 'louder') return say(WORDS.louder[lang])
+    if (reply.kind === 'forget') {
+      kept.clear()
+      log.replaceChildren()
+      return say(WORDS.chatsCleared[lang])
+    }
     if (reply.kind === 'back') {
       if (history.length < 2) return say(WORDS.noBack[lang])
       await say(WORDS.goingBack[lang], false)
@@ -1406,12 +1411,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         return true
       },
     },
-    /** The bank calls this when the customer signs out or is signed out: the conversation is forgotten. */
+    /** The bank's settings page deletes the signed-in customer's kept chats with this. */
+    clearChats: () => {
+      kept.clear()
+      log.replaceChildren()
+    },
+    /** The bank calls this when the customer signs out or is signed out: the conversation leaves the screen. */
     forget: () => {
       if (open) setOpen(false)
       flow = offered = chain = ended = null
       topic = lastSaid = ''
-      kept.clear()
+      kept.leave()
       log.replaceChildren()
       lastSaid = heard.textContent = caption.textContent = ''
       speaker = welcomed = welcome = null

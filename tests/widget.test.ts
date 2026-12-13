@@ -74,30 +74,32 @@ describe('when the server fails on the page', () => {
 describe('the kept conversation', () => {
   const stubStorage = () => {
     const map = new Map<string, string>()
-    vi.stubGlobal('sessionStorage', { get length() { return map.size }, key: (i: number) => [...map.keys()][i] ?? null, getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) })
+    vi.stubGlobal('localStorage', { get length() { return map.size }, key: (i: number) => [...map.keys()][i] ?? null, getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) })
     return map
   }
   afterEach(() => vi.unstubAllGlobals())
   const secret = (text: string) => /\b(?:otp|pin|password)\b/i.test(text)
 
-  it('survives a reload for the same customer, capped, and is cleared on sign-out', () => {
+  it('is still there on a later visit, after sign-out, until the customer deletes it', () => {
     const map = stubStorage()
     const a = history('C1', secret)
     for (let i = 0; i < MOST_LINES + 5; i++) a.add('me', `line ${i % 10}`)
     a.add('sathi', 'Hello')
+    a.leave()
+    a.add('me', 'said after signing out')
     expect(history('C1', secret).lines()).toHaveLength(MOST_LINES)
     expect(history('C1', secret).lines().at(-1)).toEqual(['sathi', 'Hello'])
-    a.clear()
+    history('C1', secret).clear()
     expect(map.size).toBe(0)
   })
-  it('never stores a secret or a code-like run of digits, and drops another customer\'s', () => {
+  it('never stores a secret or a code-like run of digits, and never shows another customer\'s', () => {
     const map = stubStorage()
     const a = history('C1', secret)
     for (const text of ['my otp is wrong', 'it is 4 8 1 5', '482913', '९८७६', 'the PIN']) a.add('me', text)
     a.add('sathi', 'Balance: ₹1,23,456')
     expect(a.lines()).toEqual([['sathi', 'Balance: ₹1,23,456']])
     expect(history('C2', secret).lines()).toEqual([])
-    expect([...map.keys()]).toEqual([])
+    expect([...map.keys()]).toEqual(['sathi-log-C1'])
   })
   it('stays in memory without a signed-in customer', () => {
     const map = stubStorage()

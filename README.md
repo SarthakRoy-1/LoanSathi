@@ -49,7 +49,7 @@ Tables are made on first use. Locally, `npm start` and `docker compose up` still
 | Understanding by meaning | With AI on, every request that is not an exact name or command goes to the model, which picks one of the pack's own ids (Claude Haiku 5.5 through OpenRouter) |
 | Spoken helpers | Repeat, slower, stop, wait, go back, start again, switch language, help |
 | Guided and filled forms | On a page with a form Sathi asks "guide you, or fill it?", follows the customer's own typing, carries on after each button, and says when the job is done |
-| Chat history | Kept until the bank signs the customer out |
+| Chat history | The last 60 lines, kept in the customer's browser across visits, shown only to them. They can delete it |
 | Safety on screen | The microphone closes while a password box has the cursor or an on-screen PIN pad is up |
 | Load and cost | Rate limits on every `/api/*` route, a daily cap per bank (`SATHI_DAILY_CAP`), answer and voice caches, and a rest period when a paid service refuses |
 
