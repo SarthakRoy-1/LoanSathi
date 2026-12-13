@@ -117,7 +117,7 @@ const takeCarried = () => {
 
 /** Records one request: stops after a pause in speaking, or after a few seconds of nothing. Resolves null when nothing was said. */
 /** Ends after `quiet` ms of silence: short for a request, longer for reading a whole sentence aloud, where people pause at commas. */
-export function record(onReady: () => void, quiet = 700): { cancel: () => void; done: Promise<Blob | null> } {
+export function record(onReady: () => void, quiet = 1500): { cancel: () => void; done: Promise<Blob | null> } {
   let stop = () => {}
   let cancelled = false
   const done = (async () => {

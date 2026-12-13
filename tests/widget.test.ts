@@ -149,8 +149,9 @@ describe('choosing in a form by voice', () => {
     w.flow.begin()
     w.flow.hear('personal')
     const asked = w.flow.hear('5 lakh')
-    expect(says(asked)).toContain('60 months')
-    expect(says(asked)).not.toContain('240')
+    // Said in years, not months, and only what the page offers.
+    expect(says(asked)).toContain('5 years')
+    expect(says(asked)).not.toContain('20 years')
     w.flow.hear('5 years')
     expect(w.boxes['#al-ten'].value).toBe('60')
   })

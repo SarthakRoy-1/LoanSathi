@@ -28,6 +28,10 @@ import { FORM, greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './st
 import type { SiteReply } from './siteVoice.ts'
 
 type State = 'ready' | 'listening' | 'speaking' | 'paused'
+const SCRIPTS: [string, RegExp][] = [['bn', /\p{Script=Bengali}/u], ['hi', /\p{Script=Devanagari}/u], ['pa', /\p{Script=Gurmukhi}/u], ['gu', /\p{Script=Gujarati}/u], ['od', /\p{Script=Oriya}/u],
+  ['ta', /\p{Script=Tamil}/u], ['te', /\p{Script=Telugu}/u], ['kn', /\p{Script=Kannada}/u], ['ml', /\p{Script=Malayalam}/u], ['ur', /\p{Script=Arabic}/u]]
+const PLAIN_ENGLISH = /\b(?:is|are|the|everything|fine|my|i am|i want|please|what|how|don't|do not|yes it)\b/i
+const CLOSING = /^(?:(?:ok(?:ay)?|okey|theek hai|thik hai|thik ache|alright|fine|good|great|ठीक है|अच्छा|ঠিক আছে|আচ্ছা|ਠੀਕ ਹੈ|thanks?|thank you(?: so much| very much)?|धन्यवाद|शुक्रिया|ধন্যবাদ|ਧੰਨਵਾਦ|bye(?: bye)?|goodbye|no thanks|that'?s all|nothing else|बस इतना ही|আর কিছু না)[\s,.!।]*)+$/iu
 const RESUME = /^(?:(?:please|yes|ok(?:ay)?)\s+)*(?:resume|continue|carry on|aage (?:badho|badhao|chalo)|jaari rakho|जारी रखें?|आगे बढ़ो|आगे बढ़ें)[.!?।]*$/i
 const START_OVER = /^(?:(?:please|ok(?:ay)?)\s+)*(?:start (?:over|again|from the (?:start|beginning))|restart|shuru se|phir se shuru(?: karo)?|शुरू से(?: करो)?|दोबारा शुरू करो)[.!?।]*$/i
 const THERE = /^(?:(?:please|ok(?:ay)?|sathi)\s+)*(?:open (?:it|that)|take me there|go there|show me(?: (?:it|that|there))?|wahan le chalo|ise kholo|usse kholo|वहाँ ले चलो|वहां ले चलो|इसे खोलो|उसे खोलो)[.!?।]*$/i
@@ -818,6 +822,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         if (mine !== turn) return
         answered = true
         typedLast = false
+        // Opening the card was for a look; speaking again puts it out of the way again.
+        stayOpen = false
         silences = 0
         void handle(text)
       },
@@ -920,12 +926,24 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
 
   /** The language the words were in: what the server worked out (Hinglish counts as Hindi, Benglish as Bengali), else the script. */
-  const spokenIn = (text: string): string | null => cloud?.heard ?? (/\p{Script=Devanagari}/u.test(text) ? 'hi' : /[A-Za-z]/.test(text) ? 'en' : null)
+  // The script of the words is proof of the language; the speech service's guess only settles what shares a script, and English letters.
+  const spokenIn = (text: string): string | null => {
+    const heard = cloud?.heard ?? null
+    const script = SCRIPTS.find(([, letters]) => letters.test(text))?.[0]
+    if (script === 'hi') return heard && ['mr', 'ne', 'kok', 'mai', 'doi', 'brx', 'sa', 'sd', 'ks'].includes(heard) ? heard : 'hi'
+    if (script === 'bn') return heard === 'as' ? 'as' : 'bn'
+    if (script) return script
+    if (!/[A-Za-z]/.test(text)) return heard
+    return PLAIN_ENGLISH.test(text) ? 'en' : heard ?? 'en'
+  }
   /** A customer who switches language while speaking or typing is answered in it. Only Sathi's voice and text change, never the bank's page. */
   function adapt(code: string | null) {
     // Halfway through a form a short answer (a name, an amount, "platinum", "yes") says nothing about the language wanted:
     // speech services often hear it as English. Only a whole sentence, or asking for the language, changes it then.
-    if ((flow || offered) && lastWords < 4) return
+    // Words in an Indian script say which language by themselves. English letters in a form may be a name or an address: only a whole
+    // English sentence changes the language then, and never while a box of words is being filled.
+    const foreign = SCRIPTS.some(([, letters]) => letters.test(lastText))
+    if ((flow || offered) && !foreign && (lastWords < 3 || flow?.textBox())) return
     if (!code || code === tongue) return
     tongue = code
     lang = code === 'hi' ? 'hi' : 'en'
@@ -933,8 +951,10 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   }
 
   let lastWords = 9
+  let lastText = ''
   async function handle(text: string) {
     lastWords = text.trim().split(/\s+/).length
+    lastText = text
     stopTour()
     // In the middle of a form the card stays out of the way; any other request brings it back.
     if (!flow) untuck()
@@ -986,7 +1006,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       const aid = helperAsk(text)
       if (aid?.kind === 'repeat') return slowNext = true, play(flow.repeat())
       // Asked for in so many words, however short.
-      if (aid?.kind === 'lang') return (lastWords = 9), adapt(aid.code), play(flow.repeat())
+      if (aid?.kind === 'lang') return (lastWords = 9), (lastText = ''), adapt(aid.code), play(flow.repeat())
       if (aid?.kind === 'back') {
         const earlier = flow.back()
         if (earlier) return play(earlier)
@@ -997,7 +1017,25 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (aid) return helper(aid)
       const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
-      return play(flow.hear(text))
+      // A bank's box for an address or a name takes English letters only: the same words are written in them.
+      let typed = text
+      if (cloud && flow.textBox() && /\p{L}/u.test(text) && SCRIPTS.some(([, letters]) => letters.test(text)) && !wantsEdit(text) && !isSecret(pack, text)) {
+        const waiting = flow
+        const latin = await cloud.translate(text, 'en').catch(() => null)
+        if (flow !== waiting) return
+        if (latin) typed = latin
+      }
+      return play(flow.hear(typed))
+    }
+    // A polite goodbye or "okay": answer it, say how to come back, and get out of the way.
+    if (!offered && CLOSING.test(text.trim())) {
+      adapt(spokenIn(text))
+      heard.textContent = `${tl('heard')}: ${text}`
+      addLog('me', text)
+      micOn = false
+      await say(WORDS.closing[lang], false)
+      if (open && view !== 'min') setView('min')
+      return
     }
     // Words that name a secret never leave the page. Otherwise the model, if it is on, picks one of the pack's own options.
     const mineAsk = ++asking
@@ -1247,7 +1285,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       bar.setAttribute('max', String(steps.length))
       bar.setAttribute('value', String(i + 1))
       bar.setAttribute('aria-label', stepText.textContent)
-      choices.replaceChildren(button(WORDS.tourNext[lang], () => void show(i + 1)), skip())
+      choices.replaceChildren(button(WORDS.tourNext[lang], () => void show(i + 1)), ...(i ? [button(WORDS.tourBack[lang], () => void show(i - 1))] : []), skip())
       light(null)
       const began = Date.now()
       // The arrow appears as the voice starts, not while the sound is still being fetched.

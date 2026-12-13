@@ -278,7 +278,7 @@ describe('filling a form for the customer', () => {
     const { boxes, flow } = run()
     flow.begin()
     flow.hear('Sunita')
-    expect(says(flow.hear('skip'))).toContain('Sorry')
+    expect(says(flow.hear('skip'))).toContain('cannot be skipped')
     flow.hear('700')
     expect(says(flow.hear('skip'))).toContain('skipping it')
     expect(boxes['#purpose'].value).toBe('rent')

@@ -17,6 +17,25 @@ export interface Step { say: string; light?: string; mine?: boolean }
 export interface Turn { steps: Step[]; end?: 'finished' | 'cancelled' }
 /** "do": Sathi fills what the customer says. "guide": the customer fills every box; Sathi lights and names them one at a time. */
 export type Mode = 'do' | 'guide'
+const said_ = (text: string) => text.toLowerCase().replace(/[.,!?।'’]/g, ' ').replace(/\s+/g, ' ').trim()
+// At the read-back, or when asked what to change: everything is fine, so the form is done. Whole sentences only, so "not fine" is not caught.
+const ALL_FINE = /^(?:(?:yes|ok(?:ay)?|no)\s+)*(?:(?:everything|all|it)(?: is| s)?(?: all)? (?:fine|good|correct|ok(?:ay)?|right)|all good|looks (?:good|fine)|nothing(?: to change)?|no changes?|i (?:do not|don t) want to change(?: anything)?|(?:sab|sob|shob)(?: kuch)? (?:theek|thik|sahi)(?: hai| ache| achhe)?|सब(?: कुछ)? (?:ठीक|सही)(?: है)?|कुछ (?:नहीं|भी नहीं) बदलना|(?:मुझे )?बदलना नहीं(?: है| चाहता| चाहती)?|সব ঠিক(?: আছে)?|(?:না\s+)?(?:আমি )?(?:কিছু )?(?:পরিবর্তন|change)(?: করতে)? (?:চাই না|চাইনা)|কিছু (?:বদলাতে|পরিবর্তন করতে) (?:হবে|চাই) না|ਸਭ ਠੀਕ(?: ਹੈ)?)$/u
+// "Leave this one": in the words people use for it, so it is never typed into the box.
+const SKIP = /^(?:(?:please|ok(?:ay)?|no)\s+)*(?:skip(?: (?:it|this(?: one)?))?|leave (?:it|this)(?: (?:empty|blank))?|leave it|nothing|none|not (?:needed|required)|no need|next one|(?:kuch|kichu) (?:nahi|nahin|nei)|chhod(?: ?do| dijiye)|कुछ (?:नहीं|भी नहीं)(?: है)?|छोड़ (?:दो|दीजिए|दें)|रहने (?:दो|दीजिए)|ज़रूरत नहीं|(?:কিছু|কিছুই) (?:নেই|না)|বাদ (?:দিন|দাও)|দরকার নেই|থাক|ਕੁਝ ਨਹੀਂ|ਛੱਡ (?:ਦਿਓ|ਦੋ))$/u
+const NONE = /^(?:0+|zero|none|nil|no|nothing|no emis?|(?:kuch )?nahi|कुछ नहीं|नहीं|शून्य|কিছু (?:নেই|না)|নেই|শূন্য)$/i
+const INDIC_ZERO = [0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66]
+const western = (text: string) => text.replace(/\p{Nd}/gu, (d) => { const code = d.codePointAt(0)!; const zero = INDIC_ZERO.find((z) => code >= z && code <= z + 9); return zero === undefined ? d : String(code - zero) })
+/** Months said the way people say them: 42 is "3 years 6 months". */
+export function yearsMonths(months: number, lang: Lang): string {
+  const y = Math.floor(months / 12)
+  const m = months % 12
+  const words = lang === 'hi' ? [y ? `${y} साल` : '', m ? `${m} महीने` : ''] : [y ? `${y} ${y === 1 ? 'year' : 'years'}` : '', m ? `${m} ${m === 1 ? 'month' : 'months'}` : '']
+  return words.filter(Boolean).join(' ')
+}
+const isTenure = (field: SiteField) => /-ten$/.test(field.selector) && Boolean(field.options?.every((o) => Number(o.value) > 0))
+// An amount of money is grouped the Indian way (5,50,000); a PIN code or cheque number is left as it is.
+const MONEY = /amount|income|emi|price|fees|value|target|instalment|limit|राशि|आय|कीमत|शुल्क|किस्त/i
+const grouped = (field: SiteField, value: string) => (field.type === 'number' && MONEY.test(`${field.label.en} ${field.label.hi}`) && /^\d{6,}$/.test(value) ? Number(value).toLocaleString('en-IN') : value)
 // Words in a choice's name that say nothing about which choice is meant.
 const FILLER = new Set(['to', 'of', 'the', 'a', 'an', 'my', 'and', 'or', 'only', 'at', 'on', 'in', 'it', 'for', 'से', 'का', 'की', 'के', 'में', 'को', 'दें'])
 
@@ -65,7 +84,15 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   }
 
   const ask = (field: SiteField, retry = false): Step => {
-    const options = choicesOf(field).map((o) => o.label[lang()]).join(', ')
+    const list = choicesOf(field)
+    let options = list.map((o) => (isTenure(field) ? yearsMonths(Number(o.value), lang()) : o.label[lang()])).join(', ')
+    // A long list of tenures is not read out: the two ends and one example say it.
+    if (isTenure(field) && list.length > 6) {
+      const [from, to] = [list[0], list[list.length - 1]].map((o) => yearsMonths(Number(o.value), lang()))
+      // The example is one this loan really offers, one with odd months when there is one.
+      const example = yearsMonths(Number((list.find((o) => Number(o.value) % 12) ?? list[Math.floor(list.length / 2)]).value), lang())
+      options = lang() === 'hi' ? `${from} से ${to} तक, जैसे ${example}` : `anything from ${from} to ${to}, for example ${example}`
+    }
     const name = lang() === 'en' ? midSentence(field.label.en) : field.label.hi
     const choice = field.type === 'select' && options
     const text = mode === 'guide' ? said(choice ? GUIDE.choice : GUIDE.field, { label: field.label[lang()], options })
@@ -110,7 +137,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
       const box = find(field.selector)
       if (!box || refuses(box, protect) || !(shown.has(field.selector) || settled(field)) || !current(box)) return []
       const value = current(box)
-      return [{ field, value: field.options?.find((o) => o.value === value)?.label[lang()] ?? value }]
+      return [{ field, value: readAs(field, value) }]
     })
     return {
       steps: [
@@ -131,7 +158,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
       if (mode !== 'do' || !value || done.has(field.selector) || shown.has(field.selector) || told.has(field.selector)) continue
       told.add(field.selector)
       const name = lang() === 'en' ? midSentence(field.label.en) : field.label.hi
-      filled.push({ say: said(FORM.already, { label: name, value: field.options?.find((o) => o.value === value)?.label[lang()] ?? value }), light: field.selector })
+      filled.push({ say: said(FORM.already, { label: name, value: readAs(field, value) }), light: field.selector })
     }
     if (at >= boxes.length) {
       const rest = review()
@@ -144,21 +171,32 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
   /** The value the words give this box and the way it is read back, or null. */
   function understand(field: SiteField, text: string): { value: string; shown: string } | null {
     if (field.type === 'number') {
-      const amount = parseAmount(plain(text))
-      return amount !== null && Number.isInteger(amount) && amount >= 0 && amount < MOST ? { value: String(amount), shown: String(amount) } : null
+      const amount = /^(?:0+|zero|शून्य|শূন্য)$/i.test(said_(western(text))) ? 0 : parseAmount(plain(text))
+      return amount !== null && Number.isInteger(amount) && amount >= 0 && amount < MOST ? { value: String(amount), shown: grouped(field, String(amount)) } : null
     }
     if (field.type === 'select') {
       const option = choose(field, text)
-      return option ? { value: option.value, shown: option.label[lang()] } : null
+      return option ? { value: option.value, shown: readAs(field, option.value) } : null
     }
     const value = plain(text, field.selector.slice(1)).replace(LEAD, '').replace(/(?:\s+(?:है|हैं|हूँ|हूं))?[\s.,!?।]*$/u, '').trim().slice(0, 80)
     return value ? { value, shown: value } : null
   }
 
+  /** What a box's value is called when read back. */
+  const readAs = (field: SiteField, value: string) => (isTenure(field) && Number(value) > 0 ? yearsMonths(Number(value), lang()) : field.options?.find((o) => o.value === value)?.label[lang()] ?? grouped(field, value))
+
   /** Which choice the words mean: its whole name, else a word only its name has ("personal", "कार"), or a number of months or years. */
   function choose(field: SiteField, text: string) {
     const options = choicesOf(field)
     const said = normalize(text)
+    if (isTenure(field)) {
+      // "3 years 6 months", "साढ़े" aside, in any of the scripts' digits.
+      const heard = western(text)
+      const years = Number(/(\d+)\s*(?:years?|yrs?|saal|sal|साल|वर्ष|বছর|ਸਾਲ)/i.exec(heard)?.[1] ?? 0)
+      const months = Number(/(\d+)\s*(?:months?|mahine|महीने|महीना|মাস|ਮਹੀਨੇ)/i.exec(heard)?.[1] ?? 0)
+      const exact = years || months ? options.find((o) => o.value === String(years * 12 + months)) : undefined
+      if (exact) return exact
+    }
     const number = parseAmount(plain(text))
     if (number !== null) {
       const years = /\b(?:years?|saal)\b|साल|वर्ष/i.test(text)
@@ -270,6 +308,7 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     }
 
     if (phase === 'confirming' || phase === 'changing') {
+      if (ALL_FINE.test(said_(text))) return { steps: [{ say: said(FORM.finished), light: form.submit, mine: true }], end: 'finished' }
       const field = named(text)
       if (field) {
         phase = 'questions'
@@ -287,7 +326,11 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     }
 
     const field = again ?? boxes[at]
-    if (!field.required && FORM.skipWords[lang()].some((word) => normalize(text) === normalize(word))) return pass()
+    // "None" to "how much do you pay in EMIs" is an answer, not a wish to skip.
+    if (field.type === 'number' && /emi/i.test(field.label.en) && NONE.test(said_(western(text)))) text = 'zero'
+    if (SKIP.test(said_(text)) || FORM.skipWords[lang()].some((word) => normalize(text) === normalize(word))) {
+      return field.required ? { steps: [{ say: said(FORM.needed) }, ask(field)] } : pass()
+    }
     // While guiding, naming a choice in a drop-down is still an instruction to pick it.
     if (mode === 'guide' && !(field.type === 'select' && choose(field, text))) {
       if (offerAnswer(pack, text) !== 'do') return { steps: [{ say: said(GUIDE.hint) }, ask(field)] }
@@ -322,6 +365,8 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     begin,
     hear,
     pick,
+    /** True while the box being asked takes words (an address, a name). */
+    textBox: () => phase === 'questions' && (again ?? boxes[at])?.type === 'text',
     back,
     repeat,
     touched,

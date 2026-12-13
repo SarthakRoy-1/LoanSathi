@@ -54,6 +54,11 @@ const TIMEOUT_MS = 8000
 const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5'
 
 const cached = (model: string, text: string) => (model.startsWith('anthropic/') ? [{ type: 'text', text, cache_control: { type: 'ephemeral' } }] : text)
+/** The languages Sarvam can put into everyday, mixed speech. */
+const COLLOQUIAL = ['hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te']
+/** Which language a script is written in, for turning words into English letters. */
+const SCRIPTS: [string, RegExp][] = [['bn', /\p{Script=Bengali}/u], ['hi', /\p{Script=Devanagari}/u], ['pa', /\p{Script=Gurmukhi}/u], ['gu', /\p{Script=Gujarati}/u],
+  ['od', /\p{Script=Oriya}/u], ['ta', /\p{Script=Tamil}/u], ['te', /\p{Script=Telugu}/u], ['kn', /\p{Script=Kannada}/u], ['ml', /\p{Script=Malayalam}/u]]
 export type Failure = { error: 'unavailable' | 'failed' | 'timeout' }
 type Fetch = typeof fetch
 
@@ -193,15 +198,25 @@ export function openKeyed(keys: Keys, doFetch: Fetch = fetch, timeoutMs = TIMEOU
       const useSarvam = via.sarvam && Boolean(keys.sarvam)
       const useModel = via.ai && Boolean(keys.openrouter)
       if (!useSarvam && !useModel) return { error: 'unavailable' }
+      const sarvam = (path: string, body: object) => call(`https://api.sarvam.ai/${path}`, { method: 'POST', headers: { 'api-subscription-key': keys.sarvam!, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      // Into English means into English letters: the same words, for a bank's box that takes no other script.
+      if (lang === 'en') {
+        const source = SCRIPTS.find(([, letters]) => letters.test(text))?.[0]
+        if (!useSarvam || !source) return { error: 'unavailable' }
+        const result = await sarvam('transliterate', { input: text, source_language_code: `${source}-IN`, target_language_code: 'en-IN', numerals_format: 'international' })
+        if ('error' in result) return result
+        return kept(result.data.transliterated_text) ?? { error: 'failed' }
+      }
       if (useSarvam) {
-        const result = await call('https://api.sarvam.ai/translate', {
-          method: 'POST',
-          headers: { 'api-subscription-key': keys.sarvam!, 'content-type': 'application/json' },
-          body: JSON.stringify({ input: text, source_language_code: 'en-IN', target_language_code: `${lang}-IN`, model: 'sarvam-translate:v1', numerals_format: 'international' }),
-        })
-        const out = 'error' in result ? null : kept(result.data.translated_text)
-        if (out) return out
-        if (!useModel) return 'error' in result ? result : { error: 'failed' }
+        const ask = async (body: object) => {
+          const result = await sarvam('translate', { input: text, source_language_code: 'en-IN', target_language_code: `${lang}-IN`, numerals_format: 'international', ...body })
+          return { result, out: 'error' in result ? null : kept(result.data.translated_text) }
+        }
+        // Everyday speech with the English words people really use; the formal model covers the languages that one lacks, or fails it.
+        let got = COLLOQUIAL.includes(lang) ? await ask({ model: 'mayura:v1', mode: 'modern-colloquial', speaker_gender: 'Female' }) : null
+        if (!got?.out) got = await ask({ model: 'sarvam-translate:v1' })
+        if (got.out) return got.out
+        if (!useModel) return 'error' in got.result ? got.result : { error: 'failed' }
       }
       const result = await call('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',

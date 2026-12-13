@@ -128,7 +128,20 @@ const SAATHI: Record<string, string> = {
   kn: 'ಸಾಥಿ', te: 'సాథి', ml: 'സാഥി', ta: 'சாத்தி', ur: 'ساتھی',
 }
 /** The text as it is to be spoken: the default name Sathi (in Latin letters or Devanagari) respelled for the voice's language. */
-export const forVoice = (text: string, lang: string) => (SAATHI[lang] ? text.replace(/\bsathi\b|साथी/gi, SAATHI[lang]) : text)
+// Money is said the Indian way: a voice reads "5,50,000" as "five hundred fifty thousand" unless it is told lakh and crore.
+const UNITS: Record<string, [string, string, string]> = { en: ['crore', 'lakh', 'thousand'], hi: ['करोड़', 'लाख', 'हज़ार'], bn: ['কোটি', 'লাখ', 'হাজার'], pa: ['ਕਰੋੜ', 'ਲੱਖ', 'ਹਜ਼ਾਰ'], mr: ['कोटी', 'लाख', 'हजार'] }
+export function indianNumbers(text: string, lang: string): string {
+  const [crore, lakh, thousand] = UNITS[lang] ?? UNITS.en
+  return text.replace(/\d{1,3}(?:,\d{2,3})+(\.\d+)?/g, (written, decimals = '') => {
+    const whole = Math.floor(Number(written.replaceAll(',', '')))
+    if (whole < 1000) return written
+    const parts = [[Math.floor(whole / 1e7), crore], [Math.floor((whole % 1e7) / 1e5), lakh], [Math.floor((whole % 1e5) / 1000), thousand]] as const
+    const said = parts.filter(([n]) => n).map(([n, unit]) => `${n} ${unit}`)
+    if (whole % 1000 || Number(decimals)) said.push(`${whole % 1000}${Number(decimals) ? decimals : ''}`)
+    return said.join(' ')
+  })
+}
+export const forVoice = (text: string, lang: string) => indianNumbers(SAATHI[lang] ? text.replace(/\bsathi\b|साथी/gi, SAATHI[lang]) : text, lang)
 
 /** iPhone, iPad (also when it calls itself a Mac) and iPod: every browser there is WebKit, with its own rules for sound and the microphone. */
 export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || navigator.userAgent))

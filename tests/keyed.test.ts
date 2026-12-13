@@ -330,17 +330,18 @@ describe('other Indian languages', () => {
     expect(net.seen).toHaveLength(1)
     expect(net.seen[0].url).toBe('https://api.sarvam.ai/translate')
     expect((net.seen[0].init.headers as Record<string, string>)['api-subscription-key']).toBe(SARVAM)
-    expect(JSON.parse(String(net.seen[0].init.body))).toEqual({ input: '₹5,00,000 at 11% a year', source_language_code: 'en-IN', target_language_code: 'kn-IN', model: 'sarvam-translate:v1', numerals_format: 'international' })
+    expect(JSON.parse(String(net.seen[0].init.body))).toEqual({ input: '₹5,00,000 at 11% a year', source_language_code: 'en-IN', target_language_code: 'kn-IN', numerals_format: 'international', model: 'mayura:v1', mode: 'modern-colloquial', speaker_gender: 'Female' })
   })
   it('falls back to the language model when Sarvam fails, and only to what the bank turned on', async () => {
     const net = fakeNet((url) => (url.includes('sarvam') ? json({}, 500) : model('{"text":"ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ 500"}')))
     expect(await openKeyed({ sarvam: SARVAM, openrouter: ROUTER }, net.fetcher).translate('Your balance is 500', 'kn')).toEqual({ text: 'ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ 500' })
-    expect(net.seen.map((s) => new URL(s.url).host)).toEqual(['api.sarvam.ai', 'openrouter.ai'])
+    // The everyday-speech model, then the formal one, then the language model.
+    expect(net.seen.map((s) => new URL(s.url).host)).toEqual(['api.sarvam.ai', 'api.sarvam.ai', 'openrouter.ai'])
     // The model is asked with room for its reasoning, which counts against max_tokens.
-    expect(JSON.parse(String(net.seen[1].init.body)).max_tokens).toBeGreaterThanOrEqual(1500)
+    expect(JSON.parse(String(net.seen[2].init.body)).max_tokens).toBeGreaterThanOrEqual(1500)
     const sarvamOnly = fakeNet(() => json({}, 500))
     expect(await openKeyed({ sarvam: SARVAM, openrouter: ROUTER }, sarvamOnly.fetcher).translate('Hi', 'kn', { sarvam: true, ai: false })).toEqual({ error: 'failed' })
-    expect(sarvamOnly.seen).toHaveLength(1)
+    expect(sarvamOnly.seen).toHaveLength(2)
     expect(await openKeyed({ sarvam: SARVAM }, fakeNet(() => json({})).fetcher).translate('Hi', 'kn', { sarvam: false, ai: true })).toEqual({ error: 'unavailable' })
   })
 })

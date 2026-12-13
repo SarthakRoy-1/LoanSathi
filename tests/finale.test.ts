@@ -1,0 +1,53 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import type { Pack, SiteForm } from '../web/src/journey.ts'
+import { forVoice, indianNumbers } from '../web/src/sathi/speech.ts'
+import { startForm, yearsMonths } from '../web/src/embed/forms.ts'
+
+describe('money and time said the Indian way', () => {
+  it('says lakh and crore, and leaves a PIN code alone', () => {
+    expect(indianNumbers('Amount: 5,50,000.', 'en')).toBe('Amount: 5 lakh 50 thousand.')
+    expect(indianNumbers('₹3,30,860.42', 'en')).toBe('₹3 lakh 30 thousand 860.42')
+    expect(forVoice('राशि 1,25,00,000 है', 'hi')).toContain('1 करोड़ 25 लाख')
+    expect(indianNumbers('PIN 713304, 12 months', 'en')).toBe('PIN 713304, 12 months')
+  })
+  it('says a tenure in years and months', () => {
+    expect(yearsMonths(42, 'en')).toBe('3 years 6 months')
+    expect(yearsMonths(12, 'en')).toBe('1 year')
+    expect(yearsMonths(6, 'hi')).toBe('6 महीने')
+  })
+})
+
+describe('answers from the finale run', () => {
+  const pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8')) as Pack
+  const form = (fields: SiteForm['fields']): SiteForm => ({ id: 'f', page: 'p', submit: '#go', fields })
+  const run = (field: SiteForm['fields'][number]) => {
+    const box = { tagName: 'INPUT', type: 'text', value: '', getAttribute: () => null, matches: () => false, dispatchEvent: () => true, closest: () => null }
+    const flow = startForm(pack, form([field]), () => 'en', () => box as never, 'do')
+    flow.begin()
+    return { box, flow }
+  }
+  const emi = { selector: '#al-emis', label: { hi: 'EMI', en: 'Existing EMIs per month' }, type: 'number' as const, required: true }
+  const line2 = { selector: '#al-addr2', label: { hi: 'पता 2', en: 'Address line 2' }, type: 'text' as const }
+  it('takes "none" or "0" as no EMIs', () => {
+    for (const said of ['none', '0', 'कुछ नहीं', 'নেই']) {
+      const { box, flow } = run(emi)
+      flow.hear(said)
+      expect(box.value, said).toBe('0')
+    }
+  })
+  it('skips an optional box instead of typing the words into it', () => {
+    for (const said of ['কিছু নেই', 'skip it', 'nothing', 'कुछ नहीं']) {
+      const { box, flow } = run(line2)
+      flow.hear(said)
+      expect(box.value, said).toBe('')
+    }
+  })
+  it('takes "everything is fine" at the read-back as done, in English and Bengali', () => {
+    for (const said of ["Everything's fine.", 'সব ঠিক আছে।', 'না, আমি পরিবর্তন করতে চাই না।']) {
+      const { flow } = run(line2)
+      flow.hear('near the park')
+      expect(flow.hear(said).end, said).toBe('finished')
+    }
+  })
+})
