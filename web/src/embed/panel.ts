@@ -1029,6 +1029,18 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         return play(flow.repeat())
       }
       if (aid) return helper(aid)
+      // Words that are no answer to this box may be asking for something else ("to pay through UPI"): leave the form and go there.
+      const elsewhere = async () => {
+        const at = flow
+        const other = (cloud && cloudMind() ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
+        if (flow !== at || (other?.kind !== 'page' && other?.kind !== 'form')) return false
+        if ((other.kind === 'form' ? other.form : formFor(pack, other.page.id))?.id === flowForm?.id) return false
+        ;(flow = null), run++, light(null)
+        await act(other)
+        return true
+      }
+      if (!flow.textBox() && !flow.isCommand(text) && !flow.takes(text) && !isSecret(pack, text) && text.trim().split(/\s+/).length >= 2 && (await elsewhere())) return
+      if (!flow) return
       // In a language whose question words are not listed here: words that fit no choice or number may be a question too.
       const unfit = cloudMind() && !flow.textBox() && !flow.isCommand(text) && !flow.takes(text) && text.trim().split(/\s+/).length >= 3
       const aside = unfit || ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
@@ -1048,6 +1060,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
           if (flow !== waiting) return
           return play({ steps: [{ say: answer ?? helplineLine(t('helpline'), helplineOf(lang)) }, ...flow.repeat().steps] })
         }
+        if (got?.kind === 'other' && (await elsewhere())) return
+        if (flow !== waiting) return
         if (got?.kind === 'answer') typed = got.value!
         else if (got?.kind !== 'other' && foreignWords) {
           const latin = await cloud.translate(text, 'en').catch(() => null)
