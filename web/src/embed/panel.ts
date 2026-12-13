@@ -898,6 +898,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (reply.kind === 'tour') return tour()
     // Repeating something that points at the page: the card gets out of its way.
     if (reply.kind === 'repeat') return slowNext = !!reply.slow, ringed && tuck(), say(lastSaid || t('bvHint'))
+    if (reply.kind === 'ask') return say(WORDS.dontKnow[lang])
     if (reply.kind !== 'say' && !('page' in reply)) return helper(reply)
     if (reply.kind === 'say') {
       // The bank's own wording in the customer's language, when it wrote one, is used instead of a translation.
@@ -1024,7 +1025,9 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         return play(flow.repeat())
       }
       if (aid) return helper(aid)
-      const aside = ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
+      // In a language whose question words are not listed here: words that fit no choice or number may be a question too.
+      const unfit = cloudMind() && !flow.textBox() && !flow.isCommand(text) && !flow.takes(text) && text.trim().split(/\s+/).length >= 3
+      const aside = unfit || ASIDE.test(text.trim()) || text.trim().split(/\s+/).length >= 9 ? await sideAnswer(text) : null
       if (aside && flow) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       // A box of words takes only the answer: "the name will be Debangan" puts in the name. With AI on, the model reads the meaning
       // in any language; without it, or when it cannot say, the words are written in English letters as before.
@@ -1076,6 +1079,11 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
     if (mineAsk !== asking) return
     adapt(spokenIn(text))
     let reply = (there ? quick : null) ?? smart ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
+    if ((!reply && !offered) || reply?.kind === 'ask') {
+      const asked = reply?.kind === 'ask'
+      reply = (isSecret(pack, text) ? null : await fromFacts(text)) ?? (asked ? { kind: 'say', say: WORDS.dontKnow[lang] } : null)
+      if (mineAsk !== asking) return
+    }
     // "Fill the loan form for me", however it was understood, needs no second question.
     if (reply?.kind === 'form' && offerAnswer(pack, text) === 'do') reply = { ...reply, mode: 'do' }
     askedToFill = offerAnswer(pack, text) === 'do'
@@ -1112,8 +1120,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
   /** The bank's own answer to a side question (a Q&A answer, what Sathi can do, the helpline), or null when the words are not one. */
   async function sideAnswer(text: string): Promise<string | null> {
     if (isSecret(pack, text)) return null
-    const reply = (cloud && cloudMind() ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helplineOf(lang))
+    let reply = (cloud && cloudMind() ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helplineOf(lang))
+    if (!reply || reply.kind === 'ask') reply = await fromFacts(text)
     return reply?.kind === 'say' && !reply.secret ? reply.say : null
+  }
+
+  /** Any other question about the bank, answered from its own facts in the customer's language; null when they do not say. */
+  async function fromFacts(text: string): Promise<SiteReply | null> {
+    if (!cloud || !cloudMind()) return null
+    const got = await cloud.answer(text, tongue).catch(() => null)
+    // Already in the customer's language, so it is not translated again.
+    return got ? { kind: 'say', say: got, native: { [tongue]: got } } : null
   }
 
   /** The model's choice, or null when it is unsure or cannot be asked (then the page's own matching answers). */

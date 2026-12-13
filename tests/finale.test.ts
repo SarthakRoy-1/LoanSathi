@@ -1,4 +1,4 @@
-import { checkField, openKeyed } from '../server/keyed.ts'
+import { checkAnswer, checkField, openKeyed } from '../server/keyed.ts'
 import { helperAsk } from '../web/src/embed/helpers.ts'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -113,5 +113,21 @@ describe('asking the model what a sentence puts in a box', () => {
     expect(await keyed.field(pack, 'নাম দেবাঙ্গন গাঙ্গুলি', 'f', '#name')).toEqual({ kind: 'answer', value: 'Debangan Ganguli' })
     expect(await keyed.field(pack, 'x', 'f', '#amt')).toEqual({ error: 'failed' })
     expect(await keyed.field(pack, 'x', 'f', '#password')).toEqual({ error: 'failed' })
+  })
+})
+
+describe('answering from the bank’s own facts', () => {
+  const facts = 'Q: Fee?\nA: IMPS up to 5,00,000 rupees, fee 0 to 15 rupees. FD 12 months 7.1 percent.'
+  const check = (answer: string, found = true) => checkAnswer(JSON.stringify({ found, answer }), facts, 'what is the FD rate').answer
+  it('keeps an answer whose figures the facts hold, in any script’s digits', () => {
+    expect(check('12 months FD 7.1 percent.')).toBeTruthy()
+    expect(check('IMPS ৫,০০,০০০ টাকা পর্যন্ত, fee ১৫ টাকা।')).toBeTruthy()
+    expect(check('IMPS ५,००,००० रुपये तक।')).toBeTruthy()
+  })
+  it('refuses a made-up figure, a link, or nothing found', () => {
+    expect(check('The FD rate is 8.5 percent.')).toBeNull()
+    expect(check('২০০০ টাকা')).toBeNull()
+    expect(check('See www.example.com')).toBeNull()
+    expect(check('12 months', false)).toBeNull()
   })
 })

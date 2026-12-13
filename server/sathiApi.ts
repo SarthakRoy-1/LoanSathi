@@ -180,6 +180,12 @@ export function sathiApi(tenants: Tenants, keyed: Keyed = openKeyed({}), dailyLi
       }
       const pack = await tenants.pack(site.siteId)
       if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > MAX_ASK || !pack?.site) return send(400, { error: 'Bad request' }, cors())
+      // A question to be answered from the bank's own facts. Not remembered: the words are the customer's.
+      if (input.answer === true) {
+        if (rests() || (await overCap(site.siteId))) return
+        const got = await keyed.answer(pack, utterance, lang)
+        return 'error' in got ? send(FAILED[got.error], { error: got.error }, cors()) : send(200, got, cors())
+      }
       // A box of a form: what the sentence puts in it. Names and addresses, so nothing of it is remembered.
       if (input.field !== undefined) {
         const { form, selector } = (input.field ?? {}) as { form?: unknown; selector?: unknown }

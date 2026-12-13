@@ -47,6 +47,7 @@ Tables are made on first use. Locally, `npm start` and `docker compose up` still
 | Walkthrough | Shown once to a new customer: Sathi speaks and points an arrow at its own buttons and the bank's menu |
 | Voice recognition | Optional. Five sentences, at most two named voices, kept only in that browser (WeSpeaker model, CC BY 4.0). A recognised voice is greeted by its name; two clear mismatches make the bank ask for the MPIN or password again. It is an extra check, not a login |
 | Understanding by meaning | With AI on, every request that is not an exact name or command goes to the model, which picks one of the pack's own ids (Claude Haiku 5.5 through OpenRouter) |
+| Questions about the bank | Answered in the customer's language from the facts in the bank's own pack only; an answer with a figure the facts do not hold is thrown away, and Sathi says it does not know |
 | Spoken helpers | Repeat, slower, stop, wait, go back, start again, switch language, help |
 | Guided and filled forms | On a page with a form Sathi asks "guide you, or fill it?", follows the customer's own typing, carries on after each button, and says when the job is done |
 | Chat history | The last 60 lines, kept in the customer's browser across visits, shown only to them. They can delete it |

@@ -15,6 +15,7 @@ export type SiteReply =
   | { kind: 'repeat'; slow?: boolean }
   /** Small helpers: stop talking, wait, go back, start again, "louder", switch language. They touch no page except going back in history. */
   | { kind: 'stop' | 'wait' | 'back' | 'restart' | 'louder' | 'forget' }
+  | { kind: 'ask' }
   | { kind: 'lang'; code: string }
   | { kind: 'page'; page: SitePage }
   | { kind: 'read'; page: SitePage; item: SiteItem }
@@ -134,6 +135,7 @@ export function intentReply(pack: Pack, lang: Lang, intent: string, helpline: st
     return reply?.kind === 'form' ? { ...reply, mode: 'do' } : reply
   }
   if (intent.startsWith('chat:') && Object.hasOwn(CHAT, intent.slice(5))) return chat(intent.slice(5) as Chat, lang)
+  if (intent === 'ask') return { kind: 'ask' }
   if (intent === 'secret') return { kind: 'say', say: pack.ui.bvSecret[lang], secret: true }
   if (intent === 'about' && pack.site) return about(pack, lang)
   if (intent === 'tour' && pack.site) return { kind: 'tour' }

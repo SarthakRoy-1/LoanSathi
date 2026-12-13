@@ -370,6 +370,8 @@ export function startForm(pack: Pack, form: SiteForm, lang: () => Lang, find: (s
     textBox: () => phase === 'questions' && (again ?? boxes[at])?.type === 'text',
     /** The box of words being asked for, when its answer is Sathi's to fill. */
     asked: () => (mode === 'do' && phase === 'questions' && (again ?? boxes[at])?.type === 'text' ? (again ?? boxes[at])!.selector : null),
+    /** True when the words can be taken for the box being asked (or nothing is being asked), so they need no other reading. */
+    takes: (text: string) => phase !== 'questions' || Boolean(understand(again ?? boxes[at], text)),
     /** True for words that steer the form (skip, none, all fine, cancel): never an answer to write. */
     isCommand: (text: string) => SKIP.test(said_(text)) || NONE.test(said_(text)) || ALL_FINE.test(said_(text)) || score(normalize(text), pack.commands.cancel) > 0 || wantsEdit(text),
     back,
