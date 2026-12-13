@@ -51,3 +51,33 @@ describe('answers from the finale run', () => {
     }
   })
 })
+
+describe('the same words in every spoken language', () => {
+  const pack = JSON.parse(readFileSync(new URL('./fixtures/journey.json', import.meta.url), 'utf8')) as Pack
+  const line2 = { selector: '#al-addr2', label: { hi: 'पता 2', en: 'Address line 2' }, type: 'text' as const }
+  const run = () => {
+    const box = { tagName: 'INPUT', type: 'text', value: '', getAttribute: () => null, matches: () => false, dispatchEvent: () => true, closest: () => null }
+    const flow = startForm(pack, { id: 'f', page: 'p', submit: '#go', fields: [line2] }, () => 'en', () => box as never, 'do')
+    flow.begin()
+    return { box, flow }
+  }
+  it('skips an optional box', () => {
+    for (const said of ['रहने दो', 'লাগবে না', 'काही नाही', 'ਰਹਿਣ ਦਿਓ', 'છોડી દો', 'କିଛି ନାହିଁ', 'வேண்டாம்', 'వద్దు', 'ಬೇಡ', 'വേണ്ട', 'کچھ نہیں']) {
+      const { box, flow } = run()
+      flow.hear(`${said}.`)
+      expect(box.value, said).toBe('')
+    }
+  })
+  it('takes "everything is fine" as done, but never its opposite', () => {
+    for (const said of ['सब कुछ ठीक है', 'সবকিছু ঠিক আছে', 'सगळं ठीक आहे', 'ਸਭ ਸਹੀ ਹੈ', 'બધું બરાબર છે', 'ସବୁ ଠିକ୍ ଅଛି', 'எல்லாம் சரி', 'అంతా సరిగ్గా ఉంది', 'ಎಲ್ಲವೂ ಸರಿ', 'എല്ലാം ശരി', 'سب ٹھیک ہے']) {
+      const { flow } = run()
+      flow.hear('near the park')
+      expect(flow.hear(said).end, said).toBe('finished')
+    }
+    for (const said of ['सब ठीक नहीं है', 'সব ঠিক নেই', 'everything is not fine']) {
+      const { flow } = run()
+      flow.hear('near the park')
+      expect(flow.hear(said).end, said).toBeUndefined()
+    }
+  })
+})

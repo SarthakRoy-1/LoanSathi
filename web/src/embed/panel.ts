@@ -24,6 +24,7 @@ import type { Speaker } from './voiceMatch.ts'
 import { samplesOf, voiceScreen } from './voiceUi.ts'
 import type { Embed } from './voiceUi.ts'
 import { cue, primeCue, tick } from './cue.ts'
+import { hinglish } from './hinglish.ts'
 import { FORM, greeting, GREETINGS, GUIDE, sectionLine, TOUR, WORDS } from './strings.ts'
 import type { SiteReply } from './siteVoice.ts'
 
@@ -31,7 +32,7 @@ type State = 'ready' | 'listening' | 'speaking' | 'paused'
 const SCRIPTS: [string, RegExp][] = [['bn', /\p{Script=Bengali}/u], ['hi', /\p{Script=Devanagari}/u], ['pa', /\p{Script=Gurmukhi}/u], ['gu', /\p{Script=Gujarati}/u], ['od', /\p{Script=Oriya}/u],
   ['ta', /\p{Script=Tamil}/u], ['te', /\p{Script=Telugu}/u], ['kn', /\p{Script=Kannada}/u], ['ml', /\p{Script=Malayalam}/u], ['ur', /\p{Script=Arabic}/u]]
 const PLAIN_ENGLISH = /\b(?:is|are|the|everything|fine|my|i am|i want|please|what|how|don't|do not|yes it)\b/i
-const CLOSING = /^(?:(?:ok(?:ay)?|okey|theek hai|thik hai|thik ache|alright|fine|good|great|ठीक है|अच्छा|ঠিক আছে|আচ্ছা|ਠੀਕ ਹੈ|thanks?|thank you(?: so much| very much)?|धन्यवाद|शुक्रिया|ধন্যবাদ|ਧੰਨਵਾਦ|bye(?: bye)?|goodbye|no thanks|that'?s all|nothing else|बस इतना ही|আর কিছু না)[\s,.!।]*)+$/iu
+const CLOSING = /^(?:(?:ok(?:ay)?|okey|theek hai|thik hai|thik ache|alright|fine|good|great|ठीक है|अच्छा|ঠিক আছে|আচ্ছা|ਠੀਕ ਹੈ|thanks?|thank you(?: so much| very much)?|धन्यवाद|शुक्रिया|ধন্যবাদ|ਧੰਨਵਾਦ|bye(?: bye)?|goodbye|no thanks|that'?s all|nothing else|बस इतना ही|আর কিছু না|ठीक|चलो ठीक है|अलविदा|नमस्कार|और कुछ नहीं|ঠিক|বিদায়|আর কিছু লাগবে না|ठीक आहे|धन्यवाद|निघतो|निघते|आणखी काही नाही|ਅਲਵਿਦਾ|ਸ਼ੁਕਰੀਆ|ਹੋਰ ਕੁਝ ਨਹੀਂ|ઠીક છે|બરાબર|આભાર|આવજો|બીજું કંઈ નહીં|ଠିକ୍ ଅଛି|ଠିକ ଅଛି|ଧନ୍ୟବାଦ|ଆଉ କିଛି ନାହିଁ|சரி|நன்றி|போதும்|வேறு ஒன்றும் இல்லை|సరే|ధన్యవాదాలు|చాలు|ఇంకేమీ లేదు|ಸರಿ|ಧನ್ಯವಾದಗಳು|ಸಾಕು|ಬೇರೆ ಏನೂ ಇಲ್ಲ|ശരി|നന്ദി|മതി|വേറെ ഒന്നുമില്ല|ٹھیک ہے|شکریہ|خدا حافظ|اور کچھ نہیں)[\s,.!।]*)+$/iu
 const RESUME = /^(?:(?:please|yes|ok(?:ay)?)\s+)*(?:resume|continue|carry on|aage (?:badho|badhao|chalo)|jaari rakho|जारी रखें?|आगे बढ़ो|आगे बढ़ें)[.!?।]*$/i
 const START_OVER = /^(?:(?:please|ok(?:ay)?)\s+)*(?:start (?:over|again|from the (?:start|beginning))|restart|shuru se|phir se shuru(?: karo)?|शुरू से(?: करो)?|दोबारा शुरू करो)[.!?।]*$/i
 const THERE = /^(?:(?:please|ok(?:ay)?|sathi)\s+)*(?:open (?:it|that)|take me there|go there|show me(?: (?:it|that|there))?|wahan le chalo|ise kholo|usse kholo|वहाँ ले चलो|वहां ले चलो|इसे खोलो|उसे खोलो)[.!?।]*$/i
@@ -539,6 +540,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       // Sarvam ends some languages (Odia) with a bar where the sentence stop is a danda.
       text = done?.replace(/\s*\|\s*$/, '।') ?? text
     }
+    if (tongue === 'hi') text = hinglish(text)
     caption.textContent = text
     addLog('sathi', text)
     if (!talks()) return onStart?.(), setState('ready')
