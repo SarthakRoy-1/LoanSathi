@@ -5,7 +5,15 @@ import { icon } from './adminIcons.ts'
 import { timeEl } from './adminTime.ts'
 import { busy, button, emptyState, failField, field, modal, pageHead, pill, skeleton, stopOnError, toast } from './adminUi.ts'
 
-export interface Bank { id: number; name: string; origin: string; status: 'waiting' | 'connected' | 'disabled'; paired: number | null }
+export interface Bank { id: number; name: string; origin: string; status: 'waiting' | 'connected' | 'disabled'; paired: number | null
+  /** Journey pack: last uploaded here by an admin, and last taken from the bank's own site. */
+  uploaded: number | null; updated: number | null }
+
+/** "Uploaded 2 days ago" and "From bank site 3 h ago", or that there is nothing yet. */
+export function packTimes(bank: Bank): Node[] {
+  const lines = ([['Uploaded ', bank.uploaded], ['From bank site ', bank.updated]] as const).flatMap(([words, at]) => (at ? [el('span', { className: 'sub' }, document.createTextNode(words), timeEl(at))] : []))
+  return lines.length ? lines : [el('span', { className: 'muted', textContent: 'Not recorded' })]
+}
 
 function addBankDialog() {
   modal('Add a bank', (close) => {
@@ -54,12 +62,13 @@ export async function banksView(view: HTMLElement) {
         el('td', { className: 'cell main' }, link, el('span', { className: 'sub mono', textContent: bank.origin })),
         cell('Status', pill(bank.status)),
         cell('Paired', bank.paired ? timeEl(bank.paired) : el('span', { className: 'muted', textContent: 'Not yet' })),
+        cell('Journey pack', ...packTimes(bank)),
         el('td', { className: 'cell go' }, icon('arrow_back', 18)))
       row.addEventListener('click', (event) => { if (!(event.target as HTMLElement).closest('a')) link.click() })
       return row
     })
     view.replaceChildren(head, el('div', { className: 'card flush' }, el('table', { className: 'table' },
-      el('thead', {}, el('tr', {}, ...['Bank', 'Status', 'Paired', ''].map((h) => el('th', { scope: 'col', textContent: h })))),
+      el('thead', {}, el('tr', {}, ...['Bank', 'Status', 'Paired', 'Journey pack', ''].map((h) => el('th', { scope: 'col', textContent: h })))),
       el('tbody', {}, ...rows))))
   }
   await draw()

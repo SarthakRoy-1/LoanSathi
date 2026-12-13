@@ -1,5 +1,7 @@
 // Every table, in SQLite SQL that Turso and the local file both run. Safe to run on every start.
 export const SCHEMA = [
+  // When a bank's journey pack was last uploaded by an admin, and last taken from the bank's own site.
+  'CREATE TABLE IF NOT EXISTS pack_times (bank_id INTEGER PRIMARY KEY, uploaded INTEGER, updated INTEGER)',
   'CREATE TABLE IF NOT EXISTS bank_settings (bank_id INTEGER PRIMARY KEY, json TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL)',
   `CREATE TABLE IF NOT EXISTS banks (id INTEGER PRIMARY KEY, name TEXT NOT NULL, origin TEXT NOT NULL UNIQUE, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0,

@@ -35,3 +35,21 @@ describe('keeping the pack up to date from the bank’s own site', () => {
     }
   })
 })
+
+describe('when the pack was last uploaded and updated', () => {
+  it('keeps the two times apart, for the admin’s list', async () => {
+    let time = 1_000_000
+    let served = JSON.stringify(sitePack())
+    const tenants = openTenants(await openDb({ DB_PATH: ':memory:' }), () => time, (async () => new Response(served)) as unknown as typeof fetch)
+    const { id } = (await tenants.add('Demo', 'https://demo-bank.example')) as { id: number }
+    expect((await tenants.list())[0]).toMatchObject({ uploaded: null, updated: null })
+    await tenants.setPack(id, served)
+    expect((await tenants.list())[0]).toMatchObject({ uploaded: 1_000_000, updated: null })
+    const changed = sitePack()
+    changed.site!.pages[0].title.en = 'Renamed'
+    served = JSON.stringify(changed)
+    time += REFRESH_PACK_MS
+    await tenants.refreshPack(id)
+    expect((await tenants.list())[0]).toMatchObject({ uploaded: 1_000_000, updated: time })
+  })
+})

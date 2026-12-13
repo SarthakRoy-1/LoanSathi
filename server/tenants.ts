@@ -108,7 +108,10 @@ export function openTenants(db: Db, now: () => number = Date.now, site?: typeof 
       return added.changes ? { id: added.id } : { error: 'badOrigin' }
     },
 
-    list: () => db.all<Pick<Row, 'id' | 'name' | 'origin' | 'status' | 'paired'>>('SELECT id, name, origin, status, paired FROM banks ORDER BY id'),
+    // An upload from before these times were kept is still found in the activity log.
+    list: () => db.all<Pick<Row, 'id' | 'name' | 'origin' | 'status' | 'paired'> & { uploaded: number | null; updated: number | null }>(`SELECT b.id, b.name, b.origin, b.status, b.paired,
+      COALESCE(t.uploaded, (SELECT MAX(at) FROM activity WHERE action = 'pack saved' AND bank = b.id)) AS uploaded, t.updated AS updated
+      FROM banks b LEFT JOIN pack_times t ON t.bank_id = b.id ORDER BY b.id`),
 
     /** A new one-time code, shown once to the admin. An earlier code stops working; a disabled bank may pair again. */
     async newCode(id: number): Promise<string | null> {
@@ -172,7 +175,7 @@ export function openTenants(db: Db, now: () => number = Date.now, site?: typeof 
     knows: async (origin: unknown) => typeof origin === 'string' && kept(`knows:${origin.slice(0, 200)}`, async () => Boolean(await db.get("SELECT 1 FROM banks WHERE origin = ? AND status = 'connected'", [origin]))),
 
     /** Keeps the bank's journey pack if it is sound; otherwise says why not and keeps the old one. */
-    async setPack(id: number, text: string): Promise<string[]> {
+    async setPack(id: number, text: string, from: 'uploaded' | 'updated' = 'uploaded'): Promise<string[]> {
       if (!(await row(id))) return ['no such bank']
       if (text.length > MAX_PACK) return ['pack is too large']
       let pack: Pack
@@ -187,7 +190,12 @@ export function openTenants(db: Db, now: () => number = Date.now, site?: typeof 
       } catch {
         return ['pack has the wrong shape']
       }
-      if (!errors.length) await db.run('UPDATE banks SET pack = ? WHERE id = ?', [JSON.stringify(pack), id]), forget()
+      if (!errors.length) {
+        // `from` is one of two fixed words, never anything a caller typed.
+        await db.batch([['UPDATE banks SET pack = ? WHERE id = ?', [JSON.stringify(pack), id]],
+          [`INSERT INTO pack_times (bank_id, ${from}) VALUES (?, ?) ON CONFLICT (bank_id) DO UPDATE SET ${from} = excluded.${from}`, [id, now()]]])
+        forget()
+      }
       return errors
     },
 
@@ -208,7 +216,7 @@ export function openTenants(db: Db, now: () => number = Date.now, site?: typeof 
         const parsed = JSON.parse(fresh) as Pack
         // A file with no site section cannot replace one that has it: Sathi would be left with nothing to work from.
         if (!parsed.site || JSON.stringify(parsed) === held?.pack) return
-        const errors = await this.setPack(id, fresh)
+        const errors = await this.setPack(id, fresh, 'updated')
         if (errors.length) console.warn(`Bank ${id}: its journey.json was not taken (${errors.slice(0, 3).join('; ')})`)
       } catch {
         console.warn(`Bank ${id}: its journey.json could not be read`)

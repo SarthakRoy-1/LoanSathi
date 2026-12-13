@@ -1,4 +1,5 @@
 // One bank: connect steps, settings, journey pack and the danger zone.
+import { packTimes } from './adminBanks.ts'
 import { el } from './dom.ts'
 import { call, why } from './adminCall.ts'
 import type { Result } from './adminCall.ts'
@@ -163,6 +164,7 @@ function packPanel(bank: Bank) {
   for (const name of ['dragleave', 'drop']) drop.addEventListener(name, () => drop.classList.remove('dropping'))
   drop.addEventListener('drop', (event) => { event.preventDefault(); take((event as DragEvent).dataTransfer?.files[0]) })
   const form = el('form', { className: 'form', noValidate: true },
+    el('p', { className: 'sub' }, ...packTimes(bank).flatMap((line, i) => (i ? [document.createTextNode(' · '), line] : [line]))),
     el('p', { className: 'sub', textContent: "The journey pack holds the bank's steps, wording and figures. It is checked before it is kept, and saving replaces the old one." }),
     drop, errors, el('div', { className: 'form-foot' }, save))
   text.addEventListener('input', () => rest(save))
