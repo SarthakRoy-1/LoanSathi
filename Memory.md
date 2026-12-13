@@ -247,3 +247,4 @@ Not needed before building starts. Once it does, **update this after every task*
 - 2026-12-13: chat messages show date and time; pressing expand works while something is lit. Committed, not pushed.
 - 2026-12-13: in the middle of a form, asking for something else ("to pay through UPI") leaves the form and goes there. Committed, not pushed.
 - 2026-12-13: during a form the model judges every box's reply as answer, question or new request (15/15 on the real model). Committed, not pushed.
+- 2026-12-13: mid-form requests of every kind are acted on (balance and figures, other pages, buttons, tour, slower, language, questions about their own figures). Committed, not pushed.

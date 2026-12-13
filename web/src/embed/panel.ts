@@ -1033,9 +1033,17 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       const elsewhere = async () => {
         const at = flow
         const other = (cloud && cloudMind() ? await understand(cloud, text) : null) ?? siteAsk(pack, lang, text, helplineOf(lang), currentPage(site.pages))
-        if (flow !== at || (other?.kind !== 'page' && other?.kind !== 'form')) return false
-        if ((other.kind === 'form' ? other.form : formFor(pack, other.page.id))?.id === flowForm?.id) return false
-        ;(flow = null), run++, light(null)
+        // Something else took over while asking: this turn is finished with.
+        if (flow !== at) return true
+        if (!other || other.kind === 'ask') return false
+        // Something Sathi says (what it can do, the helpline): said, then the same box again.
+        if (other.kind === 'say') return other.secret ? false : (await play({ steps: [{ say: other.say }, ...at!.repeat().steps] }), true)
+        const goes = 'page' in other || other.kind === 'tour'
+        if (other.kind === 'form' || other.kind === 'page') {
+          if ((other.kind === 'form' ? other.form : formFor(pack, other.page.id))?.id === flowForm?.id) return false
+        }
+        // Going somewhere, or reading a figure, leaves the form; "slower" or another language does not.
+        if (goes) (flow = null), run++, light(null)
         await act(other)
         return true
       }
@@ -1045,7 +1053,7 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       // With AI on, the model says what the words mean for the box just asked: an answer, a question, or a new request.
       // A short plain answer ("Mom", "500") is taken at once.
       const box = flow.asked()
-      const got = cloud && cloudMind() && box && flowForm && /\p{L}/u.test(text) && !flow.isCommand(text) && !isSecret(pack, text) && (foreignWords || many >= 3 || !flow.takes(text))
+      const got = cloud && cloudMind() && box && flowForm && /\p{L}/u.test(text) && !flow.isCommand(text) && !isSecret(pack, text) && (foreignWords || many >= 3 || !flow.takes(text) || (flow.textBox() && many >= 2))
         ? await cloud.field(text, tongue, currentPage(site.pages) ?? '', flowForm.id, box).catch(() => null) : null
       if (flow !== waiting) return
       // Something new ("to pay through UPI"): leave the form and go there. Without the model, only words no box can take are checked.
@@ -1054,6 +1062,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
       if (got?.kind === 'question') {
         const answer = await sideAnswer(text)
         if (flow !== waiting) return
+        // Their own figure ("how much is my balance?") is read off the page.
+        if (!answer && (await elsewhere())) return
         return play({ steps: [{ say: answer ?? helplineLine(t('helpline'), helplineOf(lang)) }, ...flow.repeat().steps] })
       }
       // Without the model's word for it: a question or a long ramble is answered if the bank has an answer, then the box is asked again.
@@ -1062,6 +1072,8 @@ export function mountSathi(pack: Pack, settings: Settings, cloud: Cloud | null =
         if (flow !== waiting) return
         if (aside) return play({ steps: [{ say: aside }, ...flow.repeat().steps] })
       }
+      // A request Sathi cannot place is never written into the box.
+      if (got?.kind === 'request') return play({ steps: [{ say: WORDS.miss[lang] }, ...flow.repeat().steps] })
       // A box of words takes only the answer: "the name will be Debangan" puts in the name. Without the model's reading,
       // words in another script are written in English letters.
       let typed = text
