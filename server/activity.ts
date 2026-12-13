@@ -1,7 +1,7 @@
 // What admins did, newest first. Only the kind of action and the bank number are kept: never a code, key, token, password or pack.
 import type { Db } from './db.ts'
 
-export type Action = 'bank added' | 'new code' | 'disconnected' | 'disabled' | 'pack saved' | 'settings changed'
+export type Action = 'bank added' | 'new code' | 'disconnected' | 'disabled' | 'pack saved' | 'source of truth saved' | 'settings changed'
   | 'admin added' | 'admin removed' | 'password changed' | 'sign-in failed' | 'sign-in refused'
   | 'better voice on' | 'better voice off' | 'AI understanding on' | 'AI understanding off'
 const KEEP = 1000

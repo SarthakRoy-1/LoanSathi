@@ -15,6 +15,8 @@ const TRIES = 10
 const TRIES_ALL = 300
 const TRY_WINDOW_MS = 60_000
 const MAX_PACK = 500_000
+/** Sent with every question to the model, so it is kept to a few pages. */
+export const MAX_FACTS = 20_000
 /** How long a bank's row, pack and settings are served from memory. An admin change made on another instance applies within this. */
 export const KEEP_MS = 45_000
 /** Paid calls are reserved from the day's cap this many at a time: about one database write per this many calls. */
@@ -221,6 +223,18 @@ export function openTenants(db: Db, now: () => number = Date.now, site?: typeof 
       } catch {
         console.warn(`Bank ${id}: its journey.json could not be read`)
       }
+    },
+
+    /** The bank's own document that questions are answered from, and when an admin last saved it. */
+    facts: (id: number): Promise<{ text: string; updated: number | null }> => kept(`facts:${id}`, async () =>
+      (await db.get<{ text: string; updated: number }>('SELECT text, updated FROM bank_facts WHERE bank_id = ?', [id])) ?? { text: '', updated: null }),
+
+    async setFacts(id: number, text: string): Promise<string[]> {
+      if (!(await row(id))) return ['no such bank']
+      if (text.length > MAX_FACTS) return [`keep it under ${MAX_FACTS} letters`]
+      await db.run('INSERT INTO bank_facts (bank_id, text, updated) VALUES (?, ?, ?) ON CONFLICT (bank_id) DO UPDATE SET text = excluded.text, updated = excluded.updated', [id, text.trim(), now()])
+      forget()
+      return []
     },
 
     pack: (id: number): Promise<Pack | null> => kept(`pack:${id}`, async () => {

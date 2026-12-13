@@ -2,6 +2,8 @@
 export const SCHEMA = [
   // When a bank's journey pack was last uploaded by an admin, and last taken from the bank's own site.
   'CREATE TABLE IF NOT EXISTS pack_times (bank_id INTEGER PRIMARY KEY, uploaded INTEGER, updated INTEGER)',
+  // The bank's own document, added by an admin, that Sathi answers questions from.
+  'CREATE TABLE IF NOT EXISTS bank_facts (bank_id INTEGER PRIMARY KEY, text TEXT NOT NULL, updated INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS bank_settings (bank_id INTEGER PRIMARY KEY, json TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL)',
   `CREATE TABLE IF NOT EXISTS banks (id INTEGER PRIMARY KEY, name TEXT NOT NULL, origin TEXT NOT NULL UNIQUE, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0,

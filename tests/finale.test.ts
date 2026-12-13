@@ -1,4 +1,6 @@
-import { checkAnswer, checkField, openKeyed } from '../server/keyed.ts'
+import { checkAnswer, checkField, knowledge, openKeyed } from '../server/keyed.ts'
+import { openDb } from '../server/db.ts'
+import { openTenants } from '../server/tenants.ts'
 import { helperAsk } from '../web/src/embed/helpers.ts'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -129,5 +131,18 @@ describe('answering from the bank’s own facts', () => {
     expect(check('২০০০ টাকা')).toBeNull()
     expect(check('See www.example.com')).toBeNull()
     expect(check('12 months', false)).toBeNull()
+  })
+})
+
+describe('the source of truth added in Sathi Admin', () => {
+  it('is kept per bank and becomes part of what answers come from', async () => {
+    const tenants = openTenants(await openDb({ DB_PATH: ':memory:' }), () => 5000)
+    const { id } = (await tenants.add('Demo', 'https://demo-bank.example')) as { id: number }
+    expect(await tenants.facts(id)).toEqual({ text: '', updated: null })
+    expect(await tenants.setFacts(id, ' Branch opens at 10. ')).toEqual([])
+    expect(await tenants.facts(id)).toEqual({ text: 'Branch opens at 10.', updated: 5000 })
+    expect(await tenants.setFacts(id, 'x'.repeat(20_001))).toHaveLength(1)
+    expect(await tenants.setFacts(99, 'x')).toEqual(['no such bank'])
+    expect(knowledge({ app: { en: 'Demo' } } as never, 'Branch opens at 10.')).toContain('Branch opens at 10.')
   })
 })

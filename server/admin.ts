@@ -151,7 +151,7 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
     const me = await who(req)
     if (!me) return send(401, { error: 'Sign in first' })
 
-    const bank = /^\/api\/admin\/banks\/(\d+)\/(code|disconnect|disable|pack|settings)$/.exec(path)
+    const bank = /^\/api\/admin\/banks\/(\d+)\/(code|disconnect|disable|pack|settings|facts)$/.exec(path)
     if (path === '/api/admin/me' && method === 'GET') send(200, { ok: true })
     else if (path === '/api/admin/logout' && method === 'POST') {
       const token = cookieToken(req)
@@ -169,6 +169,9 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
       if (!(await tenants.settings(Number(bank[1])))) return send(404, { error: 'No such bank' })
       const pack = await tenants.pack(Number(bank[1]))
       send(200, { pack: pack ? JSON.stringify(pack, null, 2) : null })
+    } else if (bank && method === 'GET' && bank[2] === 'facts') {
+      if (!(await tenants.settings(Number(bank[1])))) return send(404, { error: 'No such bank' })
+      send(200, await tenants.facts(Number(bank[1])))
     } else if (bank && method === 'GET' && bank[2] === 'settings') {
       const settings = await tenants.settings(Number(bank[1]))
       send(settings ? 200 : 404, settings ?? { error: 'No such bank' })
@@ -185,6 +188,12 @@ export function adminApi(db: Db, tenants: Tenants, now: () => number = Date.now,
         if (!input) return
         const errors = typeof input.pack === 'string' ? await tenants.setPack(id, input.pack) : ['pack must be text']
         if (!errors.length) await activity.log(me, 'pack saved', id)
+        send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
+      } else if (action === 'facts') {
+        const input = await body()
+        if (!input) return
+        const errors = typeof input.text === 'string' ? await tenants.setFacts(id, input.text) : ['text must be text']
+        if (!errors.length) await activity.log(me, 'source of truth saved', id)
         send(errors.length ? 400 : 200, errors.length ? { errors } : { ok: true })
       } else if (action === 'settings') {
         const input = await body()

@@ -180,6 +180,38 @@ function packPanel(bank: Bank) {
   return form
 }
 
+function factsPanel(bank: Bank) {
+  const text = el('textarea', { rows: 16, maxLength: 20_000, ariaLabel: 'Source of truth', placeholder: 'Branches and timings, rates, fees, rules, how to do things…' })
+  const input = el('input', { type: 'file', accept: '.txt,.md,text/plain', hidden: true })
+  const saved = el('p', { className: 'sub' })
+  const errors = el('div')
+  const save = button('Save', 'primary')
+  save.type = 'submit'
+  input.addEventListener('change', () => {
+    const file = input.files?.[0]
+    if (!file) return
+    if (file.size > 80_000) return void errors.replaceChildren(problems(['That file is too large. Keep it under 20,000 letters.']))
+    void file.text().then((read) => { text.value = read.slice(0, 20_000); errors.replaceChildren(); rest(save) })
+  })
+  void call(`banks/${bank.id}/facts`).then(({ status, data }) => {
+    if (status !== 200) return
+    if (!text.value) text.value = String(data.text ?? '')
+    if (typeof data.updated === 'number') saved.replaceChildren(document.createTextNode('Saved '), timeEl(data.updated))
+  })
+  const form = el('form', { className: 'form', noValidate: true },
+    el('p', { className: 'sub', textContent: "What Sathi may answer customers' questions from, in any language. It says it does not know rather than go beyond this and the journey pack. Needs AI understanding on. Never put customer data here." }),
+    saved, el('div', { className: 'file-row' }, button('Choose a text file', 'ghost', () => input.click(), 'upload_file'), input), text, errors, el('div', { className: 'form-foot' }, save))
+  text.addEventListener('input', () => rest(save))
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    errors.replaceChildren()
+    const { status, data } = await busy(save, 'Saving…', () => call(`banks/${bank.id}/facts`, { text: text.value }))
+    if (status === 200) return succeeded(save, 'Saved'), saved.replaceChildren('Saved just now'), toast('Source of truth saved.')
+    errors.replaceChildren(problems((data.errors as string[] | undefined) ?? [why(data)]))
+  })
+  return form
+}
+
 function dangerPanel(bank: Bank, reload: (ok: string) => void) {
   const row = (title: string, text: string, label: string, confirmTitle: string, confirmText: string, path: string, ok: string) =>
     el('div', { className: 'danger-row' }, el('div', {}, el('h3', { textContent: title }), el('p', { className: 'sub', textContent: text })),
@@ -213,6 +245,7 @@ export async function bankView(view: HTMLElement, id: number) {
     view.replaceChildren(back, head, el('div', { className: 'card' }, tabs([
       { id: 'connect', label: 'Connect', panel: connectPanel(bank, String(keys.data.publicUrl ?? '')) },
       { id: 'settings', label: 'Settings', panel: settingsPanel(bank, keys.data as KeyStatus) },
+      { id: 'facts', label: 'Source of truth', panel: factsPanel(bank) },
       { id: 'pack', label: 'Journey pack', panel: packPanel(bank) },
       { id: 'danger', label: 'Danger zone', panel: dangerPanel(bank, (message) => void draw(message)) }])))
     if (ok) toast(ok)
